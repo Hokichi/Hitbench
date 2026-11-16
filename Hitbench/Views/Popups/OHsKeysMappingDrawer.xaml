@@ -29,6 +29,11 @@
             <Setter Property="FontSize" Value="{StaticResource FontSize.Display}" />
         </Style>
 
+        <Style x:Key="OHsKeysUnmappedTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextStyle}">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Style.Triggers><DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True"><Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" /></DataTrigger></Style.Triggers>
+        </Style>
         <Style
             x:Key="OHsKeysInputStyle"
             BasedOn="{StaticResource RoundedTextInputStyle}"
@@ -107,8 +112,6 @@
                         IsHitTestVisible="False"
                         Style="{StaticResource OHsKeysSelectedOverlayStyle}"
                         Visibility="Collapsed" />
-                    <c:Icon x:Name="MappedCue" Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Top" Path="{StaticResource Check}" Color="{TemplateBinding Foreground}" Visibility="Collapsed" IsHitTestVisible="False"/>
-<Border x:Name="SelectionCue" Height="3" VerticalAlignment="Bottom" Background="{TemplateBinding Foreground}" Visibility="Collapsed" IsHitTestVisible="False"/>
 <ContentPresenter
                         Margin="{TemplateBinding Padding}"
                         HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -116,13 +119,13 @@
                 </Grid>
             </Border>
             <ControlTemplate.Triggers>
-                <DataTrigger Binding="{Binding IsMapped, Mode=OneWay}" Value="True"><Setter TargetName="MappedCue" Property="Visibility" Value="Visible"/></DataTrigger>
                 <DataTrigger Binding="{Binding IsMissing, Mode=OneWay}" Value="True"><Setter TargetName="KeySurface" Property="BorderThickness" Value="2"/><Setter TargetName="KeySurface" Property="BorderBrush" Value="{DynamicResource Brush.Border.Danger}"/></DataTrigger>
                 <DataTrigger Binding="{Binding IsMapped, Mode=OneWay}" Value="False">
                     <Setter TargetName="UnmappedOverlay" Property="Visibility" Value="Visible" />
                 </DataTrigger>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter TargetName="SelectionCue" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="KeySurface" Property="BorderThickness" Value="2"/>
+                    <Setter TargetName="KeySurface" Property="BorderBrush" Value="{DynamicResource Brush.Text.Primary}"/>
                     <Setter TargetName="SelectedOverlay" Property="Visibility" Value="Visible" />
                 </Trigger>
                 <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
@@ -281,8 +284,8 @@
                         VerticalAlignment="Center"
                         Style="{StaticResource OHsKeysSelectedKeyTextStyle}"
                         Text="{Binding SelectedEntry.Key, Mode=OneWay}" />
+                    <Grid Grid.Column="1" Style="{StaticResource BaseGridStyle}">
                     <TextBox
-                        Grid.Column="1"
                         AutomationProperties.Name="Selected key sample path"
                         DataContext="{Binding SelectedEntry, Mode=OneWay}"
                         IsEnabled="{Binding DataContext.CanEditSelectedMapping, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}"
@@ -290,6 +293,8 @@
                         PreviewKeyDown="OnMappingKeyDown"
                         Style="{StaticResource OHsKeysInputStyle}"
                         Text="{Binding DraftFileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Margin="8,0" VerticalAlignment="Center" Text="Unmapped" Style="{StaticResource OHsKeysUnmappedTextStyle}" Visibility="{Binding SelectedEntry.ShowUnmappedPlaceholder, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+                    </Grid>
                     <c:BalloonButton
                         x:Name="LoadSelectedSampleAction"
                         Grid.Column="2"

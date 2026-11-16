@@ -130,6 +130,10 @@ public partial class OHsInstrumentalArrangementDrawer : UserControl, IOHsShellDr
         PianoRoll.SetCurrentValue(PianoRollView.VerticalOffsetProperty, Math.Clamp(offset, 0, PianoRoll.MaximumVerticalOffset));
     }
     private void OnCloseClick(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
+    private void OnAutoPlayChanged(object sender, RoutedEventArgs e)
+    { if (sender is BalloonCheckBox toggle && toggle.IsChecked != viewModel.ShouldInstTracksAutoPlay) viewModel.RequestAutoPlay(toggle.IsChecked); }
+    private async void OnKeyPreviewRequested(object sender, InstrumentalKeyPreviewRequestedEventArgs e)
+    { e.Handled = true; try { await viewModel.PreviewKeyAsync(e.Key, CancellationToken.None); } catch (Exception error) { viewModel.ErrorMessage = error.Message; } }
     private void OnNoteSelection(object sender, InstrumentalNoteSelectionRequestedEventArgs e) { viewModel.SetNoteSelection(e.NoteIds, e.AnchorId); e.Handled = true; }
     private void OnNoteEdit(object sender, InstrumentalNoteEditRequestedEventArgs e)
     {

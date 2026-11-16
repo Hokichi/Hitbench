@@ -5,6 +5,7 @@ namespace Hitbench.Resources.CustomControls;
 
 public class BalloonCheckBox : BalloonControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new BalloonCheckBoxAutomationPeer(this);
     public static readonly DependencyProperty CheckedBackgroundProperty =
         DependencyProperty.Register(nameof(CheckedBackground), typeof(Brush), typeof(BalloonCheckBox),
             new PropertyMetadata(Brushes.MintCream, OnPresentationPropertyChanged));

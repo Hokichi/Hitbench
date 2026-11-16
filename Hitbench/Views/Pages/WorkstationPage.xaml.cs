@@ -43,8 +43,7 @@ public partial class WorkstationPage : UserControl
         var origin = e.OriginalSource as DependencyObject;
         if (IsDrawerOrigin(origin)) return;
         if (Toolbar.IsCollapseActionOrigin(origin)) return;
-        if (!deactivationStarted && !IsWithin(origin, TracksCard)) viewModel.SelectedTrack = null;
-        if (!IsWithin(origin, TrackListComponent)) TrackListComponent.BeginNodePointer(null, default, default);
+        if (!IsWithin(origin, TrackListComponent)) TrackListComponent.CancelNodePointer();
     }
     private void OnTrackViewportChanged(object? sender, EventArgs e)
     {
@@ -68,7 +67,7 @@ public partial class WorkstationPage : UserControl
         VolumeOverlay.SetBinding(DataContextProperty, new Binding(nameof(DataContext)) { Source = this, Mode = BindingMode.OneWay });
         VolumeOverlay.SetBinding(FlowDirectionProperty, new Binding(nameof(FlowDirection)) { Source = this, Mode = BindingMode.OneWay });
         SizeChanged += (_, args) => UpdateResponsiveLayout(args.NewSize);
-        Timeline.AttachScrollBar(WaveformScrollBar);
+
         Timeline.ViewportChanged += OnTimelineViewportChanged;
         Timeline.HorizontalOffsetChanged += OnTimelineHorizontalOffsetChanged;
         Toolbar.MarkerModeRequested += OnMarkerModeRequested;

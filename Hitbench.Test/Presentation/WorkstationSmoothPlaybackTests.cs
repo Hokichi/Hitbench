@@ -48,7 +48,7 @@ public class WorkstationSmoothPlaybackTests
                 Assert.That(page.TimelineHorizontalOffset, Is.GreaterThan(oldOffset)); oldOffset = page.TimelineHorizontalOffset;
                 Assert.That(waveform.HorizontalOffset, Is.EqualTo(oldOffset)); Assert.That(grid.HorizontalOffset, Is.EqualTo(oldOffset));
                 Assert.That(lane.HorizontalOffset, Is.EqualTo(oldOffset));
-                Assert.That(((ScrollBar)page.FindName("WaveformScrollBar")).Value, Is.EqualTo(oldOffset));
+                Assert.That(page.FindName("WaveformScrollBar"), Is.Null);
             }
             Assert.That(viewer.HorizontalOffset, Is.EqualTo(physical)); Assert.That(waveform.ContentBuildCount, Is.EqualTo(builds));
             Assert.That(grid.ContentBuildCount, Is.EqualTo(rows)); Assert.That(lane.PanelMeasureCount, Is.EqualTo(measures)); Assert.That(audio.SeekCalls, Is.EqualTo(seeks));

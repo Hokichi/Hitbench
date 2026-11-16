@@ -49,6 +49,7 @@
 
             <Setter Property="Width" Value="16" />
             <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.IsFolderSelection, RelativeSource={RelativeSource AncestorType=c:BasePopup}, Mode=OneWay}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
 
                 <DataTrigger Binding="{Binding IsDirectory, Mode=OneWay}" Value="True">
                     <Setter Property="Visibility" Value="Collapsed" />

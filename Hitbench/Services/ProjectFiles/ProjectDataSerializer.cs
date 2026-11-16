@@ -18,7 +18,7 @@ public static class ProjectDataSerializer
         try { root = JObject.Parse(json, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error }); }
         catch (JsonException error) { throw new InvalidDataException("Project JSON is invalid.", error); }
 
-        NormalizeMembers(root, nameof(ProjectData.IsPinned), nameof(ProjectData.IsMarkerStatic), nameof(ProjectData.LastChanged),
+        NormalizeMembers(root, nameof(ProjectData.ShouldInstTracksAutoPlay), nameof(ProjectData.IsPinned), nameof(ProjectData.IsMarkerStatic), nameof(ProjectData.LastChanged),
             nameof(ProjectData.WorkstationZoom), nameof(ProjectData.BeatmapPath), nameof(ProjectData.Tracks),
             nameof(ProjectData.ControlPoints), "Offsets", "BPMs", nameof(ProjectData.UninheritedPoints),
             "Samples", "IsCollapsed");
@@ -36,6 +36,9 @@ public static class ProjectDataSerializer
         var currentSkin = Member(root, nameof(ProjectData.CurrentSkin));
         if (currentSkin is not null && currentSkin.Type != JTokenType.String)
             throw new InvalidDataException("Project CurrentSkin must be a string.");
+        var autoPlay = Member(root, nameof(ProjectData.ShouldInstTracksAutoPlay));
+        if (autoPlay is not null && autoPlay.Type != JTokenType.Boolean)
+            throw new InvalidDataException("Project ShouldInstTracksAutoPlay must be a boolean.");
         var pinned = Member(root, nameof(ProjectData.IsPinned));
         var markerStatic = Member(root, nameof(ProjectData.IsMarkerStatic));
         if (markerStatic is not null && markerStatic.Type != JTokenType.Boolean)

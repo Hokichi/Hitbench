@@ -19,7 +19,6 @@
             x:Key="OHsWorkstationPanelStyle"
             BasedOn="{StaticResource CardBorderStyle}"
             TargetType="Border">
-            <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Padding" Value="16,8" />
             <Setter Property="BorderThickness" Value="0" />
             <Style.Triggers>
@@ -95,7 +94,6 @@
         </Grid.RowDefinitions>
         <Border
             x:Name="SongAudioCard"
-            Margin="0,0,0,8"
             Style="{StaticResource OHsWorkstationPanelStyle}">
             <Grid Style="{StaticResource BaseGridStyle}">
                 <Grid.ColumnDefinitions>

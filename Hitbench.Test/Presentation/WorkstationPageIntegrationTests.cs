@@ -143,7 +143,7 @@ public class WorkstationPageIntegrationTests
     [TestCase("PlayPauseButton", false)]
     [TestCase("ZoomFooter", false)]
     [TestCase("track", true)]
-    public void TracksCardBoundaryControlsPointerDeselection(string originName, bool inside)
+    public void OutsideTrackClicksPreserveSelectionAndPasteDestination(string originName, bool inside)
     {
         var node = new Sample { Timestamp = 1000, FileName = "a.wav" };
         var track = new Track { SelectedSampleFileName = "a.wav", Samples = [node] };
@@ -154,6 +154,7 @@ public class WorkstationPageIntegrationTests
         using var view = new InMemoryView(new Window { Content = page, Width = 1100, Height = 800 });
         UiTestPump.Run(page.LoadCompletion); view.UpdateLayout();
         vm.SelectNode(track, node, false);
+        Assert.That(vm.CopySelectedNodes(), Is.True);
         var list = (ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList");
         var origin = originName switch
         {
@@ -164,9 +165,10 @@ public class WorkstationPageIntegrationTests
         var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
             { RoutedEvent = Mouse.PreviewMouseDownEvent };
         origin.RaiseEvent(click);
-        Assert.That(vm.SelectedTrack, inside ? Is.SameAs(track) : Is.Null);
-        Assert.That(list.SelectedItem, inside ? Is.SameAs(track) : Is.Null);
-        Assert.That(vm.SelectedSamples, Is.Empty);
+        Assert.That(vm.SelectedTrack, Is.SameAs(track));
+        Assert.That(list.SelectedItem, Is.SameAs(track));
+        Assert.That(vm.SelectedSamples, inside ? Is.Empty : Is.EquivalentTo(new[] { node }));
+        Assert.That(vm.CanPasteNodes, Is.True);
         Assert.That(click.Handled, Is.False);
         UiTestPump.Run(page.DeactivateAsync());
     }
@@ -236,9 +238,8 @@ public class WorkstationPageIntegrationTests
         selection.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
         Assert.That(vm.IsSelectionMode, Is.True);
         Assert.That(addition.IsChecked, Is.False);
-        var bar = (ScrollBar)page.FindName("WaveformScrollBar");
         vm.ScrollWithMarker = true;
-        bar.RaiseEvent(new System.Windows.Controls.Primitives.DragStartedEventArgs(0, 0) { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragStartedEvent });
+        page.Timeline.ScrollFromUser(100);
         Assert.That(vm.ScrollWithMarker, Is.False);
         UiTestPump.Run(page.DeactivateAsync());
     }
@@ -929,62 +930,21 @@ public class WorkstationPageIntegrationTests
     }
 
     [Test]
-    public void FooterScrollBarTracksAndControlsWaveformViewport()
+    public void TimelineNavigationControlsWaveformWithoutScrollbar()
     {
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), (duration, token) => Task.Delay(duration, token)), new ImmediateUiScheduler());
-        var page = new WorkstationPage(vm);
-        page.SetProjectPath("project.json");
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler());
+        var page = new WorkstationPage(vm); page.SetProjectPath("project.json");
         using var view = new InMemoryView(new Window { Content = page, Width = 900, Height = 600 });
-        UiTestPump.Run(page.LoadCompletion);
-        view.UpdateLayout();
-
-        Assert.That(page.FindName("WaveformScrollBar"), Is.TypeOf<ScrollBar>());
-        var bar = (ScrollBar)page.FindName("WaveformScrollBar");
-        var scroll = (ScrollViewer)(page.Timeline).FindName("WaveformScrollViewer");
-        Assert.Multiple(() =>
+        try
         {
-            Assert.That(bar.Maximum, Is.EqualTo(scroll.ScrollableWidth).Within(1));
-            Assert.That(bar.ViewportSize, Is.EqualTo(scroll.ViewportWidth).Within(1));
-            Assert.That(bar.IsEnabled, Is.True);
-        });
-
-        bar.ApplyTemplate();
-        var track = (System.Windows.Controls.Primitives.Track)bar.Template.FindName("PART_Track", bar);
-        Assert.That(track.IncreaseRepeatButton.IsHitTestVisible, Is.True);
-        ((RoutedCommand)((RepeatButton)track.IncreaseRepeatButton).Command).Execute(null, bar);
-        view.UpdateLayout();
-        Assert.That(scroll.HorizontalOffset, Is.GreaterThan(0));
-
-        bar.RaiseEvent(new ScrollEventArgs(ScrollEventType.ThumbTrack, 100)
-            { RoutedEvent = ScrollBar.ScrollEvent });
-        view.UpdateLayout();
-        Assert.Multiple(() =>
-        {
-            Assert.That(scroll.HorizontalOffset, Is.EqualTo(100).Within(1));
-            Assert.That(bar.Value, Is.EqualTo(scroll.HorizontalOffset).Within(1));
-        });
-
-        scroll.ScrollToHorizontalOffset(150);
-        view.UpdateLayout();
-        Assert.That(bar.Value, Is.EqualTo(150).Within(1));
-
-        using (var source = new InMemoryPresentationSource())
-        {
-            var home = CreateKeyEvent(source, Key.Home);
-            home.RoutedEvent = Keyboard.KeyDownEvent;
-            bar.RaiseEvent(home);
+            UiTestPump.Run(page.LoadCompletion); view.UpdateLayout();
+            Assert.That(page.FindName("WaveformScrollBar"), Is.Null);
+            page.Timeline.ScrollFromUser(100); view.UpdateLayout();
+            Assert.That(page.TimelineHorizontalOffset, Is.EqualTo(100).Within(1));
+            page.Timeline.ScrollFromUser(150); view.UpdateLayout();
+            Assert.That(page.TimelineHorizontalOffset, Is.EqualTo(150).Within(1));
         }
-        view.UpdateLayout();
-        Assert.That(scroll.HorizontalOffset, Is.Zero.Within(1));
-
-        Assert.Multiple(() =>
-        {
-            UiControlContract.AssertStyle<ScrollBar>(bar, "OHsWorkstationWaveformScrollBarStyle");
-                UiControlContract.AssertTemplate(bar, "OHsWorkstationWaveformScrollBarTemplate");
-                Assert.That(bar.Visibility, Is.EqualTo(Visibility.Visible));
-            Assert.That(bar.IsEnabled, Is.True);
-            Assert.That(bar.Value, Is.Zero.Within(1));
-        });
+        finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
     [Test]
@@ -1494,7 +1454,7 @@ public class WorkstationPageIntegrationTests
             view.UpdateLayout();
 
             var selector = (ValueSlider)((Hitbench.Views.Pages.OHsWorkstationFooter)page.Footer).FindName("SubdivisionSelector");
-            var bar = (ScrollBar)page.FindName("WaveformScrollBar");
+            Assert.That(page.FindName("WaveformScrollBar"), Is.Null);
             var zoomControls = (StackPanel)((Hitbench.Views.Pages.OHsWorkstationFooter)page.Footer).FindName("ZoomControls");
             var buttons = zoomControls.Children.OfType<BalloonButton>().ToArray();
             listener.Flush();
@@ -1508,9 +1468,7 @@ public class WorkstationPageIntegrationTests
                     Assert.That(button.Style.BasedOn, Is.SameAs(button.FindResource("OHsBalloonNeutralActionStyle")));
                     Assert.That(AutomationProperties.GetName(button), Is.Not.Empty);
                 }
-                UiControlContract.AssertStyle<ScrollBar>(bar, "OHsWorkstationWaveformScrollBarStyle");
-                UiControlContract.AssertTemplate(bar, "OHsWorkstationWaveformScrollBarTemplate");
-                Assert.That(bar.Visibility, Is.EqualTo(Visibility.Visible));
+
                 Assert.That(trace.ToString(), Is.Empty);
             });
         }
@@ -1533,12 +1491,12 @@ public class WorkstationPageIntegrationTests
         view.UpdateLayout();
 
         var buttons = ((StackPanel)((Hitbench.Views.Pages.OHsWorkstationFooter)page.Footer).FindName("ZoomControls")).Children.OfType<BalloonButton>().ToArray();
-        var scrollBar = (ScrollBar)page.FindName("WaveformScrollBar");
+        Assert.That(page.FindName("WaveformScrollBar"), Is.Null);
         Assert.Multiple(() =>
         {
             Assert.That(vm.IsLoading, Is.True);
             Assert.That(buttons.All(button => !button.IsEnabled), Is.True);
-            Assert.That(scrollBar.IsEnabled, Is.False);
+            Assert.That(vm.CanPlay, Is.False);
         });
 
         completion.SetResult(new WorkstationSource("map.osu", "audio.wav", new ProjectData()));

@@ -108,7 +108,8 @@ public sealed class InstrumentalDrawerInputTests
             Assert.That(audio.PlayCalls, Is.EqualTo(1));
             Assert.That(shell.HandleWindowKeyDown(true, Key.Space, ModifierKeys.None, true, roll), Is.True);
             Assert.That(audio.PlayCalls, Is.EqualTo(1));
-            Assert.That(shell.HandleWindowKeyDown(true, Key.Left, ModifierKeys.None, false, roll), Is.False);
+            Assert.That(shell.HandleWindowKeyDown(true, Key.Left, ModifierKeys.None, false, roll), Is.True);
+            UiTestPump.Run(shell.DrawerInputCompletion);
             Assert.That(shell.HandleWindowKeyDown(true, Key.Space, ModifierKeys.None, false, new TextBox()), Is.False);
             owner.IsAdditionMode = false;
             Assert.That(shell.HandleWindowKeyDown(true, Key.D2, ModifierKeys.None, false, roll), Is.True);

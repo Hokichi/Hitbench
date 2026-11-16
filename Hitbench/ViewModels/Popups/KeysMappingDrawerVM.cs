@@ -33,7 +33,7 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
     public string TrackName => snapshot.Name;
     public bool CanOpenKey => CanEditMapping;
     public bool CanClose => !closed && !pickerActive;
-    public bool CanEditMapping => !closed && !closing && !IsBusy && !selecting;
+    public bool CanEditMapping => !closed && !closing && !IsBusy;
     public string SaveStatus => saveVersion < 0 ? "Checking save status…" : SaveError is not null ? "Save failed" : IsSaving ? "Saving…" : "Autosaved";
     [ObservableProperty][NotifyCanExecuteChangedFor(nameof(OpenKeyCommand))][NotifyCanExecuteChangedFor(nameof(OpenFolderCommand))][NotifyPropertyChangedFor(nameof(CanEditMapping))] private bool isBusy;
     [ObservableProperty][NotifyPropertyChangedFor(nameof(SaveStatus))] private bool isSaving;

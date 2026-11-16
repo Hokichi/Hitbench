@@ -12,6 +12,19 @@ namespace Hitbench.Resources.CustomControls;
 
 public sealed partial class PianoRollView : Control
 {
+    private static readonly DependencyPropertyKey PlaceholderKeyPropertyKey = DependencyProperty.RegisterReadOnly(nameof(PlaceholderKey), typeof(string), typeof(PianoRollView), new PropertyMetadata(null));
+    public static readonly DependencyProperty PlaceholderKeyProperty = PlaceholderKeyPropertyKey.DependencyProperty;
+    public string? PlaceholderKey => (string?)GetValue(PlaceholderKeyProperty);
+    public static readonly RoutedEvent KeyPreviewRequestedEvent = EventManager.RegisterRoutedEvent(nameof(KeyPreviewRequested), RoutingStrategy.Bubble, typeof(EventHandler<InstrumentalKeyPreviewRequestedEventArgs>), typeof(PianoRollView));
+    public event EventHandler<InstrumentalKeyPreviewRequestedEventArgs> KeyPreviewRequested { add => AddHandler(KeyPreviewRequestedEvent, value); remove => RemoveHandler(KeyPreviewRequestedEvent, value); }
+    internal bool PreviewKeyAt(Point point)
+    {
+        if (!IsEnabled || point.X < 0 || point.X >= KeyColumnWidth || point.Y < 0 || point.Y >= ActualHeight || LaneHeight <= 0) return false;
+        var index = 107 - (int)Math.Floor((point.Y + VerticalOffset) / LaneHeight);
+        if (index is < 0 or > 107) return false;
+        RaiseEvent(new InstrumentalKeyPreviewRequestedEventArgs(KeyPreviewRequestedEvent, InstrumentalKeys.GetName(index))); return true;
+    }
+
     public static readonly DependencyProperty IsPlaybackMarkerStaticProperty = DependencyProperty.Register(nameof(IsPlaybackMarkerStatic), typeof(bool), typeof(PianoRollView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
     public bool IsPlaybackMarkerStatic { get => (bool)GetValue(IsPlaybackMarkerStaticProperty); set => SetValue(IsPlaybackMarkerStaticProperty, value); }
     public static readonly DependencyProperty HorizontalScrollPaddingProperty = DependencyProperty.Register(nameof(HorizontalScrollPadding), typeof(double), typeof(PianoRollView), new PropertyMetadata(0d));
@@ -206,8 +219,7 @@ public sealed partial class PianoRollView : Control
         if (key == Key.Delete) { if (selected is not null) Request(InstrumentalNoteEditKind.Remove, selected.Id, selected.Key, selected.Timestamp); return true; }
         if (key == Key.Up) activeKey = Math.Min(107, activeKey + 1);
         else if (key == Key.Down) activeKey = Math.Max(0, activeKey - 1);
-        else if (key is Key.Left or Key.Right)
-        { if (BeatGridCalculator.GetAdjacentPosition(UninheritedPoints, Subdivision, TimeSpan.FromMilliseconds(activeMs), Duration, key == Key.Right) is { } next) activeMs = next.TotalMilliseconds; }
+        else if (key is Key.Left or Key.Right) return false;
         else return false;
         RevealActive(); InvalidateContent(); return true;
     }
@@ -232,7 +244,7 @@ public sealed partial class PianoRollView : Control
     protected override void OnKeyDown(KeyEventArgs e) { if (HandleEditorKey(e.Key, e.SystemKey, Keyboard.Modifiers, e.IsRepeat)) { e.Handled = true; return; } base.OnKeyDown(e); }
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
-        base.OnMouseLeftButtonDown(e); if (!CanEdit) return;
+        base.OnMouseLeftButtonDown(e); if (PreviewKeyAt(e.GetPosition(this))) { e.Handled = true; return; } if (!CanEdit) return;
         if (!BeginPointerInteraction(e.GetPosition(this),Keyboard.Modifiers)) return; Focus();
         if (!CaptureMouse()) CancelInteraction();
         e.Handled = true;

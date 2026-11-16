@@ -59,6 +59,10 @@ public sealed class InstrumentalSampleFileTests
     [TestCase("c#4-soft.OGG", "C#4")]
     [TestCase("B9_release.mp3", "B9")]
     [TestCase("F2.wav", "F2")]
+    [TestCase("A#4.wav", "A#4")]
+    [TestCase("piano_A#4.ogg", "A#4")]
+    [TestCase("23_A#4_09_10.mp3", "A#4")]
+    [TestCase("piano_A4_C5.wav", "A4")]
     public async Task MatchesNoteAtStartOfFileName(string fileName, string key)
     {
         var path = Path.Combine(root, fileName); File.WriteAllBytes(path, [1]);
@@ -67,7 +71,7 @@ public sealed class InstrumentalSampleFileTests
         Assert.That(result.Candidates[key], Is.EqualTo(new[] { path }));
     }
 
-    [TestCase("SampleC3.wav")][TestCase("C0S.wav")][TestCase("C3S.flac")]
+    [TestCase("A40.wav")][TestCase("C0S.wav")][TestCase("C3S.flac")]
     public async Task IgnoresFilesWithoutSupportedNotePrefix(string fileName)
     {
         var path = Path.Combine(root, fileName); File.WriteAllBytes(path, [1]);

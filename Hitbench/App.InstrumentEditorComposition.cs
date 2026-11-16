@@ -13,5 +13,6 @@ public partial class App
 {
     private static Func<InstrumentalEditorContext, InstrumentalArrangementDrawerVM> CreateInstrumentEditorFactory(IServiceProvider provider) =>
         context => new InstrumentalArrangementDrawerVM(context,
-                provider.GetRequiredService<IMessenger>(),provider.GetRequiredService<IUiScheduler>());
+                provider.GetRequiredService<IMessenger>(),provider.GetRequiredService<IUiScheduler>(),
+                new SamplePreviewService(path => AudioDecoder.Open(path, provider.GetRequiredService<AudioMemoryBudget>()), new AudioOutputFactory().CreateCandidates(null), provider.GetRequiredService<OHsAudioOperationProgress>()), provider.GetRequiredService<PlaybackVolumeSettings>());
 }

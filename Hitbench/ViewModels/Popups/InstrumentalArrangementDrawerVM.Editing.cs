@@ -37,8 +37,8 @@ public sealed partial class InstrumentalArrangementDrawerVM
         OnPropertyChanged(nameof(CanUndo)); OnPropertyChanged(nameof(CanRedo)); OnPropertyChanged(nameof(CanCopyNotes)); OnPropertyChanged(nameof(CanPasteNotes)); OnPropertyChanged(nameof(CanDeleteNotes));
         UndoCommand.NotifyCanExecuteChanged(); RedoCommand.NotifyCanExecuteChanged(); CopyNotesCommand.NotifyCanExecuteChanged(); PasteNotesCommand.NotifyCanExecuteChanged(); DeleteSelectedNotesCommand.NotifyCanExecuteChanged(); SelectAllNotesCommand.NotifyCanExecuteChanged();
     }
-    private void ReplaceNotes(IReadOnlyList<InstrumentalNoteSnapshot> desired, IReadOnlyList<Guid> affected)
-    { if (!CanEdit) return; pendingRequest=Guid.NewGuid(); messenger.Send(new ReplaceInstrumentalNotesRequestedMessage(snapshot.Context,pendingRequest,snapshot.Revision,desired,affected)); }
+    private void ReplaceNotes(IReadOnlyList<InstrumentalNoteSnapshot> desired, IReadOnlyList<Guid> affected, string? previewKey = null)
+    { if (!CanEdit) return; auditionKey = previewKey; pendingRequest=Guid.NewGuid(); messenger.Send(new ReplaceInstrumentalNotesRequestedMessage(snapshot.Context,pendingRequest,snapshot.Revision,desired,affected)); }
     public void MoveNotes(IReadOnlyList<Guid> ids, Guid anchorId, string targetKey, double requestedMilliseconds)
     {
         var anchor=Notes.FirstOrDefault(n=>n.Id==anchorId);
@@ -55,7 +55,7 @@ public sealed partial class InstrumentalArrangementDrawerVM
             if(pitch+pitches is <0 or >107 || timestamp<0 || timestamp>=Duration.TotalMilliseconds || timestamp>int.MaxValue){ErrorMessage="The selected notes do not fit within the piano roll.";return;}
             result.Add(note with{Key=InstrumentalKeys.GetName(pitch+pitches),Timestamp=(int)timestamp});
         }
-        ReplaceNotes(result,movingIds.ToArray());
+        ReplaceNotes(result,movingIds.ToArray(),targetKey);
     }
     public void RemoveNotes(IReadOnlyList<Guid> ids)
     { var removed = Notes.Where(n => ids.Contains(n.Id) && IsNoteEditable(n)).Select(n => n.Id).ToHashSet(); if (removed.Count > 0) ReplaceNotes(Notes.Where(n=>!removed.Contains(n.Id)).ToArray(),removed.ToArray()); }

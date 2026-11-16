@@ -44,6 +44,8 @@ public sealed partial class KeysMappingDrawerVM
             }
             if (collisionRows.Count > 0)
             {
+                foreach (var conflict in collisionRows)
+                    System.Diagnostics.Trace.TraceWarning("Key mapping conflict {0}: {1}", conflict.Key, string.Join("; ", conflict.IncomingPaths.Prepend(conflict.ExistingPath).Where(path => path is not null)));
                 pickerActive = true; OnPropertyChanged(nameof(CanClose));
                 IReadOnlyDictionary<string, string>? choices;
                 try { choices = await conflicts!.SelectAsync(collisionRows, cancel.Token); }

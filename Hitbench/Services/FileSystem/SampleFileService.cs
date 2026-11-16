@@ -104,7 +104,8 @@ public sealed partial class SampleFileService : ISampleFileService
         {
             token.ThrowIfCancellationRequested();
             var stem = Path.GetFileNameWithoutExtension(path);
-            var key = InstrumentalKeys.All.FirstOrDefault(note => stem.StartsWith(note, StringComparison.OrdinalIgnoreCase));
+            var match = System.Text.RegularExpressions.Regex.Match(stem, @"(?:[CDFGA]#|[A-G])[1-9](?![0-9])", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+            var key = match.Success && InstrumentalKeys.TryGetIndex(match.Value.ToUpperInvariant(), out _) ? match.Value.ToUpperInvariant() : null;
             if (!File.Exists(path) || !Extensions.Contains(Path.GetExtension(path)) || key is null) { ignored.Add(path); continue; }
             if (!candidates.TryGetValue(key, out var group)) candidates[key] = group = [];
             group.Add(path);

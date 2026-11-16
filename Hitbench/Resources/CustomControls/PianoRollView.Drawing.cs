@@ -30,7 +30,7 @@ public sealed partial class PianoRollView
         AddVisualChild(chromeVisual); AddVisualChild(contentHost); AddVisualChild(feedbackVisual); AddVisualChild(markerVisual);
         markerVisual.Transform = markerTransform; markerVisual.Clip = markerClip;
     }
-    private void InvalidateContent() { retainedViewport.Invalidate(); contentDirty = true; InvalidateVisual(); }
+    private void InvalidateContent() { SetValue(PlaceholderKeyPropertyKey, IsAdditionMode && CanEdit && hover is { } cell ? cell.Key : null); retainedViewport.Invalidate(); contentDirty = true; InvalidateVisual(); }
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
@@ -79,7 +79,9 @@ public sealed partial class PianoRollView
         {
             var name = InstrumentalKeys.GetName(107 - row); var y = row * LaneHeight - VerticalOffset;
             dc.DrawRectangle(hc ? SystemColors.WindowBrush : BrushOr(name.Contains('#') ? SharpKeyBrush : KeyBrush, name.Contains('#') ? "Brush.Background.Deepened" : "Brush.Background.Surface"), border, new Rect(0, y, KeyColumnWidth, LaneHeight));
-            var label = new FormattedText(name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch), 11, text, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            if (PlaceholderKey == name)
+                dc.DrawRectangle(hc ? SystemColors.HighlightBrush : BrushOr(HoverBrush, "Brush.Background.Hover"), new Pen(hc ? SystemColors.HighlightTextBrush : text, 2), new Rect(1, y + 1, Math.Max(0, KeyColumnWidth - 2), Math.Max(0, LaneHeight - 2)));
+            var label = new FormattedText(name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch), 11, hc && PlaceholderKey == name ? SystemColors.HighlightTextBrush : text, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             dc.DrawText(label, new Point(Math.Max(4, KeyColumnWidth - label.Width - 8), y + (LaneHeight - label.Height) / 2));
             dc.DrawLine(new Pen(hc ? SystemColors.WindowTextBrush : BrushOr(GridBrush, "Brush.Border.Subtle"), .5), new(KeyColumnWidth, y + LaneHeight), new(KeyColumnWidth + TimeViewportWidth, y + LaneHeight));
         }
@@ -146,11 +148,6 @@ public sealed partial class PianoRollView
         {
             var ts = dragging ? BeatGridCalculator.GetNearestTimestamp(UninheritedPoints, Subdivision, cell.Time, Duration.TotalMilliseconds) : BeatGridCalculator.GetContainingInterval(UninheritedPoints, Subdivision, cell.Time, Duration.TotalMilliseconds) is { } interval ? (int?)Math.Round(interval.StartMilliseconds, MidpointRounding.AwayFromZero) : null;
             if (ts is { } t) { var rect = GetNoteBounds(new(Guid.Empty, cell.Key, t)); if (!rect.IsEmpty) OHsSampleNodeDrawing.Draw(dc, marker, new Pen(cue, 2), OHsSampleNodeDrawing.Inset(rect)); }
-        }
-        if (IsKeyboardFocused)
-        {
-            var t = (int)Math.Round(activeMs, MidpointRounding.AwayFromZero); var r = GetNoteBounds(new(Guid.Empty, InstrumentalKeys.GetName(activeKey), t));
-            if (!r.IsEmpty) dc.DrawEllipse(text,null,new Point(r.Left+4,r.Top+4),2,2);
         }
         dc.Pop();
     }

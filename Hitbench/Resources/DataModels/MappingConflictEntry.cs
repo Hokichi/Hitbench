@@ -18,11 +18,12 @@ public sealed class MappingConflictEntry
         var choices = new ObservableCollection<MappingConflictChoice>();
         if (conflict.ExistingPath is { } existing) choices.Add(new(Key, existing, true, conflict.ExistingIsMissing));
         foreach (var incoming in conflict.IncomingPaths.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase).ThenBy(Path.GetFileName, StringComparer.Ordinal))
-            choices.Add(new(Key, incoming, false, false));
+            if (!choices.Any(c => string.Equals(c.FilePath, incoming, StringComparison.OrdinalIgnoreCase))) choices.Add(new(Key, incoming, false, false));
+        choices = new ObservableCollection<MappingConflictChoice>(choices.OrderBy(c => c.FileName, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.FileName, StringComparer.Ordinal).ThenBy(c => c.FilePath, StringComparer.Ordinal));
         Choices = new(choices);
         ExistingChoices = Array.AsReadOnly(choices.Where(c => c.IsExisting).ToArray());
         IncomingChoices = Array.AsReadOnly(choices.Where(c => !c.IsExisting).ToArray());
-        var first = IncomingChoices.FirstOrDefault() ?? ExistingChoices.FirstOrDefault();
+        var first = Choices.FirstOrDefault();
         if (first is not null) first.IsChecked = true;
         foreach (var choice in choices) choice.PropertyChanged += ChoiceChanged;
     }

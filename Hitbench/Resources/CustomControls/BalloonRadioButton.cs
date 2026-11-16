@@ -4,6 +4,7 @@ namespace Hitbench.Resources.CustomControls;
 
 public class BalloonRadioButton : BalloonCheckBox
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new BalloonRadioButtonAutomationPeer(this);
     public static readonly DependencyProperty GroupNameProperty =
         DependencyProperty.Register(nameof(GroupName), typeof(string), typeof(BalloonRadioButton),
             new PropertyMetadata(string.Empty));

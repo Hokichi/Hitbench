@@ -66,69 +66,7 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <ControlTemplate x:Key="OHsWorkstationWaveformScrollBarTemplate" TargetType="ScrollBar">
-            <Grid x:Name="Root" Background="Transparent">
-                <Border
-                    x:Name="TrackBackground"
-                    Height="16"
-                    Margin="0,2"
-                    Background="{TemplateBinding Background}"
-                    CornerRadius="4"
-                    Opacity="1" />
-                <Track x:Name="PART_Track" Orientation="Horizontal">
-                    <Track.DecreaseRepeatButton>
-                        <RepeatButton
-                            Command="ScrollBar.PageLeftCommand"
-                            CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
-                            Style="{StaticResource BaseRepeatButtonStyle}"  Background="Transparent" BorderThickness="0" Focusable="False" Opacity="0"/>
-                    </Track.DecreaseRepeatButton>
-                    <Track.Thumb>
-                        <Thumb Style="{StaticResource OHsWorkstationWaveformScrollThumbStyle}" />
-                    </Track.Thumb>
-                    <Track.IncreaseRepeatButton>
-                        <RepeatButton
-                            Command="ScrollBar.PageRightCommand"
-                            CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
-                            Style="{StaticResource BaseRepeatButtonStyle}"  Background="Transparent" BorderThickness="0" Focusable="False" Opacity="0"/>
-                    </Track.IncreaseRepeatButton>
-                </Track>
-            </Grid>
-            <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="TrackBackground" Property="Opacity" Value="1" />
-                </Trigger>
-                <Trigger SourceName="PART_Track" Property="IsMouseCaptureWithin" Value="True">
-                    <Setter TargetName="TrackBackground" Property="Opacity" Value="1" />
-                </Trigger>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter TargetName="Root" Property="Opacity" Value="0.4" />
-                </Trigger>
-            </ControlTemplate.Triggers>
-        </ControlTemplate>
-        <Style
-            x:Key="OHsWorkstationWaveformScrollBarStyle"
-            BasedOn="{StaticResource {x:Type ScrollBar}}"
-            TargetType="ScrollBar">
-            <Setter Property="Height" Value="24" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Background" Value="{DynamicResource Brush.Background.Deepened}" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Focusable" Value="True" />
-            <Setter Property="FocusVisualStyle" Value="{StaticResource DefaultFocusVisualStyle}" />
-            <Setter Property="Template" Value="{StaticResource OHsWorkstationWaveformScrollBarTemplate}" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding CanPlay, Mode=OneWay}" Value="False">
-                    <Setter Property="IsEnabled" Value="False" />
-                </DataTrigger>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Cursor" Value="Arrow" />
-                </Trigger>
-                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
-                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
+
 
 
         <Style
@@ -226,28 +164,7 @@
                         ShouldShowText="True"
                         Style="{StaticResource OHsWorkstationRetrySaveStyle}" />
                 </StackPanel>
-                <Grid
-                    Grid.Row="1"
-                    Margin="17,0,17,8"
-                    Style="{StaticResource BaseGridStyle}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="{Binding TrackSideColumnWidth, RelativeSource={RelativeSource AncestorType=pages:WorkstationPage}, Mode=OneWay}" />
-                        <ColumnDefinition Width="{StaticResource OHsWorkstationColumnGap}" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="{Binding TrackScrollBarGutter, RelativeSource={RelativeSource AncestorType=pages:WorkstationPage}, Mode=OneWay}" />
-                    </Grid.ColumnDefinitions>
-                    <ScrollBar
-                        x:Name="WaveformScrollBar"
-                        Grid.Column="2"
-                        Margin="0"
-                        AutomationProperties.HelpText="Use arrow keys, Page Up, Page Down, Home, or End to move through the waveform."
-                        AutomationProperties.Name="Waveform horizontal position"
-                        FlowDirection="LeftToRight"
-                        Orientation="Horizontal"
-                        SmallChange="16"
-                        Style="{StaticResource OHsWorkstationWaveformScrollBarStyle}" />
-                </Grid>
-                <Grid x:Name="TracksLayout" Grid.Row="3" Margin="0,0,0,8" FlowDirection="LeftToRight"
+                <Grid x:Name="TracksLayout" Grid.Row="3" Margin="0,12,0,8" FlowDirection="LeftToRight"
                       Style="{StaticResource BaseGridStyle}" SizeChanged="OnTracksLayoutSizeChanged">
 
                         <Grid.RowDefinitions>

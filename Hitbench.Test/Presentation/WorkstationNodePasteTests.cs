@@ -26,6 +26,16 @@ public class WorkstationNodePasteTests
     }
     [TearDown] public Task Cleanup() => vm.DeactivateAsync();
     [Test]
+    public async Task ClipboardSurvivesDeselection()
+    {
+        vm.SelectNode(source, node, false); Assert.That(vm.CopySelectedNodes(), Is.True);
+        vm.ClearNodeSelection();
+        await vm.SeekCommand.ExecuteAsync(TimeSpan.FromMilliseconds(3000));
+        Assert.That(vm.CanPasteNodes, Is.True);
+        Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
+        Assert.That(vm.SelectedSamples.Single().Timestamp, Is.EqualTo(3000));
+    }
+    [Test]
     public async Task MarkerPasteUsesSelectedTrackAndItsSampleWithFrozenTiming()
     {
         var other = new Sample { Timestamp = 1125, FileName = "b.wav" };

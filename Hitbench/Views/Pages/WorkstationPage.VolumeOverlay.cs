@@ -170,7 +170,7 @@ public partial class WorkstationPage
         return true;
     }
 
-    internal bool IsHorizontalWheelOrigin(DependencyObject? origin) => IsWithin(origin, AudioCard) || IsWithin(origin, WaveformScrollBar);
+    internal bool IsHorizontalWheelOrigin(DependencyObject? origin) => IsWithin(origin, AudioCard);
 
     internal bool HandleVolumeShortcut(Key key, ModifierKeys modifiers, DependencyObject? origin)
     {

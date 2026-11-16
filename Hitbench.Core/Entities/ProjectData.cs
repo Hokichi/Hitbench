@@ -7,6 +7,7 @@ public class ProjectData
     public string DrumHitNormalPath { get; set; } = string.Empty;
     public string CurrentSkin { get; set; } = string.Empty;
     public bool AllowDefaults { get; set; }
+    public bool ShouldInstTracksAutoPlay { get; set; }
     public bool IsPinned { get; set; }
     public bool IsMarkerStatic { get; set; }
     public DateTimeOffset LastChanged { get; set; }

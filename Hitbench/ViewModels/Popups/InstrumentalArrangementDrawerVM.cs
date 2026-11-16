@@ -35,6 +35,8 @@ public sealed partial class InstrumentalArrangementDrawerVM : ObservableObject
     public double DisplayStartMilliseconds => Math.Min(0, Notes.Count == 0 ? 0 : Notes.Min(n => n.Timestamp));
     public double DisplayEndMilliseconds => Math.Max(Duration.TotalMilliseconds, Notes.Count == 0 ? 0 : Notes.Max(n => n.Timestamp));
     public TimeSpan Position => timeline.Position;
+    public bool ShouldInstTracksAutoPlay => timeline.ShouldInstTracksAutoPlay;
+    public void RequestAutoPlay(bool value) { if (!closed) messenger.Send(new OHsInstrumentalTimelineEditRequestedMessage(snapshot.Context, ++requestSequence, ShouldInstTracksAutoPlay: value)); }
     public bool IsPlaying => timeline.IsPlaying;
     public bool CanEdit => !closed && timeline.CanEdit;
     public int Subdivision => timeline.Subdivision;
@@ -60,8 +62,9 @@ public sealed partial class InstrumentalArrangementDrawerVM : ObservableObject
         }
     }
 
-    public InstrumentalArrangementDrawerVM(InstrumentalEditorContext context, IMessenger messenger, IUiScheduler scheduler)
+    public InstrumentalArrangementDrawerVM(InstrumentalEditorContext context, IMessenger messenger, IUiScheduler scheduler, Hitbench.Services.ISamplePreviewService? preview = null, Hitbench.Services.PlaybackVolumeSettings? playbackVolumes = null)
     {
+        this.preview = preview; this.playbackVolumes = playbackVolumes;
         snapshot = context.Track; timeline = context.Timeline;
         this.messenger = messenger; this.scheduler = scheduler;
     }
@@ -89,6 +92,7 @@ public sealed partial class InstrumentalArrangementDrawerVM : ObservableObject
             if (m.Snapshot.Context != snapshot.Context || m.Snapshot.Revision < timeline.Revision) return;
             var old = timeline; timeline = m.Snapshot;
             if (old.Position != timeline.Position) OnPropertyChanged(nameof(Position));
+            if (old.ShouldInstTracksAutoPlay != timeline.ShouldInstTracksAutoPlay) OnPropertyChanged(nameof(ShouldInstTracksAutoPlay));
             if (old.IsPlaying != timeline.IsPlaying) OnPropertyChanged(nameof(IsPlaying));
             if (old.Duration != timeline.Duration) { OnPropertyChanged(nameof(Duration)); OnPropertyChanged(nameof(DisplayEndMilliseconds)); SetNoteSelection(SelectedNoteIds, SelectedNoteId); }
             if (!ReferenceEquals(old.UninheritedPoints, timeline.UninheritedPoints) &&
@@ -117,6 +121,8 @@ public sealed partial class InstrumentalArrangementDrawerVM : ObservableObject
         {
             if (m.Context != snapshot.Context || m.RequestId != pendingRequest) return;
             ErrorMessage = m.Error;
+            var key = auditionKey; auditionKey = null;
+            if (m.Changed && m.Error is null && key is not null && ShouldInstTracksAutoPlay) previewCompletion = PreviewKeyAsync(key, previewLifetime.Token);
             if (m.Error is null) SetNoteSelection(m.SelectedNoteIds ?? (m.SelectedNoteId is {} id ? new[] { id } : Array.Empty<Guid>()), m.SelectedNoteId);
         }));
         messenger.Register<InstrumentalSaveStateChangedMessage>(this, (_, m) => Schedule(() =>
@@ -131,13 +137,14 @@ public sealed partial class InstrumentalArrangementDrawerVM : ObservableObject
     public void RequestSubdivision(int value) { if (CanEdit) messenger.Send(new OHsInstrumentalTimelineEditRequestedMessage(snapshot.Context, ++requestSequence, SelectedSubdivisionIndex: Math.Clamp(value, 0, 8))); }
     public void RequestFollow(bool value) { if (!closed && ScrollWithMarker != value) messenger.Send(new OHsInstrumentalTimelineEditRequestedMessage(snapshot.Context, ++requestSequence, ScrollWithMarker: value)); }
     public void SelectNote(Guid? id) => SetNoteSelection(id is {} value ? new[] { value } : Array.Empty<Guid>(), id);
-    public void PlaceNote(string key, double ms) { if (!CanEdit) return; pendingRequest = Guid.NewGuid(); messenger.Send(new PlaceInstrumentalNoteRequestedMessage(snapshot.Context, pendingRequest, key, ms, Subdivision)); }
-    public void MoveNote(Guid id, string key, double ms) { if (!CanEdit || !Notes.Any(n => n.Id == id && IsNoteEditable(n))) return; pendingRequest = Guid.NewGuid(); messenger.Send(new MoveInstrumentalNoteRequestedMessage(snapshot.Context, pendingRequest, id, key, ms, Subdivision)); }
-    public void RemoveNote(Guid id) { if (!CanEdit || !Notes.Any(n => n.Id == id && IsNoteEditable(n))) return; pendingRequest = Guid.NewGuid(); messenger.Send(new RemoveInstrumentalNoteRequestedMessage(snapshot.Context, pendingRequest, id)); }
+    public void PlaceNote(string key, double ms) { if (!CanEdit) return; pendingRequest = Guid.NewGuid(); auditionKey = key; messenger.Send(new PlaceInstrumentalNoteRequestedMessage(snapshot.Context, pendingRequest, key, ms, Subdivision)); }
+    public void MoveNote(Guid id, string key, double ms) { if (!CanEdit || !Notes.Any(n => n.Id == id && IsNoteEditable(n))) return; pendingRequest = Guid.NewGuid(); auditionKey = key; messenger.Send(new MoveInstrumentalNoteRequestedMessage(snapshot.Context, pendingRequest, id, key, ms, Subdivision)); }
+    public void RemoveNote(Guid id) { if (!CanEdit || !Notes.Any(n => n.Id == id && IsNoteEditable(n))) return; pendingRequest = Guid.NewGuid(); auditionKey = null; messenger.Send(new RemoveInstrumentalNoteRequestedMessage(snapshot.Context, pendingRequest, id)); }
 
     public async Task DeactivateAsync()
     {
         if (!closed) { closed = true; messenger.UnregisterAll(this); OnPropertyChanged(nameof(CanEdit)); NotifyNoteCommands(); RequestKeysMappingCommand.NotifyCanExecuteChanged(); }
         await notifications;
+        await StopPreviewAsync();
     }
 }

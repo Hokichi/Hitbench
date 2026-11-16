@@ -73,6 +73,7 @@ public sealed partial class SampleLoaderPopupVM(ISampleBrowserService browser, I
     });
     public SampleSelectionMode SelectionMode { get; private set; }
     public void ConfigureSelectionMode(SampleSelectionMode mode) { SelectionMode = mode; OnPropertyChanged(nameof(SelectionMode)); NotifyState(); }
+    public bool ShowFolderAudioFiles => IsFolderSelection && Context?.FolderPurpose == OHsFolderSelectionPurpose.SampleImport;
     public bool IsFolderSelection => SelectionMode == SampleSelectionMode.Folder;
     public string PopupTitle => Context?.FolderPurpose == OHsFolderSelectionPurpose.OsuInstallation ? "Locate osu! folder" : Context?.FolderPurpose == OHsFolderSelectionPurpose.Mapsets ? "Locate mapset folder" : IsFolderSelection ? "Select sample folder" : "Load samples";
     public string ConfirmActionText => IsFolderSelection ? "Select folder" : CheckedCount == 0 ? "Import samples" : string.Format(CultureInfo.CurrentCulture, CheckedCount == 1 ? "Import {0} sample" : "Import {0} samples", CheckedCount);
@@ -196,11 +197,11 @@ public sealed partial class SampleLoaderPopupVM(ISampleBrowserService browser, I
                 if (request != navigationGeneration || deactivated || cancellation.IsCancellationRequested) return;
                 foreach (var entry in observed.ToArray()) { entry.IsSelected = false; if (!selectedSamples.Contains(entry)) Forget(entry); }
                 Entries.Clear();
-                foreach (var child in children.Where(child => !IsFolderSelection || child.IsDirectory))
+                foreach (var child in children.Where(child => !IsFolderSelection || ShowFolderAudioFiles || child.IsDirectory))
                 {
                     var entry = selectedSamples.FirstOrDefault(x => SamePath(x.FullPath, child.FullPath)) ?? child;
                     entry.IsAlreadyInProject = IsImportedPath(entry.FullPath);
-                    if (!entry.IsDirectory) entry.IsMetadataLoading = true;
+                    if (!entry.IsDirectory) entry.IsMetadataLoading = !IsFolderSelection;
                     Entries.Add(entry); Observe(entry);
                 }
                 rangeAnchor = null;

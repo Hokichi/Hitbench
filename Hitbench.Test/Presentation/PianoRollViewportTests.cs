@@ -51,9 +51,8 @@ public class PianoRollViewportTests
     {
         var roll = CreateRoll(200, 300, 1000, 50, []);
         roll.InitializeActiveCell();
-        for (var i = 0; i < 25; i++) roll.HandleEditorKey(Key.Right, ModifierKeys.None, false);
-        var activeTime = 500 + 25 * 125;
-        Assert.That(roll.HorizontalOffset, Is.EqualTo(activeTime / 10000d * 1000 - 300d / 2).Within(.0001));
+        Assert.That(roll.HandleEditorKey(Key.Right, ModifierKeys.None, false), Is.False);
+        Assert.That(roll.HorizontalOffset, Is.EqualTo(50));
     }
 
     [TestCase(200d, 300d, FlowDirection.LeftToRight)]

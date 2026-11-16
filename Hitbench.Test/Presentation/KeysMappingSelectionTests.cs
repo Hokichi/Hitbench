@@ -5,6 +5,17 @@ namespace Hitbench.Test.Presentation;
 public class KeysMappingSelectionTests
 {
     [Test]
+    public async Task SelectionDoesNotDisableDrawerWhileStoppingPreview()
+    {
+        var context = new InstrumentalTrackContext("project.json", null, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var pending = new TaskCompletionSource();
+        var preview = new StubSamplePreviewService { Stop = () => pending.Task };
+        var vm = new KeysMappingDrawerVM(new(context,"Piano",100,new Dictionary<string,string>(),[],[],0),new WeakReferenceMessenger(),new ImmediateUiScheduler(),new StubSampleFileService([]),new StubSampleFileDialogService((string?)null),preview:preview);
+        var selection = vm.SelectKeyAsync("C5");
+        try { Assert.That(vm.CanEditMapping, Is.True); }
+        finally { pending.SetResult(); await selection; await vm.DeactivateAsync(); }
+    }
+    [Test]
     public async Task SelectionStartsEmptyAndInvalidDraftKeepsOriginalKey()
     {
         var context = new InstrumentalTrackContext("project.json", null, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

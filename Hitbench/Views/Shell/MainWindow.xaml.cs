@@ -167,6 +167,7 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         this.getWorkArea = getWorkArea ?? WindowWorkArea.GetClientSize;
         ThemeService = themeService ?? new OHsThemeService(Application.Current?.Resources ?? new ResourceDictionary(), settings, new UiScheduler(Dispatcher));
         InitializeComponent();
+        ShellHeader.PlaybackSeekRequested += OnHeaderPlaybackSeek;
         sampleDrawerPresentation = new(SampleManagerHost, SampleManagerMotionHost);
         InstrumentalDrawerPresentation = new(InstrumentalDrawerHost, InstrumentalDrawerMotionHost);
         ShellHeader.SetBinding(Hitbench.Views.Shell.OHsShellHeader.CanGoBackProperty,
@@ -327,6 +328,7 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
     private WorkstationPage? busyPresentationPage;
     private void SetHeaderPresentationSource(WorkstationPage? workstation)
     {
+        BindHeaderPlayback(workstation);
         KeyboardNavigationPolicy.SetSuppressTabNavigation(this, workstation is not null);
         KeyboardNavigationPolicy.SetSuppressTabNavigation(ShellRoot, workstation is not null);
         SetVolumePresentationSource(workstation);
@@ -722,6 +724,8 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         {
             (Key.Space, ModifierKeys.None) => vm.PlayPauseCommand,
             (Key.Space, ModifierKeys.Shift) => vm.StopCommand,
+            (Key.Left, ModifierKeys.None) => vm.PreviousGridLineCommand,
+            (Key.Right, ModifierKeys.None) => vm.NextGridLineCommand,
             (Key.Left, ModifierKeys.Control) => vm.PreviousWholeBeatCommand,
             (Key.Right, ModifierKeys.Control) => vm.NextWholeBeatCommand,
             (Key.Home or Key.End, ModifierKeys.Control) => vm.SeekCommand,

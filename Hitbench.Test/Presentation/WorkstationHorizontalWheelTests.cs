@@ -61,9 +61,9 @@ public class WorkstationHorizontalWheelTests
             Assert.That(page.HandleContextWheel(ModifierKeys.None, -60, page.AudioCard), Is.True);
             view.UpdateLayout(); Assert.That(page.TimelineHorizontalOffset, Is.GreaterThan(0));
             Assert.That(page.HandleContextWheel(ModifierKeys.None, -120, page.Toolbar), Is.False);
-            var bar = (ScrollBar)page.FindName("WaveformScrollBar");
+            var origin = page.AudioCard;
             var before = page.TimelineHorizontalOffset;
-            Assert.That(page.HandleContextWheel(ModifierKeys.None, -120, bar), Is.True);
+            Assert.That(page.HandleContextWheel(ModifierKeys.None, -120, origin), Is.True);
             view.UpdateLayout(); Assert.That(page.TimelineHorizontalOffset, Is.GreaterThan(before));
         }
         finally { UiTestPump.Run(page.DeactivateAsync()); }

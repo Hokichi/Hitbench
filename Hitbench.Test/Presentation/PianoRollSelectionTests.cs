@@ -8,6 +8,23 @@ namespace Hitbench.Test.Presentation;
 public class PianoRollSelectionTests
 {
     [Test]
+    public void PlaceholderKeyFollowsDrawPointerAndClearsOnModeChange()
+    {
+        var roll = new PianoRollView { UninheritedPoints = TimingTestData.Points([0], [120]), Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, IsAdditionMode = true };
+        UiTestPump.Layout(roll, 400, 150);
+        roll.UpdatePointerPosition(new Point(122, 54));
+        Assert.That(roll.PlaceholderKey, Is.Not.Null);
+        roll.IsAdditionMode = false;
+        Assert.That(roll.PlaceholderKey, Is.Null);
+    }
+    [Test]
+    public void HorizontalArrowsLeaveTimelineNavigationToOwner()
+    {
+        var roll = new PianoRollView { CanEdit = true };
+        Assert.That(roll.HandleEditorKey(Key.Left, ModifierKeys.None, false), Is.False);
+        Assert.That(roll.HandleEditorKey(Key.Right, ModifierKeys.None, false), Is.False);
+    }
+    [Test]
     public void RightRemovalTargetsOnlyClickedNoteInSelectedFormation()
     {
         var a = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1000); var b = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C#4", 1250);

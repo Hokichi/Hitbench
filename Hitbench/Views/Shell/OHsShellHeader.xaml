@@ -165,6 +165,9 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="OHsShellPlaybackSliderStyle" TargetType="customControls:ValueSlider" BasedOn="{StaticResource BaseValueSliderStyle}">
+            <Setter Property="MinHeight" Value="{StaticResource Size.Control.Primary}" />
+        </Style>
     </UserControl.Resources>
     <Grid Margin="16,8" Style="{StaticResource BaseGridStyle}">
         <Grid.ColumnDefinitions>
@@ -193,6 +196,12 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0" Margin="8,0" FlowDirection="LeftToRight" Style="{StaticResource BaseGridStyle}" Visibility="{Binding IsWorkstationVisible, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource OHsShellHeaderHomeSeparatorStyle}" />
+                    <customControls:ValueSlider x:Name="PlaybackSlider" Grid.Column="1" Minimum="0" IsEnabled="{Binding CanSeekPlayback, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}" IsMoveToPointEnabled="True" SmallChange="1" LargeChange="5" Style="{StaticResource OHsShellPlaybackSliderStyle}" AutomationProperties.Name="Song playback position" ToolTip="Song playback position" ValueChanged="OnPlaybackSliderChanged" Thumb.DragStarted="OnPlaybackDragStarted" Thumb.DragCompleted="OnPlaybackDragCompleted" />
+                    <Border Grid.Column="2" Style="{StaticResource OHsShellHeaderHomeSeparatorStyle}" />
+                </Grid>
                 <ToggleButton
                     x:Name="ThemeSwitch"
                     Grid.Column="1"

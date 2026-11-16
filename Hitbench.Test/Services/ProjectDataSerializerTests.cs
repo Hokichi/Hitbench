@@ -7,6 +7,15 @@ namespace Hitbench.Test.Services;
 public class ProjectDataSerializerTests
 {
     [Test]
+    public void InstrumentAutoPlayDefaultsAndRoundTrips()
+    {
+        var value = ProjectDataSerializer.Deserialize("{}");
+        Assert.That(value.ShouldInstTracksAutoPlay, Is.False);
+        value.ShouldInstTracksAutoPlay = true;
+        Assert.That(ProjectDataSerializer.Deserialize(ProjectDataSerializer.Serialize(value)).ShouldInstTracksAutoPlay, Is.True);
+        Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize("{\"ShouldInstTracksAutoPlay\":\"yes\"}"));
+    }
+    [Test]
     public void VariantCasingPreservesSamplesAndAddition()
     {
         var value = ProjectDataSerializer.Deserialize("""

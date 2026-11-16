@@ -28,7 +28,7 @@ public partial class WorkstationPageVM
         new(context, ++instrumentTimelineRevision, Waveform?.Duration ?? TimeSpan.Zero, Position,
             IsPlaying, ActiveInstrument(context) is not null && markerClock.IsValid && Waveform?.Duration > TimeSpan.Zero,
             CanUseTransport(), instrumentTiming, ZoomFactor,
-            SelectedSubdivisionIndex, ScrollWithMarker, PlaybackWarning, IsAdditionMode);
+            SelectedSubdivisionIndex, ScrollWithMarker, PlaybackWarning, IsAdditionMode, Project?.ShouldInstTracksAutoPlay ?? false);
 
     private void PublishInstrumentTimeline()
     {
@@ -48,7 +48,7 @@ public partial class WorkstationPageVM
             await previous;
             await uiScheduler.InvokeAsync(() =>
             {
-                if (deactivated || IsMidiImportBusy || ActiveInstrument(message.Context) is null || message is { ZoomFactor: null, SelectedSubdivisionIndex: null, ScrollWithMarker: null, IsAdditionMode: null }) return;
+                if (deactivated || IsMidiImportBusy || ActiveInstrument(message.Context) is null || message is { ZoomFactor: null, SelectedSubdivisionIndex: null, ScrollWithMarker: null, IsAdditionMode: null, ShouldInstTracksAutoPlay: null }) return;
                 if (instrumentTimelineEditor != message.Context.EditorSessionId)
                 { instrumentTimelineEditor = message.Context.EditorSessionId; instrumentTimelineRequestSequence = 0; }
                 if (message.Sequence <= instrumentTimelineRequestSequence ||
@@ -59,6 +59,8 @@ public partial class WorkstationPageVM
                 if (message.SelectedSubdivisionIndex is { } index) SelectedSubdivisionIndex = index;
                 if (message.ScrollWithMarker is { } follow && !IsStaticMarker) ScrollWithMarker = follow;
                 if (message.IsAdditionMode is { } mode) IsAdditionMode = mode;
+                if (message.ShouldInstTracksAutoPlay is { } autoPlay && Project is { } project && project.ShouldInstTracksAutoPlay != autoPlay)
+                { project.ShouldInstTracksAutoPlay = autoPlay; QueueSave(); }
                 PublishInstrumentTimeline();
             }, CancellationToken.None);
         }

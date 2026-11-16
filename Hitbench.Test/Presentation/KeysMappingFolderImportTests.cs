@@ -92,6 +92,22 @@ public sealed class KeysMappingFolderImportTests
         }, picker, conflicts);
     }
 
+    [Test] public async Task ConflictsAreLoggedBeforeModalOpens()
+    {
+        File.WriteAllBytes(Path.Combine(source, "C3.mp3"), [6]);
+        using var output = new StringWriter();
+        using var listener = new System.Diagnostics.TextWriterTraceListener(output);
+        System.Diagnostics.Trace.Listeners.Add(listener);
+        var conflicts = new StubMappingConflictDialogService { Select = (rows, _) =>
+        {
+            listener.Flush();
+            Assert.That(output.ToString(), Does.Contain("C3").And.Contain("C3.mp3").And.Contain("C3.wav"));
+            return Task.FromResult<IReadOnlyDictionary<string,string>?>(null);
+        } };
+        try { await RunOwnerAsync(new InstrumentalTrack { Name = "Piano" }, new SampleFileService(), vm => vm.OpenFolderAsync(default), new(source), conflicts); }
+        finally { System.Diagnostics.Trace.Listeners.Remove(listener); }
+    }
+
     [Test] public async Task DuplicateKeysReachChooserAndNoCandidatesAllocateNothing()
     {
         File.WriteAllBytes(Path.Combine(source, "C3.mp3"), [6]);
