@@ -13,11 +13,12 @@ public partial class MainWindow
     private double? pendingHeaderSeek;
     private Task headerSeekCompletion = Task.CompletedTask;
     private bool headerSeekRunning;
+    internal Task HeaderSeekCompletion => headerSeekCompletion;
     private void BindHeaderPlayback(WorkstationPage? page)
     {
         headerPlaybackPage = page;
         pendingHeaderSeek = null;
-        ShellHeader.EndPlaybackScrub();
+        ShellHeader.CancelPlaybackScrub();
         foreach (var property in new[] { OHsShellHeader.PlaybackPositionSecondsProperty, OHsShellHeader.PlaybackDurationSecondsProperty, OHsShellHeader.CanSeekPlaybackProperty }) BindingOperations.ClearBinding(ShellHeader, property);
         if (page?.DataContext is not WorkstationPageVM vm)
         { ShellHeader.CanSeekPlayback = false; ShellHeader.PlaybackPositionSeconds = ShellHeader.PlaybackDurationSeconds = 0; return; }
@@ -43,7 +44,8 @@ public partial class MainWindow
                 var position = TimeSpan.FromSeconds(seconds);
                 if (vm.SeekCommand.IsRunning && vm.SeekCommand.ExecutionTask is { } current) await current;
                 if (!ReferenceEquals(page, headerPlaybackPage)) break;
-                if (vm.SeekCommand.CanExecute(position)) await vm.SeekCommand.ExecuteAsync(position);
+                try { if (vm.SeekCommand.CanExecute(position)) await vm.SeekCommand.ExecuteAsync(position); }
+                finally { if (ReferenceEquals(page, headerPlaybackPage)) ShellHeader.CompletePlaybackSeek(seconds); }
             }
         }
         catch (Exception error) { System.Diagnostics.Trace.TraceError("Header seek failed: {0}", error); }
