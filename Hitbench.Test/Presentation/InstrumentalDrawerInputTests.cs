@@ -29,6 +29,14 @@ public sealed class InstrumentalDrawerInputTests
         messenger.Register<Hitbench.Resources.Messages.OHsInstrumentalKeysMappingRequestedMessage>(drawer,
             (_, request) => messenger.Send(new Hitbench.Resources.Messages.OHsInstrumentalKeysMappingAcceptedMessage(request.Context)));
         using var view = new InMemoryView(new Window { Content = drawer });
+        var toggle = (System.Windows.Controls.Primitives.ToggleButton)drawer.FindName("AutoPlaySwitch");
+        UiControlContract.AssertStyle<System.Windows.Controls.Primitives.ToggleButton>(toggle, "OHsArrangementAutoPlaySwitchStyle");
+        UiControlContract.AssertTemplate(toggle, "OHsArrangementAutoPlaySwitchTemplate");
+        var autoPlayRequests = new List<bool?>();
+        messenger.Register<Hitbench.Resources.Messages.OHsInstrumentalTimelineEditRequestedMessage>(autoPlayRequests, (_, m) => autoPlayRequests.Add(m.ShouldInstTracksAutoPlay));
+        var toggleProvider = (System.Windows.Automation.Provider.IToggleProvider)System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(toggle).GetPattern(System.Windows.Automation.Peers.PatternInterface.Toggle);
+        toggleProvider.Toggle();
+        Assert.That(autoPlayRequests, Is.EqualTo(new bool?[] { true }));
         var closed = 0; drawer.CloseRequested += (_, _) => closed++;
         var button = (Hitbench.Resources.CustomControls.BalloonButton)drawer.FindName("KeysMappingButton");
         UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.BalloonButton>(button, "OHsArrangementMappingActionStyle");

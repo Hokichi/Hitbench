@@ -79,9 +79,9 @@ public sealed partial class PianoRollView
         {
             var name = InstrumentalKeys.GetName(107 - row); var y = row * LaneHeight - VerticalOffset;
             dc.DrawRectangle(hc ? SystemColors.WindowBrush : BrushOr(name.Contains('#') ? SharpKeyBrush : KeyBrush, name.Contains('#') ? "Brush.Background.Deepened" : "Brush.Background.Surface"), border, new Rect(0, y, KeyColumnWidth, LaneHeight));
-            if (PlaceholderKey == name)
-                dc.DrawRectangle(hc ? SystemColors.HighlightBrush : BrushOr(HoverBrush, "Brush.Background.Hover"), new Pen(hc ? SystemColors.HighlightTextBrush : text, 2), new Rect(1, y + 1, Math.Max(0, KeyColumnWidth - 2), Math.Max(0, LaneHeight - 2)));
-            var label = new FormattedText(name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch), 11, hc && PlaceholderKey == name ? SystemColors.HighlightTextBrush : text, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            if (PlaceholderKey == name || PressedKey == name)
+                dc.DrawRectangle(hc ? SystemColors.HighlightBrush : PressedKey == name ? BrushOr(PressedBrush, "Brush.Navy") : BrushOr(HoverBrush, "Brush.Background.Hover"), new Pen(hc ? SystemColors.HighlightTextBrush : text, 2), new Rect(1, y + 1, Math.Max(0, KeyColumnWidth - 2), Math.Max(0, LaneHeight - 2)));
+            var label = new FormattedText(name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch), 11, hc && (PlaceholderKey == name || PressedKey == name) ? SystemColors.HighlightTextBrush : PressedKey == name ? BrushOr(null, "Brush.Text.OnAccent") : text, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             dc.DrawText(label, new Point(Math.Max(4, KeyColumnWidth - label.Width - 8), y + (LaneHeight - label.Height) / 2));
             dc.DrawLine(new Pen(hc ? SystemColors.WindowTextBrush : BrushOr(GridBrush, "Brush.Border.Subtle"), .5), new(KeyColumnWidth, y + LaneHeight), new(KeyColumnWidth + TimeViewportWidth, y + LaneHeight));
         }

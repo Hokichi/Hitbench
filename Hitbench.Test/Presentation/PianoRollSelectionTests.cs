@@ -8,6 +8,17 @@ namespace Hitbench.Test.Presentation;
 public class PianoRollSelectionTests
 {
     [Test]
+    public void KeyMouseDownHighlightsUntilInteractionEnds()
+    {
+        var roll = new PianoRollView { KeyColumnWidth = 80, Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000 };
+        UiTestPump.Layout(roll, 400, 150);
+        string? key = null; roll.KeyPreviewRequested += (_, e) => key = e.Key;
+        Assert.That(roll.PreviewKeyAt(new Point(20, 18)), Is.True);
+        Assert.That(roll.PressedKey, Is.EqualTo(key));
+        roll.CancelInteraction();
+        Assert.That(roll.PressedKey, Is.Null);
+    }
+    [Test]
     public void PlaceholderKeyFollowsDrawPointerAndClearsOnModeChange()
     {
         var roll = new PianoRollView { UninheritedPoints = TimingTestData.Points([0], [120]), Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, IsAdditionMode = true };

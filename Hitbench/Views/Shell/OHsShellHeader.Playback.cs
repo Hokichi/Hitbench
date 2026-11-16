@@ -41,6 +41,8 @@ public partial class OHsShellHeader
     {
         if (!updatingPlayback && PlaybackSlider is not null && (playbackScrubbing || PlaybackSlider.IsKeyboardFocusWithin || PlaybackSlider.IsMouseCaptureWithin)) RequestPlaybackSeek(e.NewValue);
     }
+    private void OnPlaybackMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e) => BeginPlaybackScrub();
+    private void OnPlaybackMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e) => EndPlaybackScrub();
     private void OnPlaybackDragStarted(object sender, DragStartedEventArgs e) => BeginPlaybackScrub();
     private void OnPlaybackDragCompleted(object sender, DragCompletedEventArgs e) => EndPlaybackScrub();
 }

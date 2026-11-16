@@ -5,6 +5,20 @@ namespace Hitbench.Test.Presentation;
 public class OHsShellHeaderPlaybackTests
 {
     [Test]
+    public void MouseDownBeforeCaptureAllowsClickSeekDuringPositionUpdates()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var header = new OHsShellHeader { IsWorkstationVisible = true, CanSeekPlayback = true, PlaybackDurationSeconds = 10, PlaybackPositionSeconds = 2 };
+        var slider = (Hitbench.Resources.CustomControls.ValueSlider)header.FindName("PlaybackSlider");
+        var requested = new List<double>(); header.PlaybackSeekRequested += (_, e) => requested.Add(e.NewValue);
+        slider.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = System.Windows.UIElement.PreviewMouseLeftButtonDownEvent });
+        slider.Value = 7;
+        header.PlaybackPositionSeconds = 3;
+        Assert.That(requested, Is.EqualTo(new[] { 7d }));
+        Assert.That(slider.Value, Is.EqualTo(7));
+        header.EndPlaybackScrub();
+    }
+    [Test]
     public void PlaybackUpdatesDoNotSeekAndDragKeepsUserPosition()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();

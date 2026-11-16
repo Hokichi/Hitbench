@@ -12,6 +12,9 @@ namespace Hitbench.Resources.CustomControls;
 
 public sealed partial class PianoRollView : Control
 {
+    private static readonly DependencyPropertyKey PressedKeyPropertyKey = DependencyProperty.RegisterReadOnly(nameof(PressedKey), typeof(string), typeof(PianoRollView), new PropertyMetadata(null));
+    public static readonly DependencyProperty PressedKeyProperty = PressedKeyPropertyKey.DependencyProperty;
+    public string? PressedKey => (string?)GetValue(PressedKeyProperty);
     private static readonly DependencyPropertyKey PlaceholderKeyPropertyKey = DependencyProperty.RegisterReadOnly(nameof(PlaceholderKey), typeof(string), typeof(PianoRollView), new PropertyMetadata(null));
     public static readonly DependencyProperty PlaceholderKeyProperty = PlaceholderKeyPropertyKey.DependencyProperty;
     public string? PlaceholderKey => (string?)GetValue(PlaceholderKeyProperty);
@@ -22,6 +25,7 @@ public sealed partial class PianoRollView : Control
         if (!IsEnabled || point.X < 0 || point.X >= KeyColumnWidth || point.Y < 0 || point.Y >= ActualHeight || LaneHeight <= 0) return false;
         var index = 107 - (int)Math.Floor((point.Y + VerticalOffset) / LaneHeight);
         if (index is < 0 or > 107) return false;
+        SetValue(PressedKeyPropertyKey, InstrumentalKeys.GetName(index)); InvalidateContent();
         RaiseEvent(new InstrumentalKeyPreviewRequestedEventArgs(KeyPreviewRequestedEvent, InstrumentalKeys.GetName(index))); return true;
     }
 
@@ -237,14 +241,14 @@ public sealed partial class PianoRollView : Control
         if (x < HorizontalOffset || x > HorizontalOffset + width) SetCurrentValue(HorizontalOffsetProperty, Math.Clamp(x - width / 2, HorizontalBounds.Minimum, HorizontalBounds.Maximum));
     }
     public bool CancelInteraction()
-    { selectionTimer?.Stop(); var active = pointerInteraction || IsMouseCaptured; pointerInteraction = false; pressedNote = null; dragging = false; hover = null; gestureIds=[]; if (IsMouseCaptured) ReleaseMouseCapture(); InvalidateContent(); return active; }
+    { selectionTimer?.Stop(); var active = pointerInteraction || IsMouseCaptured || PressedKey is not null; SetValue(PressedKeyPropertyKey, null); pointerInteraction = false; pressedNote = null; dragging = false; hover = null; gestureIds=[]; if (IsMouseCaptured) ReleaseMouseCapture(); InvalidateContent(); return active; }
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
     { base.OnGotKeyboardFocus(e); if(!pointerInteraction)InitializeActiveCell(); InvalidateContent(); }
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnLostKeyboardFocus(e); CancelInteraction(); }
     protected override void OnKeyDown(KeyEventArgs e) { if (HandleEditorKey(e.Key, e.SystemKey, Keyboard.Modifiers, e.IsRepeat)) { e.Handled = true; return; } base.OnKeyDown(e); }
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
-        base.OnMouseLeftButtonDown(e); if (PreviewKeyAt(e.GetPosition(this))) { e.Handled = true; return; } if (!CanEdit) return;
+        base.OnMouseLeftButtonDown(e); if (PreviewKeyAt(e.GetPosition(this))) { if (!CaptureMouse()) CancelInteraction(); e.Handled = true; return; } if (!CanEdit) return;
         if (!BeginPointerInteraction(e.GetPosition(this),Keyboard.Modifiers)) return; Focus();
         if (!CaptureMouse()) CancelInteraction();
         e.Handled = true;
@@ -282,6 +286,7 @@ public sealed partial class PianoRollView : Control
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
+        if (PressedKey is not null) { CancelInteraction(); e.Handled = true; return; }
         if (CompletePointerInteraction()) e.Handled = true;
     }
     internal bool CompletePointerInteraction()

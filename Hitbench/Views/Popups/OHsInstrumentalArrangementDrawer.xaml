@@ -28,6 +28,33 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <ControlTemplate x:Key="OHsArrangementAutoPlaySwitchTemplate" TargetType="ToggleButton">
+            <Grid Background="Transparent" Style="{StaticResource BaseGridStyle}">
+                <Border Width="40" Height="24" VerticalAlignment="Center" CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Style="{StaticResource BaseBorderStyle}">
+                    <Ellipse x:Name="SwitchThumb" Width="16" Height="16" Margin="3" HorizontalAlignment="Left" Fill="{TemplateBinding Foreground}" IsHitTestVisible="False" />
+                </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right" /></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="OHsArrangementAutoPlaySwitchStyle" TargetType="ToggleButton" BasedOn="{StaticResource BaseToggleButtonStyle}">
+            <Setter Property="Template" Value="{StaticResource OHsArrangementAutoPlaySwitchTemplate}" />
+            <Setter Property="Width" Value="56" /><Setter Property="Height" Value="{StaticResource Size.Control.Primary}" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Background.Elevated}" /><Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}" /><Setter Property="BorderThickness" Value="1" />
+            <Setter Property="ToolTipService.ShowsToolTipOnKeyboardFocus" Value="True" />
+            <Style.Triggers>
+                <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="IsPressed" Value="False"/></MultiTrigger.Conditions><Setter Property="Background" Value="{DynamicResource Brush.Background.Hover}" /></MultiTrigger>
+                <Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource Brush.Navy}" /><Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" /></Trigger>
+                <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsChecked" Value="True"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions><Setter Property="Background" Value="{DynamicResource Brush.Navy.Hover}" /></MultiTrigger>
+                <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsChecked" Value="True"/><Condition Property="IsPressed" Value="True"/></MultiTrigger.Conditions><Setter Property="Background" Value="{DynamicResource Brush.Navy.Pressed}" /></MultiTrigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" /></Trigger>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True"><Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"/><Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"/><Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"/></DataTrigger>
+                <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True"/><Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/><Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/></MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
     <Border Style="{StaticResource OHsArrangementCardStyle}">
         <Grid Style="{StaticResource BaseGridStyle}">
@@ -44,7 +71,7 @@
                 <TextBlock Text="{Binding PopupTitle,Mode=OneWay}" Style="{StaticResource OHsPopupTitleTextStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding PopupTitle, Mode=OneWay}" />
                 <c:BalloonButton x:Name="ExpansionButton" Grid.Column="1" Click="OnExpansionClick" Style="{StaticResource OHsArrangementExpansionStyle}" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" Style="{StaticResource BaseStackPanelStyle}">
-                    <c:BalloonCheckBox Margin="0,0,8,0" ButtonIcon="{StaticResource MediaPlay}" CheckedIcon="{StaticResource Check}" ButtonText="Auto-play" ToolTip="Auto-play mapped sample after note placement or drop" AutomationProperties.Name="Auto-play instrument samples" IsChecked="{Binding ShouldInstTracksAutoPlay, Mode=OneWay}" Checked="OnAutoPlayChanged" Unchecked="OnAutoPlayChanged" Style="{StaticResource {x:Type c:BalloonCheckBox}}" />
+                    <ToggleButton x:Name="AutoPlaySwitch" ToolTip="Auto-play mapped sample after note placement or drop" AutomationProperties.Name="Auto-play instrument samples" IsChecked="{Binding ShouldInstTracksAutoPlay, Mode=OneWay}" Checked="OnAutoPlayChanged" Unchecked="OnAutoPlayChanged" Style="{StaticResource OHsArrangementAutoPlaySwitchStyle}" />
                     <c:BalloonButton x:Name="KeysMappingButton" ButtonText="Keys Mapping" ButtonIcon="{StaticResource KeyboardBoxFill}"
      Command="{Binding RequestKeysMappingCommand, Mode=OneWay}" Style="{StaticResource OHsArrangementMappingActionStyle}"
      AutomationProperties.Name="Keys Mapping" ToolTip="Map samples to instrument keys" />
