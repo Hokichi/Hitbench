@@ -14,11 +14,13 @@ public sealed class OHsWorkstationTrackRowTests
     {
         new VolumeWheelTests().SetUp();
         var gate = new TaskCompletionSource<Hitbench.Resources.DataModels.OHsTrackAppearanceResult?>();
+        var dialog = new StubOHsTrackAppearanceDialogService();
         var vm = new WorkstationPageVM(new StubWorkstationSourceService(),
             new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
-            trackAppearanceDialog: new StubOHsTrackAppearanceDialogService { Request = (_, _) => gate.Task });
+            trackAppearanceDialog: dialog);
         UiTestPump.Run(vm.LoadAsync("project.json", default)); vm.AcknowledgePresentationReady(vm.LoadGeneration);
         vm.AddPianoTrackCommand.Execute(null); vm.AddPianoTrackCommand.Execute(null);
+        dialog.Request = (_, _) => gate.Task;
         var original = vm.Tracks[0]; var name = original.Name;
         var row = new OHsWorkstationTrackRow { Track = original, ViewModel = vm };
         using var view = new InMemoryView(new Window { Content = row, Width = 900, Height = 300 });
@@ -103,16 +105,17 @@ public sealed class OHsWorkstationTrackRowTests
         new VolumeWheelTests().SetUp();
         Hitbench.Resources.DataModels.OHsTrackAppearanceResult? result = null;
         var requested = new List<string?>();
-        var dialog = new StubOHsTrackAppearanceDialogService { Request = (request, _) =>
-        {
-            requested.Add(request.Color);
-            return Task.FromResult(result);
-        }};
+        var dialog = new StubOHsTrackAppearanceDialogService();
         var vm = new WorkstationPageVM(new StubWorkstationSourceService(),
             new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), trackAppearanceDialog: dialog);
         UiTestPump.Run(vm.LoadAsync("project.json", default)); vm.AcknowledgePresentationReady(vm.LoadGeneration);
         vm.AddPianoTrackCommand.Execute(null); var track = vm.Tracks.Single(); track.Name = "Original";
+        dialog.Request = (request, _) =>
+        {
+            requested.Add(request.Color);
+            return Task.FromResult(result);
+        };
         var row = new OHsWorkstationTrackRow { Track = track, ViewModel = vm };
         using var view = new InMemoryView(new Window { Content = row, Width = 900, Height = 300 });
         try
