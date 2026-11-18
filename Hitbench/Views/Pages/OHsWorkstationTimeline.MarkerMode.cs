@@ -34,6 +34,7 @@ public partial class OHsWorkstationTimeline
 
     public void ApplyMarkerMode()
     {
+        ResetOverviewNavigation();
         EndScrub(); hasPendingZoomAnchor = false;
         RefreshTimelineGeometry();
         inspectingPreservedNotes = false;
@@ -61,6 +62,7 @@ public partial class OHsWorkstationTimeline
     private void CenterPlaybackPosition()
     {
         if (deactivationStarted || navigating || viewModel.Waveform is not { } waveform) return;
+        if (overviewDragging || RestoreOverviewInspection()) return;
         if (inspectingPreservedNotes && !viewModel.IsPlaying && viewModel.Position == inspectionPosition) return;
         inspectingPreservedNotes = false;
         ScrollToHorizontalOffset(OHsTimelineViewport.GetCenteredOffset(viewModel.DisplayPosition, waveform.Duration,

@@ -1,109 +1,128 @@
+using System.Windows;
+using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Messages;
+using Hitbench.Services;
+using Hitbench.ViewModels.Shell;
+using Hitbench.ViewModels.Shell.HomePage;
+using Hitbench.Views.Pages;
 using Hitbench.Views.Shell;
+
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
-public class OHsShellHeaderPlaybackTests
+public sealed class OHsShellHeaderPlaybackTests
 {
-    [Test]
-    public void MouseUpSeeksPlayingTransportThroughShellAndKeepsPlaybackRunning()
+    private WeakReferenceMessenger messenger = null!;
+    private StubAppSettingsService settings = null!;
+    private StubWorkstationAudioService audio = null!;
+    private MarkerPlaybackCoordinator playback = null!;
+    private WorkstationPageVM vm = null!;
+    private WorkstationPage page = null!;
+    private MainWindow shell = null!;
+    private InMemoryView view = null!;
+    private readonly List<HomePage> homes = [];
+    private readonly List<WorkstationPage> pages = [];
+    private OHsShellHeader Header => (OHsShellHeader)shell.FindName("ShellHeader");
+    private OHsWaveformOverview Overview => (OHsWaveformOverview)Header.FindName("PlaybackOverview");
+    private double SurfaceWidth => ((FrameworkElement)Overview.Template.FindName("PART_OverviewSurface", Overview)).ActualWidth;
+
+    private HomePage CreateHome()
     {
-        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var messenger = new CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger();
-        var settings = new StubAppSettingsService();
-        var homeVm = new Hitbench.ViewModels.Shell.HomePage.HomePageVM(new StubHomeFolderService(), settings, new StubInstallationDialogService(), new ImmediateUiScheduler(), new StubProjectFileService((_, _, _) => Task.FromResult("saved.json")), messenger);
-        var home = new Hitbench.Views.Pages.HomePage(homeVm);
-        var audio = new StubWorkstationAudioService();
-        var vm = new Hitbench.ViewModels.Shell.WorkstationPageVM(new StubWorkstationSourceService(), new Hitbench.Services.MarkerPlaybackCoordinator(audio, (_, token) => Task.Delay(Timeout.Infinite, token)), new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher));
-        var page = new Hitbench.Views.Pages.WorkstationPage(vm);
-        var shell = TestShell.Create(home, messenger, () => page, homeVm, settings);
-        using var view = new InMemoryView(shell);
-        try
-        {
-            shell.Receive(new Hitbench.Resources.Messages.ProjectOpenRequestedMessage("project.json"));
-            view.UpdateLayout(); UiTestPump.Run(page.LoadCompletion); vm.AcknowledgePresentationReady(vm.LoadGeneration); view.UpdateLayout();
-            UiTestPump.Run(vm.PlayPauseCommand.ExecuteAsync(null));
-            Assert.That(vm.IsPlaying, Is.True);
-            var header = (OHsShellHeader)shell.FindName("ShellHeader");
-            var slider = (Hitbench.Resources.CustomControls.ValueSlider)header.FindName("PlaybackSlider");
-            var seeks = audio.SeekCalls;
-            Assert.That(header.CanSeekPlayback, Is.True);
-            Assert.That(slider.IsEnabled, Is.True);
-            Assert.That(header.PlaybackDurationSeconds, Is.EqualTo(10));
-            Assert.That(header.IsWorkstationVisible, Is.True);
-            Assert.That(vm.SeekCommand.CanExecute(TimeSpan.FromSeconds(7)), Is.True);
-            var emitted = new List<double>(); header.AddHandler(OHsShellHeader.PlaybackSeekRequestedEvent, new System.Windows.RoutedPropertyChangedEventHandler<double>((_, e) => emitted.Add(e.NewValue)), true);
-            slider.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = System.Windows.UIElement.PreviewMouseLeftButtonDownEvent });
-            slider.Value = 7;
-            Assert.That(audio.SeekCalls, Is.EqualTo(seeks));
-            slider.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 1, System.Windows.Input.MouseButton.Left) { RoutedEvent = System.Windows.UIElement.PreviewMouseLeftButtonUpEvent });
-            Assert.That(emitted, Is.EqualTo(new[] { 7d }));
-            UiTestPump.Run(shell.HeaderSeekCompletion);
-            Assert.That(audio.SeekCalls, Is.EqualTo(seeks + 1));
-            Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromSeconds(7)));
-            Assert.That(slider.Value, Is.EqualTo(7).Within(.01));
-            Assert.That(vm.IsPlaying, Is.True);
-        }
-        finally { UiTestPump.Run(page.DeactivateAsync()); home.Deactivate(); shell.Close(); }
+        var home = new HomePage(new HomePageVM(new StubHomeFolderService(), settings, new StubInstallationDialogService(), new ImmediateUiScheduler(), new StubProjectFileService((_, _, _) => Task.FromResult("saved.json")), messenger));
+        homes.Add(home); return home;
     }
-    [Test]
-    public void MouseDownBeforeCaptureAllowsClickSeekDuringPositionUpdates()
+    private WorkstationPage CreatePage()
     {
-        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var header = new OHsShellHeader { IsWorkstationVisible = true, CanSeekPlayback = true, PlaybackDurationSeconds = 10, PlaybackPositionSeconds = 2 };
-        var slider = (Hitbench.Resources.CustomControls.ValueSlider)header.FindName("PlaybackSlider");
-        var requested = new List<double>(); header.PlaybackSeekRequested += (_, e) => requested.Add(e.NewValue);
-        slider.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = System.Windows.UIElement.PreviewMouseLeftButtonDownEvent });
-        slider.Value = 7;
-        header.PlaybackPositionSeconds = 3;
-        Assert.That(requested, Is.Empty);
-        Assert.That(slider.Value, Is.EqualTo(7));
-        slider.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 1, System.Windows.Input.MouseButton.Left) { RoutedEvent = System.Windows.UIElement.PreviewMouseLeftButtonUpEvent });
-        Assert.That(requested, Is.EqualTo(new[] { 7d }));
-        header.PlaybackPositionSeconds = 4;
-        Assert.That(slider.Value, Is.EqualTo(7));
-        header.PlaybackPositionSeconds = 7.1;
-        header.CompletePlaybackSeek(7);
-        Assert.That(slider.Value, Is.EqualTo(7.1));
+        audio = new StubWorkstationAudioService(); playback = new MarkerPlaybackCoordinator(audio, Task.Delay);
+        vm = new WorkstationPageVM(new StubWorkstationSourceService(), playback, new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher),
+            projectFiles: new StubProjectFileService((_, _, _) => Task.FromResult("saved.json")), messenger: messenger);
+        page = new WorkstationPage(vm, messenger); pages.Add(page); return page;
     }
-    [Test]
-    public void CancelAndStaleAcknowledgementsCannotCommitOrReplaceNewTarget()
+    private void Open(string path = "project.json")
     {
-        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var header = new OHsShellHeader { IsWorkstationVisible = true, CanSeekPlayback = true, PlaybackDurationSeconds = 10, PlaybackPositionSeconds = 2 };
-        var slider = (Hitbench.Resources.CustomControls.ValueSlider)header.FindName("PlaybackSlider");
-        var requests = new List<double>(); header.PlaybackSeekRequested += (_, e) => requests.Add(e.NewValue);
-        header.BeginPlaybackScrub(); slider.Value = 5; header.CancelPlaybackScrub();
-        Assert.That(requests, Is.Empty);
-        Assert.That(slider.Value, Is.EqualTo(2));
-        header.BeginPlaybackScrub(); slider.Value = 6; header.EndPlaybackScrub();
-        header.BeginPlaybackScrub(); slider.Value = 8; header.EndPlaybackScrub();
-        header.PlaybackPositionSeconds = 6; header.CompletePlaybackSeek(6);
-        Assert.That(slider.Value, Is.EqualTo(8));
-        header.PlaybackPositionSeconds = 8; header.CompletePlaybackSeek(8);
-        Assert.That(requests, Is.EqualTo(new[] { 6d, 8d }));
+        shell.Receive(new ProjectOpenRequestedMessage(path)); view.UpdateLayout(); UiTestPump.Run(page.LoadCompletion); view.UpdateLayout();
     }
-    [Test]
-    public void PlaybackUpdatesDoNotSeekAndDragKeepsUserPosition()
+    [SetUp]
+    public void Setup()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var header = new OHsShellHeader { IsWorkstationVisible = true, CanSeekPlayback = true, PlaybackDurationSeconds = 10 };
-        var slider = (Hitbench.Resources.CustomControls.ValueSlider)header.FindName("PlaybackSlider");
-        UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.ValueSlider>(slider, "OHsShellPlaybackSliderStyle");
-        Hitbench.Resources.Helpers.KeyboardNavigationPolicy.SetSuppressTabNavigation(header, true);
-        Assert.That(slider.IsTabStop, Is.False);
-        var requests = new List<double>();
-        header.PlaybackSeekRequested += (_, e) => requests.Add(e.NewValue);
-        header.PlaybackPositionSeconds = 2;
-        Assert.That(requests, Is.Empty);
-        header.BeginPlaybackScrub();
-        slider.Value = 7;
-        header.PlaybackPositionSeconds = 3;
-        Assert.That(requests, Is.Empty);
-        header.EndPlaybackScrub();
-        header.EndPlaybackScrub();
-        Assert.That(requests, Is.EqualTo(new[] { 7d }));
-        header.CanSeekPlayback = false;
-        Assert.That(header.RequestPlaybackSeek(8), Is.False);
-        Assert.That(header.RequestPlaybackSeek(double.NaN), Is.False);
+        homes.Clear(); pages.Clear(); messenger = new(); settings = new();
+        var home = CreateHome();
+        shell = TestShell.Create(home, messenger, CreatePage, (HomePageVM)home.DataContext, settings, createHome: CreateHome);
+        view = new InMemoryView(shell); Open();
+    }
+    [TearDown]
+    public void Cleanup()
+    {
+        foreach (var owner in pages) UiTestPump.Run(owner.DeactivateAsync());
+        foreach (var home in homes) home.Deactivate();
+        view?.Dispose(); shell?.Close();
+    }
+
+    [Test]
+    public void ShellOverviewMovesViewportWithoutSeekingPlayingTransport()
+    {
+        vm.ScrollWithMarker = false; UiTestPump.Run(vm.PlayPauseCommand.ExecuteAsync(null));
+        Assert.That(Overview.IsEnabled, Is.True); Assert.That(Overview.Data, Is.SameAs(vm.Waveform));
+        var seeks = audio.SeekCalls; var position = vm.Position;
+        Overview.NavigateTo(SurfaceWidth * .7); view.UpdateLayout();
+        Assert.That(page.Timeline.TimelineHorizontalOffset, Is.EqualTo(.7 * page.TimelineContentWidth - page.TimelineViewportWidth / 2).Within(.01));
+        Assert.That(Overview.HorizontalOffset, Is.EqualTo(page.Timeline.TimelineHorizontalOffset));
+        Assert.That(audio.SeekCalls, Is.EqualTo(seeks)); Assert.That(vm.Position, Is.EqualTo(position));
+        Assert.That(vm.IsPlaying, Is.True); Assert.That(vm.ScrollWithMarker, Is.False);
+    }
+
+    [TestCase(false)] [TestCase(true)]
+    public void HeaderMirrorsFollowPagingZoomAndResize(bool isStatic)
+    {
+        vm.SetMarkerMode(isStatic); vm.ScrollWithMarker = true; view.UpdateLayout();
+        UiTestPump.Run(vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(2)));
+        UiTestPump.Run(vm.PlayPauseCommand.ExecuteAsync(null));
+        audio.Snapshot = audio.Snapshot with { Position = TimeSpan.FromSeconds(4) };
+        UiTestPump.Run(StubWorkstationAudioService.WaitUntilAsync(() => playback.Latest.Playback.Position >= TimeSpan.FromSeconds(4)));
+        vm.RefreshPlayback(); page.Timeline.FollowPlaybackPosition(); view.UpdateLayout();
+        var marker = vm.DisplayPosition.TotalSeconds / 10 * page.TimelineContentWidth;
+        Assert.That(marker, Is.GreaterThanOrEqualTo(page.TimelineHorizontalOffset));
+        Assert.That(marker, Is.LessThan(page.TimelineHorizontalOffset + page.TimelineViewportWidth));
+        Assert.That(Overview.Position, Is.EqualTo(vm.DisplayPosition));
+        Assert.That(Overview.HorizontalOffset, Is.EqualTo(page.TimelineHorizontalOffset));
+        var requests = 0; Header.OverviewOffsetRequested += (_, _) => requests++;
+        vm.ZoomInCommand.Execute(null); view.UpdateLayout(); view.UpdateLayout();
+        shell.Width -= 120; view.UpdateLayout(); view.UpdateLayout();
+        Assert.That(Overview.VisibleRegionWidth / SurfaceWidth, Is.EqualTo(page.TimelineViewportWidth / page.TimelineContentWidth).Within(.0001));
+        Assert.That(Overview.VisibleRegionLeft / SurfaceWidth, Is.EqualTo(Math.Max(0, page.TimelineHorizontalOffset) / page.TimelineContentWidth).Within(.0001));
+        Assert.That(requests, Is.Zero, "presentation and zoom bindings must not request navigation");
+    }
+
+    [Test]
+    public void ShellKeyboardRoutingPansOverviewInsteadOfSeeking()
+    {
+        vm.ScrollWithMarker = false;
+        page.Timeline.PanOverviewTo(.4 * page.TimelineContentWidth); view.UpdateLayout();
+        var before = page.TimelineHorizontalOffset; var seeks = audio.SeekCalls;
+        Assert.That(shell.HandleWindowKeyDown(true, System.Windows.Input.Key.Right, System.Windows.Input.ModifierKeys.None, false, Overview), Is.True);
+        view.UpdateLayout();
+        Assert.That(audio.SeekCalls, Is.EqualTo(seeks));
+        Assert.That(page.TimelineHorizontalOffset, Is.EqualTo(before + page.TimelineViewportWidth / 10).Within(.01));
+    }
+
+    [Test]
+    public void ReturningHomeAndReplacingPageCancelOldNavigationAndBindings()
+    {
+        var oldVm = vm; var oldData = vm.Waveform; var control = Overview;
+        Assert.That(control.BeginNavigation(SurfaceWidth * .7), Is.True);
+        UiTestPump.Run(shell.ReturnHomeAsync()); view.UpdateLayout();
+        Assert.That(control.IsOverviewDragging, Is.False); Assert.That(control.IsEnabled, Is.False); Assert.That(control.Data, Is.Null);
+        control.UpdateNavigation(200); Assert.That(control.NavigateTo(200), Is.False);
+        Open("second.json");
+        var offset = page.TimelineHorizontalOffset;
+        messenger.Send(new OHsWorkstationPlaybackStartingMessage(oldVm.PlaybackContextId, oldVm.LoadGeneration, TimeSpan.FromSeconds(8)));
+        control.UpdateNavigation(250); view.UpdateLayout();
+        Assert.That(page.TimelineHorizontalOffset, Is.EqualTo(offset));
+        Assert.That(control.Data, Is.SameAs(vm.Waveform).And.Not.SameAs(oldData));
+        Assert.That(messenger.IsRegistered<OHsWorkstationPlaybackStartingMessage>(pages[0]), Is.False);
+        control.BeginNavigation(SurfaceWidth * .6); UiTestPump.Run(page.DeactivateAsync());
+        Assert.That(control.IsOverviewDragging, Is.False); Assert.That(control.IsEnabled, Is.False);
     }
 }

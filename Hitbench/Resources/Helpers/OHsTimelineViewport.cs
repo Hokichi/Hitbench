@@ -2,6 +2,25 @@ namespace Hitbench.Resources.Helpers;
 
 public static class OHsTimelineViewport
 {
+    public static (double Left, double Width) GetOverviewBounds(double offset, double viewportWidth, double contentWidth, double overviewWidth)
+    {
+        if (!double.IsFinite(offset) || !IsPositive(viewportWidth) || !IsPositive(contentWidth) || !IsPositive(overviewWidth)) return (0, 0);
+        var left = Math.Clamp(offset, 0, contentWidth);
+        var right = Math.Clamp(offset + viewportWidth, 0, contentWidth);
+        return right <= left ? (0, 0) : (left / contentWidth * overviewWidth, (right - left) / contentWidth * overviewWidth);
+    }
+
+    public static double? GetOverviewOffset(double overviewX, double overviewWidth, double contentWidth, double viewportWidth, double minimum, double maximum) =>
+        double.IsFinite(overviewX) && IsPositive(overviewWidth) && IsPositive(contentWidth) && IsPositive(viewportWidth) && ValidBounds(minimum, maximum)
+            ? Math.Clamp(overviewX / overviewWidth * contentWidth - viewportWidth / 2, minimum, maximum) : null;
+
+    public static double? GetOverviewDragOffset(double initialOffset, double deltaX, double overviewWidth, double contentWidth, double minimum, double maximum) =>
+        double.IsFinite(initialOffset) && double.IsFinite(deltaX) && IsPositive(overviewWidth) && IsPositive(contentWidth) && ValidBounds(minimum, maximum)
+            ? Math.Clamp(initialOffset + deltaX / overviewWidth * contentWidth, minimum, maximum) : null;
+
+    private static bool IsPositive(double value) => double.IsFinite(value) && value > 0;
+    private static bool ValidBounds(double minimum, double maximum) => double.IsFinite(minimum) && double.IsFinite(maximum) && minimum <= maximum;
+
     public static (double Minimum, double Maximum) GetHorizontalBounds(double contentWidth, double viewportWidth,
         double edgePadding, double minimumContentX, double maximumContentX)
     {

@@ -11,10 +11,12 @@ using System.Collections.Specialized;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Resources.CustomControls;
 using Track = Hitbench.Core.Entities.Track;
+using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Resources.Messages;
 
 namespace Hitbench.Views.Pages;
 
-public partial class WorkstationPage : UserControl
+public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPlaybackStartingMessage>
 {
     public static readonly DependencyProperty TimelineContentWidthProperty = DependencyProperty.Register(nameof(TimelineContentWidth), typeof(double), typeof(WorkstationPage));
     public static readonly DependencyProperty TimelineViewportWidthProperty = DependencyProperty.Register(nameof(TimelineViewportWidth), typeof(double), typeof(WorkstationPage));
@@ -60,9 +62,11 @@ public partial class WorkstationPage : UserControl
     private string? projectPath;
     private bool loadStarted;
     private bool deactivationStarted;
-    public WorkstationPage(WorkstationPageVM viewModel)
+    private readonly IMessenger? playbackMessenger;
+    public WorkstationPage(WorkstationPageVM viewModel, IMessenger? messenger = null)
     {
         this.viewModel = viewModel;
+        playbackMessenger = messenger;
         InitializeComponent();
         VolumeOverlay.SetBinding(DataContextProperty, new Binding(nameof(DataContext)) { Source = this, Mode = BindingMode.OneWay });
         VolumeOverlay.SetBinding(FlowDirectionProperty, new Binding(nameof(FlowDirection)) { Source = this, Mode = BindingMode.OneWay });
@@ -83,7 +87,13 @@ public partial class WorkstationPage : UserControl
         IsVisibleChanged += OnPlaybackVisibilityChanged;
         viewModel.PropertyChanging += OnViewModelPropertyChanging;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        playbackMessenger?.Register<OHsWorkstationPlaybackStartingMessage>(this);
+    }
 
+    public void Receive(OHsWorkstationPlaybackStartingMessage message)
+    {
+        if (deactivationStarted || !viewModel.CanPlay || message.ContextId != viewModel.PlaybackContextId || message.LoadGeneration != viewModel.LoadGeneration) return;
+        Timeline.PreparePlaybackStart(message.Position);
     }
 
     public Task LoadCompletion { get; private set; } = Task.CompletedTask;
@@ -107,6 +117,7 @@ public partial class WorkstationPage : UserControl
         if (bottomDrawerHost is { } bottomHost) ClearDrawerHostAnimation(bottomHost);
         Timeline.Reset();
         deactivationStarted = true;
+        playbackMessenger?.UnregisterAll(this);
         SystemParameters.StaticPropertyChanged -= OnLoadingSystemChanged;
         RefreshHeaderDimming();
         RefreshLoadingPresentation();

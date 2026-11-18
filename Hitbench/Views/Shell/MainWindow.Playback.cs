@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Data;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
-
 using Hitbench.Views.Shell;
 
 namespace Hitbench;
@@ -10,45 +9,36 @@ namespace Hitbench;
 public partial class MainWindow
 {
     private WorkstationPage? headerPlaybackPage;
-    private double? pendingHeaderSeek;
-    private Task headerSeekCompletion = Task.CompletedTask;
-    private bool headerSeekRunning;
-    internal Task HeaderSeekCompletion => headerSeekCompletion;
     private void BindHeaderPlayback(WorkstationPage? page)
     {
+        var previous = headerPlaybackPage;
+        headerPlaybackPage = null;
+        ShellHeader.CancelOverviewNavigation();
+        previous?.Timeline.EndOverviewNavigation();
+        foreach (var property in new[] { OHsShellHeader.DataProperty, OHsShellHeader.PositionProperty,
+            OHsShellHeader.CanNavigateOverviewProperty, OHsShellHeader.TimelineContentWidthProperty,
+            OHsShellHeader.TimelineViewportWidthProperty, OHsShellHeader.HorizontalOffsetProperty,
+            OHsShellHeader.MinimumOverviewOffsetProperty, OHsShellHeader.MaximumOverviewOffsetProperty })
+            BindingOperations.ClearBinding(ShellHeader, property);
+        ShellHeader.CanNavigateOverview = false;
+        ShellHeader.Data = null; ShellHeader.Position = TimeSpan.Zero;
+        ShellHeader.TimelineContentWidth = ShellHeader.TimelineViewportWidth = ShellHeader.HorizontalOffset = 0;
+        ShellHeader.MinimumOverviewOffset = ShellHeader.MaximumOverviewOffset = 0;
+        if (page?.DataContext is not WorkstationPageVM vm) return;
         headerPlaybackPage = page;
-        pendingHeaderSeek = null;
-        ShellHeader.CancelPlaybackScrub();
-        foreach (var property in new[] { OHsShellHeader.PlaybackPositionSecondsProperty, OHsShellHeader.PlaybackDurationSecondsProperty, OHsShellHeader.CanSeekPlaybackProperty }) BindingOperations.ClearBinding(ShellHeader, property);
-        if (page?.DataContext is not WorkstationPageVM vm)
-        { ShellHeader.CanSeekPlayback = false; ShellHeader.PlaybackPositionSeconds = ShellHeader.PlaybackDurationSeconds = 0; return; }
-        ShellHeader.SetBinding(OHsShellHeader.PlaybackPositionSecondsProperty, new Binding("DisplayPosition.TotalSeconds") { Source = vm, Mode = BindingMode.OneWay });
-        ShellHeader.SetBinding(OHsShellHeader.PlaybackDurationSecondsProperty, new Binding("Waveform.Duration.TotalSeconds") { Source = vm, Mode = BindingMode.OneWay, FallbackValue = 0d });
-        ShellHeader.SetBinding(OHsShellHeader.CanSeekPlaybackProperty, new Binding(nameof(WorkstationPageVM.CanPlay)) { Source = vm, Mode = BindingMode.OneWay });
+        void Bind(DependencyProperty property, object source, string path) =>
+            ShellHeader.SetBinding(property, new Binding(path) { Source = source, Mode = BindingMode.OneWay });
+        Bind(OHsShellHeader.DataProperty, vm, nameof(WorkstationPageVM.Waveform));
+        Bind(OHsShellHeader.PositionProperty, vm, nameof(WorkstationPageVM.DisplayPosition));
+        Bind(OHsShellHeader.TimelineContentWidthProperty, page.Timeline, nameof(OHsWorkstationTimeline.TimelineContentWidth));
+        Bind(OHsShellHeader.TimelineViewportWidthProperty, page.Timeline, nameof(OHsWorkstationTimeline.TimelineViewportWidth));
+        Bind(OHsShellHeader.MinimumOverviewOffsetProperty, page.Timeline, nameof(OHsWorkstationTimeline.MinimumHorizontalOffset));
+        Bind(OHsShellHeader.MaximumOverviewOffsetProperty, page.Timeline, nameof(OHsWorkstationTimeline.ScrollableWidth));
+        Bind(OHsShellHeader.HorizontalOffsetProperty, page.Timeline, nameof(OHsWorkstationTimeline.TimelineHorizontalOffset));
+        Bind(OHsShellHeader.CanNavigateOverviewProperty, vm, nameof(WorkstationPageVM.CanPlay));
     }
-    private void OnHeaderPlaybackSeek(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        e.Handled = true;
-        pendingHeaderSeek = e.NewValue;
-        if (!headerSeekRunning) headerSeekCompletion = ApplyHeaderSeeksAsync();
-    }
-    private async Task ApplyHeaderSeeksAsync()
-    {
-        headerSeekRunning = true;
-        var page = headerPlaybackPage;
-        try
-        {
-            while (ReferenceEquals(page, headerPlaybackPage) && pendingHeaderSeek is { } seconds && page?.DataContext is WorkstationPageVM vm)
-            {
-                pendingHeaderSeek = null;
-                var position = TimeSpan.FromSeconds(seconds);
-                if (vm.SeekCommand.IsRunning && vm.SeekCommand.ExecutionTask is { } current) await current;
-                if (!ReferenceEquals(page, headerPlaybackPage)) break;
-                try { if (vm.SeekCommand.CanExecute(position)) await vm.SeekCommand.ExecuteAsync(position); }
-                finally { if (ReferenceEquals(page, headerPlaybackPage)) ShellHeader.CompletePlaybackSeek(seconds); }
-            }
-        }
-        catch (Exception error) { System.Diagnostics.Trace.TraceError("Header seek failed: {0}", error); }
-        finally { headerSeekRunning = false; if (pendingHeaderSeek is not null && headerPlaybackPage is not null) headerSeekCompletion = ApplyHeaderSeeksAsync(); }
-    }
+
+    private void OnHeaderOverviewOffset(object sender, RoutedPropertyChangedEventArgs<double> e) => headerPlaybackPage?.Timeline.PanOverviewTo(e.NewValue);
+    private void OnHeaderOverviewNavigationStarted(object? sender, EventArgs e) => headerPlaybackPage?.Timeline.BeginOverviewNavigation();
+    private void OnHeaderOverviewNavigationCompleted(object? sender, EventArgs e) => headerPlaybackPage?.Timeline.EndOverviewNavigation();
 }

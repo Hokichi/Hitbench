@@ -103,7 +103,7 @@ public partial class OHsWorkstationTimeline : UserControl
         scrollBar = null;
     }
     public void ResetWheel() { wheelMode = ModifierKeys.None; wheelRemainder = 0; }
-    public void Reset() { EndScrub(); ResetNavigation(); hasPendingZoomAnchor = false; ResetWheel(); ControlPointLane.ResetInteraction(); }
+    public void Reset() { EndScrub(); ResetNavigation(); ResetOverviewNavigation(); hasPendingZoomAnchor = false; ResetWheel(); ControlPointLane.ResetInteraction(); }
     public bool PreparePresentation()
     {
         var inset = WaveformScrollViewer.BorderThickness;
@@ -195,6 +195,13 @@ public partial class OHsWorkstationTimeline : UserControl
         if (!double.IsFinite(duration) || duration <= 0 || !double.IsFinite(extent) || extent <= 0 ||
             !double.IsFinite(viewport) || viewport <= 0) return;
 
+        if (IsOverviewInspectionActive)
+        {
+            zoomAnchorFraction = overviewInspectionFraction;
+            zoomAnchorViewportX = viewport / 2;
+            hasPendingZoomAnchor = true;
+            return;
+        }
         zoomAnchorFraction = Math.Clamp(viewModel.Position.TotalSeconds / duration, 0, 1);
         var markerViewportX = zoomAnchorFraction * extent - TimelineHorizontalOffset;
         if (viewModel.IsStaticMarker) { zoomAnchorViewportX = viewport / 2; hasPendingZoomAnchor = true; return; }
@@ -220,6 +227,7 @@ public partial class OHsWorkstationTimeline : UserControl
 
     public void FollowPlaybackPosition()
     {
+        if (overviewDragging || IsOverviewInspectionActive) return;
         if (viewModel.IsStaticMarker) { if (!navigating) requestedOffset = null; CenterPlaybackPosition(); return; }
         if (!viewModel.ScrollWithMarker || deactivationStarted) return;
         var duration = viewModel.Waveform?.Duration.TotalSeconds ?? 0;

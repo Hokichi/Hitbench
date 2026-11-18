@@ -167,7 +167,9 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         this.getWorkArea = getWorkArea ?? WindowWorkArea.GetClientSize;
         ThemeService = themeService ?? new OHsThemeService(Application.Current?.Resources ?? new ResourceDictionary(), settings, new UiScheduler(Dispatcher));
         InitializeComponent();
-        ShellHeader.PlaybackSeekRequested += OnHeaderPlaybackSeek;
+        ShellHeader.OverviewOffsetRequested += OnHeaderOverviewOffset;
+        ShellHeader.OverviewNavigationStarted += OnHeaderOverviewNavigationStarted;
+        ShellHeader.OverviewNavigationCompleted += OnHeaderOverviewNavigationCompleted;
         sampleDrawerPresentation = new(SampleManagerHost, SampleManagerMotionHost);
         InstrumentalDrawerPresentation = new(InstrumentalDrawerHost, InstrumentalDrawerMotionHost);
         ShellHeader.SetBinding(Hitbench.Views.Shell.OHsShellHeader.CanGoBackProperty,
@@ -693,6 +695,7 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         if (key == Key.V && modifiers == ModifierKeys.Alt && InstrumentalDrawerHost.Content is OHsInstrumentalArrangementDrawer activePiano)
             activePiano.TryPrepareClose();
         if (workstationPage.HandleVolumeShortcut(key, modifiers, origin) || workstationPage.IsVolumeOverlayOpen) return true;
+        if (ShellHeader.HandleOverviewNavigationKey(key, modifiers, origin)) return true;
         if (IsDrawerOrigin(origin))
         {
             if (InstrumentalDrawerHost.Content is OHsInstrumentalArrangementDrawer piano && IsDrawerOrigin(origin, piano))

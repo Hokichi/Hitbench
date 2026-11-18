@@ -165,10 +165,80 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="OHsShellPlaybackSliderStyle" TargetType="customControls:ValueSlider" BasedOn="{StaticResource BaseValueSliderStyle}">
+        <Style x:Key="OHsShellOverviewHaloStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Background.Deepened}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <ControlTemplate x:Key="OHsShellOverviewThumbTemplate" TargetType="Thumb">
+            <Border Style="{StaticResource OHsShellOverviewHaloStyle}">
+                <Border Style="{StaticResource BaseBorderStyle}" Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" />
+            </Border>
+        </ControlTemplate>
+        <Style x:Key="OHsShellOverviewThumbStyle" TargetType="Thumb" BasedOn="{StaticResource BaseThumbStyle}">
+            <Setter Property="Template" Value="{StaticResource OHsShellOverviewThumbTemplate}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Navy}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Navy.Hover}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding IsOverviewDragging, RelativeSource={RelativeSource AncestorType=customControls:OHsWaveformOverview}, Mode=OneWay}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Navy.Pressed}" />
+                </DataTrigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter Property="Cursor" Value="Arrow" /></Trigger>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <ControlTemplate x:Key="OHsShellOverviewTemplate" TargetType="customControls:OHsWaveformOverview">
+            <Border Style="{StaticResource BaseBorderStyle}" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{StaticResource Radius.Control}">
+                <Grid x:Name="PART_OverviewSurface" Style="{StaticResource BaseGridStyle}" ClipToBounds="True" FlowDirection="LeftToRight">
+                    <customControls:WaveformView x:Name="PART_Waveform" HorizontalAlignment="Left" IsHitTestVisible="False"
+                        Width="{Binding ActualWidth, ElementName=PART_OverviewSurface, Mode=OneWay}"
+                        Data="{Binding Data, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        Position="{Binding Position, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        CenterWaveform="True" MarkerThickness="1" MarkerBrush="{DynamicResource Brush.Playhead}"
+                        WaveformBrush="{DynamicResource Brush.Waveform.Unplayed}" PlayedWaveformBrush="{DynamicResource Brush.Waveform.Played}" />
+                    <Canvas>
+                        <Thumb x:Name="PART_ViewportThumb" Style="{StaticResource OHsShellOverviewThumbStyle}"
+                            AutomationProperties.Name="Visible workstation area"
+                            Canvas.Left="{Binding VisibleRegionLeft, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                            Width="{Binding VisibleRegionWidth, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                            Height="{Binding ActualHeight, ElementName=PART_OverviewSurface, Mode=OneWay}" />
+                    </Canvas>
+                </Grid>
+            </Border>
+        </ControlTemplate>
+        <Style x:Key="OHsShellOverviewStyle" TargetType="customControls:OHsWaveformOverview" BasedOn="{StaticResource BaseSliderStyle}">
+            <Setter Property="Template" Value="{StaticResource OHsShellOverviewTemplate}" />
             <Setter Property="MinHeight" Value="{StaticResource Size.Control.Primary}" />
-            <!-- Balance the shared slider value slot: 24 DIP plus its 8 DIP gap. -->
-            <Setter Property="Margin" Value="32,0,0,0" />
+            <Setter Property="MinWidth" Value="{StaticResource Size.Control.Primary}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Background.Deepened}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Text.Primary}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
     <Grid Margin="16,8" Style="{StaticResource BaseGridStyle}">
@@ -201,7 +271,16 @@
                 <Grid Grid.Column="0" Margin="8,0" FlowDirection="LeftToRight" Style="{StaticResource BaseGridStyle}" Visibility="{Binding IsWorkstationVisible, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Border Style="{StaticResource OHsShellHeaderHomeSeparatorStyle}" />
-                    <customControls:ValueSlider x:Name="PlaybackSlider" Grid.Column="1" Minimum="0" IsEnabled="{Binding CanSeekPlayback, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}" IsMoveToPointEnabled="True" SmallChange="1" LargeChange="5" Style="{StaticResource OHsShellPlaybackSliderStyle}" AutomationProperties.Name="Song playback position" ToolTip="Song playback position" ValueChanged="OnPlaybackSliderChanged" Thumb.DragStarted="OnPlaybackDragStarted" Thumb.DragCompleted="OnPlaybackDragCompleted" />
+                    <customControls:OHsWaveformOverview x:Name="PlaybackOverview" Grid.Column="1"
+                        Style="{StaticResource OHsShellOverviewStyle}" AutomationProperties.Name="Song overview" ToolTip="Song overview"
+                        Data="{Binding Data, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
+                        Position="{Binding Position, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
+                        TimelineContentWidth="{Binding TimelineContentWidth, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
+                        TimelineViewportWidth="{Binding TimelineViewportWidth, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
+                        HorizontalOffset="{Binding HorizontalOffset, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
+                        Minimum="{Binding MinimumOverviewOffset, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
+                        Maximum="{Binding MaximumOverviewOffset, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
+                        IsEnabled="{Binding CanNavigateOverview, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}" />
                     <Border Grid.Column="2" Style="{StaticResource OHsShellHeaderHomeSeparatorStyle}" />
                 </Grid>
                 <ToggleButton

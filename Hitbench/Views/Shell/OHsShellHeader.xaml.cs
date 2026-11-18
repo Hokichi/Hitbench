@@ -9,7 +9,14 @@ public partial class OHsShellHeader : UserControl
 {
     public static readonly DependencyProperty ProjectNameProperty = DependencyProperty.Register(nameof(ProjectName), typeof(string), typeof(OHsShellHeader), new PropertyMetadata(""));
     public string ProjectName { get => (string)GetValue(ProjectNameProperty); set => SetValue(ProjectNameProperty, value); }
-    public OHsShellHeader() { InitializeComponent(); UpdateState(); RefreshPlaybackSlider(); AttachPlaybackInput(); Unloaded += (_, _) => CancelPlaybackScrub(); }
+    public OHsShellHeader()
+    {
+        InitializeComponent(); UpdateState();
+        PlaybackOverview.ViewportOffsetRequested += (_, e) => OverviewOffsetRequested?.Invoke(this, e);
+        PlaybackOverview.NavigationStarted += (_, e) => OverviewNavigationStarted?.Invoke(this, e);
+        PlaybackOverview.NavigationCompleted += (_, e) => OverviewNavigationCompleted?.Invoke(this, e);
+        Unloaded += (_, _) => CancelOverviewNavigation();
+    }
     public static readonly DependencyProperty IsUpdateAvailableProperty = DependencyProperty.Register(nameof(IsUpdateAvailable), typeof(bool), typeof(OHsShellHeader), new PropertyMetadata(false, (d, _) => ((OHsShellHeader)d).UpdateState()));
     public bool IsUpdateAvailable { get => (bool)GetValue(IsUpdateAvailableProperty); set => SetValue(IsUpdateAvailableProperty, value); }
     public static readonly DependencyProperty CanDownloadUpdateProperty = DependencyProperty.Register(nameof(CanDownloadUpdate), typeof(bool), typeof(OHsShellHeader), new PropertyMetadata(false));

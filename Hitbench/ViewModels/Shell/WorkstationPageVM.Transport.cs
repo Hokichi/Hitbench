@@ -18,6 +18,7 @@ namespace Hitbench.ViewModels.Shell;
 
 public partial class WorkstationPageVM
 {
+    public Guid PlaybackContextId { get; } = Guid.NewGuid();
     private long instrumentTimelineRevision;
     private long instrumentTimelineRequestSequence;
     private Guid instrumentTimelineEditor;
@@ -123,19 +124,27 @@ public partial class WorkstationPageVM
                 using var cancellation = new CancellationTokenSource();
                 pendingPlayCancellation = cancellation;
                 var generation = loadGeneration;
+                bool CanStart() => !cancellation.IsCancellationRequested && !deactivated && generation == loadGeneration && CanPlay && !playbackPreparationFailed;
                 try
                 {
-                    Task pending;
-                    do
+                    while (true)
                     {
-                        pending = playbackUpdates;
-                        await pending.WaitAsync(cancellation.Token);
-                    } while (!ReferenceEquals(pending, playbackUpdates));
-                    if (cancellation.IsCancellationRequested || deactivated || generation != loadGeneration ||
-                        !CanPlay || playbackPreparationFailed) return;
-                    if (Waveform is not null && audioService.GetSnapshot().Position >= Waveform.Duration)
-                    {
-                        await playback.StopAsync(cancellation.Token);
+                        Task pending;
+                        do
+                        {
+                            pending = playbackUpdates;
+                            await pending.WaitAsync(cancellation.Token);
+                        } while (!ReferenceEquals(pending, playbackUpdates));
+                        if (!CanStart()) return;
+                        if (Waveform is not null && audioService.GetSnapshot().Position >= Waveform.Duration)
+                            await playback.StopAsync(cancellation.Token);
+                        await uiScheduler.InvokeAsync(() =>
+                        {
+                            if (CanStart()) messenger?.Send(new OHsWorkstationPlaybackStartingMessage(PlaybackContextId, generation, audioService.GetSnapshot().Position));
+                        }, cancellation.Token);
+                        await uiScheduler.YieldForRenderAsync(cancellation.Token);
+                        if (!CanStart()) return;
+                        if (ReferenceEquals(pending, playbackUpdates)) break;
                     }
                     await playback.PlayAsync(cancellation.Token);
                 }
