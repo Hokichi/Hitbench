@@ -224,7 +224,7 @@
         </ControlTemplate>
         <Style x:Key="OHsShellOverviewStyle" TargetType="customControls:OHsWaveformOverview" BasedOn="{StaticResource BaseSliderStyle}">
             <Setter Property="Template" Value="{StaticResource OHsShellOverviewTemplate}" />
-            <Setter Property="MinHeight" Value="{StaticResource Size.Control.Primary}" />
+            <Setter Property="Height" Value="{StaticResource Size.Control.Primary}" />
             <Setter Property="MinWidth" Value="{StaticResource Size.Control.Primary}" />
             <Setter Property="Background" Value="{DynamicResource Brush.Background.Deepened}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}" />
