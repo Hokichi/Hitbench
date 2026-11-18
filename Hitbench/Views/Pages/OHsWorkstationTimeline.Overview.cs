@@ -25,7 +25,9 @@ public partial class OHsWorkstationTimeline
 
     public void BeginOverviewNavigation()
     {
-        if (!deactivationStarted && viewModel.CanPlay) overviewDragging = true;
+        if (deactivationStarted || !viewModel.CanPlay) return;
+        overviewDragging = true;
+        viewModel.ScrollWithMarker = false;
     }
 
     public void EndOverviewNavigation()

@@ -61,6 +61,17 @@ public sealed class OHsShellHeaderPlaybackTests
     }
 
     [Test]
+    public void HeaderDragTurnsOffFollowWithoutSeeking()
+    {
+        vm.ScrollWithMarker = true;
+        var seeks = audio.SeekCalls;
+        Assert.That(Overview.BeginNavigation(SurfaceWidth * .6), Is.True);
+        Overview.UpdateNavigation(SurfaceWidth * .7); Overview.EndNavigation(); view.UpdateLayout();
+        Assert.That(vm.ScrollWithMarker, Is.False);
+        Assert.That(audio.SeekCalls, Is.EqualTo(seeks));
+    }
+
+    [Test]
     public void ShellOverviewMovesViewportWithoutSeekingPlayingTransport()
     {
         vm.ScrollWithMarker = false; UiTestPump.Run(vm.PlayPauseCommand.ExecuteAsync(null));

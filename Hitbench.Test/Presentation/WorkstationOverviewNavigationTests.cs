@@ -42,7 +42,7 @@ public sealed class WorkstationOverviewNavigationTests
     }
 
     [TestCase(false)] [TestCase(true)]
-    public void DragSuspendsFollowAndReleaseRestoresIt(bool isStatic)
+    public void DragTurnsOffFollowAndRetainsManualViewportInMovingMarkerMode(bool isStatic)
     {
         var audio = new StubWorkstationAudioService();
         var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new MarkerPlaybackCoordinator(audio, Task.Delay), new ImmediateUiScheduler());
@@ -55,13 +55,15 @@ public sealed class WorkstationOverviewNavigationTests
             view.UpdateLayout(); timeline.ApplyMarkerMode(); view.UpdateLayout();
             UiTestPump.Run(vm.PlayPauseCommand.ExecuteAsync(null));
             timeline.BeginOverviewNavigation();
+            Assert.That(vm.ScrollWithMarker, Is.False);
             var target = timeline.ScrollableWidth * .6;
             timeline.PanOverviewTo(target); view.UpdateLayout(); timeline.FollowPlaybackPosition(); view.UpdateLayout();
             Assert.That(timeline.TimelineHorizontalOffset, Is.EqualTo(target).Within(.01));
             timeline.EndOverviewNavigation(); view.UpdateLayout();
-            Assert.That(timeline.TimelineHorizontalOffset, Is.LessThan(target));
+            if (isStatic) Assert.That(timeline.TimelineHorizontalOffset, Is.LessThan(target));
+            else Assert.That(timeline.TimelineHorizontalOffset, Is.EqualTo(target).Within(.01));
             Assert.That(audio.SeekCalls, Is.Zero);
-            Assert.That(vm.ScrollWithMarker, Is.True);
+            Assert.That(vm.ScrollWithMarker, Is.False);
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
