@@ -80,6 +80,7 @@
     <Color x:Key="Color.Beat.Sixteenth">#8991A6</Color>
     <Color x:Key="Color.Waveform.Played">#8FA7FF</Color>
     <Color x:Key="Color.Waveform.Unplayed">#5B73C4</Color>
+    <Color x:Key="Color.TimelineHighlight">#172B4D</Color>
     <Color x:Key="Color.Playhead">#FFFFFF</Color>
     <Color x:Key="Color.Node.SelectedOutline">#FFFFFF</Color>
 
@@ -191,6 +192,7 @@
     <SolidColorBrush x:Key="Brush.Beat.Sixteenth" Color="{StaticResource Color.Beat.Sixteenth}" />
     <SolidColorBrush x:Key="Brush.Waveform.Played" Color="{StaticResource Color.Waveform.Played}" />
     <SolidColorBrush x:Key="Brush.Waveform.Unplayed" Color="{StaticResource Color.Waveform.Unplayed}" />
+    <SolidColorBrush x:Key="Brush.TimelineHighlight" Color="{StaticResource Color.TimelineHighlight}" />
     <SolidColorBrush x:Key="Brush.Playhead" Color="{StaticResource Color.Playhead}" />
     <SolidColorBrush x:Key="Brush.Node.SelectedOutline" Color="{StaticResource Color.Node.SelectedOutline}" />
 

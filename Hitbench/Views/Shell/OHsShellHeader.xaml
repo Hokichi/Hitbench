@@ -182,7 +182,7 @@
         </ControlTemplate>
         <Style x:Key="OHsShellOverviewThumbStyle" TargetType="Thumb" BasedOn="{StaticResource BaseThumbStyle}">
             <Setter Property="Template" Value="{StaticResource OHsShellOverviewThumbTemplate}" />
-            <Setter Property="Background" Value="{DynamicResource Brush.Navy.Tint}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.TimelineHighlight}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Navy}" />
             <Setter Property="BorderThickness" Value="2" />
             <Setter Property="Cursor" Value="Hand" />
