@@ -61,7 +61,8 @@ public sealed class OHsMidiFileReader : IOHsMidiFileReader
                 try { tick = checked(tick + item.DeltaTime); }
                 catch (OverflowException error) { throw new InvalidDataException("MIDI time exceeds the supported range.", error); }
                 events.Add((tick, track, order++, item));
-                if (item is SequenceTrackNameEvent name && !names.ContainsKey(track)) names[track] = name.Text;
+                if (item is SequenceTrackNameEvent name && !string.IsNullOrWhiteSpace(name.Text))
+                    names.TryAdd(track, name.Text);
             }
         }
         var explicitTempo = events.Any(e => e.Event is SetTempoEvent);

@@ -45,6 +45,37 @@ public class WorkstationMidiImportTests
         finally { await vm.DeactivateAsync(); }
     }
 
+    [Test]
+    public async Task MidiImportKeepsDefaultColorsWithoutAppearancePrompts()
+    {
+        var source = new OHsMidiImportSource("song.mid", 480, false, [new(0, 500000, 0)],
+            [new(1, 1, "Piano", [new(60, 0, 0)]), new(2, 1, null, [new(64, 0, 0)])], 0, []);
+        var reader = new StubOHsMidiFileReader { Read = (_, _) => Task.FromResult(source) };
+        var appearanceCalls = 0;
+        var appearance = new StubOHsTrackAppearanceDialogService
+        {
+            Request = (_, _) =>
+            {
+                appearanceCalls++;
+                return Task.FromResult<OHsTrackAppearanceResult?>(null);
+            }
+        };
+        var (vm, saves, project) = Create(reader, new(), appearance: appearance);
+        try
+        {
+            await Ready(vm);
+            await vm.ImportMidiCommand.ExecuteAsync(null);
+            await vm.FlushSavesAsync();
+
+            Assert.That(project.Tracks.Select(track => (track.Name, track.Color)),
+                Is.EqualTo(new[] { ("Piano", (string?)null), ("song_Track2", (string?)null) }));
+            Assert.That(appearanceCalls, Is.Zero);
+            Assert.That(saves.Writes, Is.EqualTo(1));
+            Assert.That(vm.SelectedTrack, Is.SameAs(project.Tracks[0]));
+        }
+        finally { await vm.DeactivateAsync(); }
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task CanceledPickerOrTimingChoiceDoesNotWrite(bool picker)
@@ -134,13 +165,15 @@ public class WorkstationMidiImportTests
         finally { release.TrySetResult(OHsMidiImportMapperTests.Source()); await vm.DeactivateAsync(); }
     }
 
-    private static (WorkstationPageVM Vm, DelayedProjectFileService Saves, ProjectData Project) Create(StubOHsMidiFileReader reader, StubOHsMidiImportDialogService dialogs, int bpm = 180)
+    private static (WorkstationPageVM Vm, DelayedProjectFileService Saves, ProjectData Project) Create(
+        StubOHsMidiFileReader reader, StubOHsMidiImportDialogService dialogs, int bpm = 180,
+        StubOHsTrackAppearanceDialogService? appearance = null)
     {
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [bpm]), ControlPoints = [new()] };
         var saves = new DelayedProjectFileService(); saves.Release();
         var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", project)) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), projectFiles: saves,
-            saveDelay: (_, _) => Task.CompletedTask, midiReader: reader, midiDialogs: dialogs);
+            saveDelay: (_, _) => Task.CompletedTask, midiReader: reader, midiDialogs: dialogs, trackAppearanceDialog: appearance);
         return (vm, saves, project);
     }
     private static async Task Ready(WorkstationPageVM vm) { await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); }

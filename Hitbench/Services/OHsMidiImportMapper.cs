@@ -34,6 +34,7 @@ public sealed class OHsMidiImportMapper
             beats[i] = beats[i - 1] + ((BigInteger)grid[i].Offset - grid[i - 1].Offset) * grid[i - 1].BPM;
         var names = existingNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var result = new List<OHsMidiImportedTrack>();
+        var fileName = Path.GetFileNameWithoutExtension(source.FileName);
         var elapsedDenominator = (BigInteger)source.TicksPerQuarterNote * 1000;
         foreach (var part in source.Parts)
         {
@@ -59,7 +60,7 @@ public sealed class OHsMidiImportMapper
             }
             if (notes.Count == 0) continue;
             var baseName = string.IsNullOrWhiteSpace(part.Name)
-                ? $"{Path.GetFileNameWithoutExtension(source.FileName)} · Track {part.TrackIndex + 1} · Channel {part.Channel}"
+                ? FormattableString.Invariant($"{fileName}_Track{result.Count + 1}")
                 : part.Name.Trim();
             var name = baseName;
             var suffix = 1;

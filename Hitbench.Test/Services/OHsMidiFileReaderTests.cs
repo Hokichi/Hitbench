@@ -35,6 +35,18 @@ public class OHsMidiFileReaderTests
     }
 
     [Test]
+    public void UsesFirstNonblankTrackNameForEveryPart()
+    {
+        using var stream = OHsMidiTestData.File(480, OHsMidiTestData.Track(
+            new SequenceTrackNameEvent("   "), new SequenceTrackNameEvent("  Bells  "),
+            new SequenceTrackNameEvent("Later"), Note(60), Note(64, 1)));
+
+        var source = new OHsMidiFileReader().Read(stream, "song.mid", default);
+
+        Assert.That(source.Parts.Select(part => part.Name), Is.EqualTo(new[] { "  Bells  ", "  Bells  " }));
+    }
+
+    [Test]
     public void ConflictingGlobalTempoIsRejected()
     {
         using var stream = OHsMidiTestData.File(480, OHsMidiTestData.Track(new SetTempoEvent(500000), Note(60)), OHsMidiTestData.Track(new SetTempoEvent(400000)));

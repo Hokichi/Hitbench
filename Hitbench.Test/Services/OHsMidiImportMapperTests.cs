@@ -77,6 +77,30 @@ public class OHsMidiImportMapperTests
         Assert.That(notes.Notes.Select(n => (n.Key, n.Timestamp)), Is.EqualTo(new[] { ("C4", 0), ("E4", 0), ("C4", 1) }));
     }
 
+    [Test]
+    public void NamesUseImportPositionAndAvoidCaseInsensitiveCollisions()
+    {
+        var source = new OHsMidiImportSource(@"C:\Music\song.mid", 480, false, [new(0, 500000, 0)],
+            [new(1, 1, "   Piano  ", [new(60, 0, 0)]), new(3, 1, " ", [new(64, 0, 0)]),
+                new(3, 2, null, [new(67, 0, 0)])], 0, []);
+
+        var tracks = mapper.Map(source, Points((0, 120)), 4, 1000, OHsMidiImportMode.AsIs,
+            ["piano", "SONG_Track2"]);
+
+        Assert.That(tracks.Select(track => track.Name), Is.EqualTo(new[] { "Piano (1)", "song_Track2 (1)", "song_Track3" }));
+    }
+
+    [Test]
+    public void UnnamedImportStartsAtTrackOneAfterSkippedChunks()
+    {
+        var source = new OHsMidiImportSource("song.mid", 480, false, [new(0, 500000, 0)],
+            [new(2, 1, null, [new(60, 0, 0)]), new(4, 1, null, [new(64, 0, 0)])], 0, []);
+
+        var tracks = mapper.Map(source, Points((0, 120)), 4, 1000, OHsMidiImportMode.AsIs, []);
+
+        Assert.That(tracks.Select(track => track.Name), Is.EqualTo(new[] { "song_Track1", "song_Track2" }));
+    }
+
     [TestCase(0)]
     [TestCase(-1)]
     public void InvalidGridIsRejected(int bpm) =>
