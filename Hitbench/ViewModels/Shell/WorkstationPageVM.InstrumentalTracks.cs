@@ -40,7 +40,7 @@ public partial class WorkstationPageVM
     private bool instrumentBusy;
     private long instrumentRevision, saveStateVersion;
     private int pendingProjectWrites;
-    public bool CanAddInstrumentalTrack => CanEditTracks && !instrumentBusy;
+    public bool CanAddInstrumentalTrack => CanAddTrack && !instrumentBusy;
     public bool CanOpenInstrumentalEditor => CanRequestDrawer && Waveform is not null && instrumentDialogs is not null && messenger is not null;
     private Guid InstrumentId(InstrumentalTrack track)
     { if (!instrumentIds.TryGetValue(track, out var id)) instrumentIds[track] = id = Guid.NewGuid(); return id; }

@@ -66,7 +66,7 @@ public partial class WorkstationPageVM(
     public bool CanEditTracks => Project is not null && IsInteractionReady;
     public bool CanImportSample => !folderRenamesActive && !instrumentBusy && !managingSamples && !IsNodeEditBusy && CanEditTracks && !importBusy && !removalBusy &&
         sampleFiles is not null && sampleDialog is not null && projectPath is not null;
-    public bool CanAddTrack => CanEditTracks;
+    public bool CanAddTrack => CanEditTracks && !trackAppearancePending;
     public bool CanRemoveTrack => !folderRenamesActive && !IsNodeEditBusy && CanEditTracks && !importBusy && !removalBusy && trackRemovalDialog is not null;
     public bool CanPlaceSamples => !folderRenamesActive && !IsNodeEditBusy && CanEditTracks && Waveform is not null && !importBusy && !removalBusy;
     public bool HasPendingSaves => hitNormalBusy || IsExporting || playbackVolumes.HasPendingSaves || folderRenamesActive || instrumentBusy || managingSamples || IsNodeEditBusy || pendingZoom is not null || importBusy || removalBusy || !saveTail.IsCompleted || lastSaveError is not null;

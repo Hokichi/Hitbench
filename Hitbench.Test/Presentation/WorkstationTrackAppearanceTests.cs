@@ -6,6 +6,103 @@ using Hitbench.ViewModels.Shell;
 namespace Hitbench.Test.Presentation;
 public class WorkstationTrackAppearanceTests
 {
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task ManualCreationInsertsDefaultsBeforePrompt(bool piano, bool save)
+    {
+        var entered = new TaskCompletionSource<OHsTrackAppearanceRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<OHsTrackAppearanceResult?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var dialogs = new StubOHsTrackAppearanceDialogService
+        {
+            Request = (request, _) => { entered.TrySetResult(request); return release.Task; }
+        };
+        Track? persisted = null;
+        var files = new StubProjectFileService((_, _, _) => Task.FromResult("unused"))
+        {
+            Save = (_, json, _) =>
+            {
+                persisted = Hitbench.Services.ProjectFiles.ProjectDataSerializer.Deserialize(json).Tracks.Single();
+                return Task.CompletedTask;
+            }
+        };
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(),
+            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
+            projectFiles: files, trackAppearanceDialog: dialogs, saveDelay: (_, _) => Task.CompletedTask);
+
+        try
+        {
+            await vm.LoadAsync("project.json", default);
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            var command = piano ? vm.AddPianoTrackCommand : vm.AddSampleTrackCommand;
+            command.Execute(null);
+            var track = vm.Tracks.Single();
+            Assert.That(vm.Project!.Tracks.Single(), Is.SameAs(track));
+            Assert.That(vm.SelectedTrack, Is.SameAs(track));
+            Assert.That(track is InstrumentalTrack, Is.EqualTo(piano));
+            if (!piano) Assert.That(vm.IsDefaultSampleAvailable(track), Is.False);
+
+            var request = await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That((request.Name, request.Color), Is.EqualTo(("New Track", (string?)null)));
+            Assert.That(vm.AddSampleTrackCommand.CanExecute(null), Is.False);
+            Assert.That(vm.AddPianoTrackCommand.CanExecute(null), Is.False);
+            command.Execute(null);
+            Assert.That(vm.Tracks.Single(), Is.SameAs(track));
+
+            release.SetResult(save ? new("#abcdef") { Name = "Lead" } : null);
+            await vm.FlushSavesAsync();
+            var expected = save ? ("Lead", "#ABCDEF") : ("New Track", (string?)null);
+            Assert.That((track.Name, track.Color), Is.EqualTo(expected));
+            Assert.That((persisted!.Name, persisted.Color), Is.EqualTo(expected));
+            Assert.That(vm.AddSampleTrackCommand.CanExecute(null), Is.True);
+            Assert.That(vm.AddPianoTrackCommand.CanExecute(null), Is.True);
+        }
+        finally
+        {
+            release.TrySetResult(null);
+            await vm.DeactivateAsync();
+        }
+    }
+
+    [Test]
+    public async Task NavigationKeepsInsertedDefaultsAndRejectsLateAppearance()
+    {
+        var entered = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<OHsTrackAppearanceResult?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var dialog = new StubOHsTrackAppearanceDialogService
+        {
+            Request = (_, token) => { entered.TrySetResult(token); return release.Task; }
+        };
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(),
+            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
+            trackAppearanceDialog: dialog);
+
+        try
+        {
+            await vm.LoadAsync("project.json", default);
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            var original = vm.Project!;
+            vm.AddPianoTrackCommand.Execute(null);
+            var token = await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            await vm.LoadAsync("other.json", default);
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            Assert.That(token.IsCancellationRequested, Is.True);
+            release.SetResult(new("#ABCDEF") { Name = "Lead" });
+            await vm.FlushSavesAsync();
+
+            var track = original.Tracks.Single();
+            Assert.That((track.Name, track.Color), Is.EqualTo(("New Track", (string?)null)));
+            Assert.That(vm.Tracks, Is.Empty);
+        }
+        finally
+        {
+            release.TrySetResult(null);
+            await vm.DeactivateAsync();
+        }
+    }
+
     [TestCase(false, null, true)][TestCase(true, null, true)]
     [TestCase(false, "#abcdef", true)][TestCase(true, "#abcdef", true)]
     [TestCase(false, null, false)][TestCase(true, null, false)]

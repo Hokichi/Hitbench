@@ -16,18 +16,37 @@ public partial class WorkstationPageVM
     [RelayCommand(CanExecute=nameof(CanChangeTrackColor))]
     private Task ChangeTrackColorAsync(Track track)
     {
-        if(!CanChangeTrackColor(track))return Task.CompletedTask;
-        trackAppearanceTask=ChangeTrackAppearanceCoreAsync(track); return trackAppearanceTask;
+        if (!CanChangeTrackColor(track)) return Task.CompletedTask;
+        return trackAppearanceTask = ChangeTrackAppearanceCoreAsync(track, isNewTrack: false);
     }
-    private async Task ChangeTrackAppearanceCoreAsync(Track track)
+
+    private void NotifyTrackAppearanceState()
     {
-        var project=Project; var generation=loadGeneration;
-        using var cancellation=CancellationTokenSource.CreateLinkedTokenSource(loadCancellation?.Token??CancellationToken.None);
-        trackAppearanceTarget=track; trackAppearanceCancellation=cancellation; trackAppearancePending=true; ChangeTrackColorCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanAddTrack));
+        OnPropertyChanged(nameof(CanAddInstrumentalTrack));
+        OnPropertyChanged(nameof(CanImportMidi));
+        AddSampleTrackCommand.NotifyCanExecuteChanged();
+        AddPianoTrackCommand.NotifyCanExecuteChanged();
+        ImportMidiCommand.NotifyCanExecuteChanged();
+        BeginTrackRenameCommand.NotifyCanExecuteChanged();
+        ChangeTrackColorCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task ChangeTrackAppearanceCoreAsync(Track track, bool isNewTrack)
+    {
+        var project = Project;
+        var generation = loadGeneration;
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(loadCancellation?.Token ?? CancellationToken.None);
+        trackAppearanceTarget = isNewTrack ? null : track;
+        trackAppearanceCancellation = cancellation;
+        trackAppearancePending = true;
         try
         {
-            var result=await trackAppearanceDialog!.RequestAsync(new(track.Color,tracks.IndexOf(track)) { Name = track.Name },cancellation.Token);
-            if(cancellation.IsCancellationRequested || result is null || !CanEditTracks || deactivated || generation!=loadGeneration || !ReferenceEquals(project,Project) || !CanInteractWithTrack(track))return;
+            NotifyTrackAppearanceState();
+            var result = await trackAppearanceDialog!.RequestAsync(new(track.Color, tracks.IndexOf(track)) { Name = track.Name }, cancellation.Token);
+            var canApply = isNewTrack ? tracks.Contains(track) : CanInteractWithTrack(track);
+            if (cancellation.IsCancellationRequested || result is null || !CanEditTracks || deactivated ||
+                generation != loadGeneration || !ReferenceEquals(project, Project) || !canApply) return;
             string? color=null;
             if(result.Color is not null)
             {
@@ -53,6 +72,12 @@ public partial class WorkstationPageVM
         }
         catch(OperationCanceledException) when(cancellation.IsCancellationRequested) { }
         catch(Exception error){ if(!deactivated && generation==loadGeneration)ErrorMessage=error.Message; }
-        finally{ trackAppearanceTarget=null; trackAppearanceCancellation=null; trackAppearancePending=false; ChangeTrackColorCommand.NotifyCanExecuteChanged(); }
+        finally
+        {
+            trackAppearanceTarget = null;
+            trackAppearanceCancellation = null;
+            trackAppearancePending = false;
+            NotifyTrackAppearanceState();
+        }
     }
 }

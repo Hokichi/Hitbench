@@ -27,20 +27,27 @@ public partial class WorkstationPageVM
 
     private void AddSampleTrackCore(string? fileName)
     {
-        var track = new Track { Name = GetNewTrackName(), SelectedSampleFileName = fileName, UsesDefaultSample = fileName is null };
-        Project!.Tracks.Add(track);
-        tracks.Add(track);
-        SelectedTrack = track;
-        NotifyTrackPresentation(); NotifyTrackAuditionState();
-        QueueSave();
+        AddTrackAndPrompt(new Track { Name = GetNewTrackName(), SelectedSampleFileName = fileName, UsesDefaultSample = fileName is null });
     }
 
     [RelayCommand(CanExecute = nameof(CanAddInstrumentalTrack))]
     private void AddPianoTrack()
     {
         if (!CanAddInstrumentalTrack) return;
-        var track=new InstrumentalTrack { Name = GetNewTrackName() };
-        Project!.Tracks.Add(track); tracks.Add(track); SelectedTrack=track; NotifyTrackPresentation(); NotifyTrackAuditionState(); QueueSave();
+        AddTrackAndPrompt(new InstrumentalTrack { Name = GetNewTrackName() });
+    }
+
+    private void AddTrackAndPrompt(Track track)
+    {
+        Project!.Tracks.Add(track);
+        tracks.Add(track);
+        SelectedTrack = track;
+        NotifyTrackPresentation();
+        NotifyTrackAuditionState();
+        QueueSave();
+
+        if (trackAppearanceDialog is not null)
+            trackAppearanceTask = ChangeTrackAppearanceCoreAsync(track, isNewTrack: true);
     }
 
     private string GetNewTrackName()
