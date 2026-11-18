@@ -118,6 +118,29 @@ public sealed class OHsShellHeaderPlaybackTests
         Assert.That(page.TimelineHorizontalOffset, Is.EqualTo(before + page.TimelineViewportWidth / 10).Within(.01));
     }
 
+    [TestCase(false, 2)] [TestCase(true, 2)] [TestCase(false, 7.05)] [TestCase(true, 7.05)]
+    public void ZoomKeepsInspectedOverviewCenterInsteadOfFollowingMarker(bool playing, double markerSeconds)
+    {
+        vm.ScrollWithMarker = false;
+        UiTestPump.Run(vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(markerSeconds)));
+        if (playing) UiTestPump.Run(vm.PlayPauseCommand.ExecuteAsync(null));
+        Overview.BeginNavigation(SurfaceWidth * .7); Overview.EndNavigation(); view.UpdateLayout();
+        var center = (page.TimelineHorizontalOffset + page.TimelineViewportWidth / 2) / page.TimelineContentWidth;
+        var position = audio.Snapshot.Position; var seeks = audio.SeekCalls;
+        foreach (var zoomIn in new[] { true, true, false, false, false })
+        {
+            var command = zoomIn ? vm.ZoomInCommand : vm.ZoomOutCommand;
+            command.Execute(null); view.UpdateLayout(); view.UpdateLayout();
+            Assert.That((page.TimelineHorizontalOffset + page.TimelineViewportWidth / 2) / page.TimelineContentWidth,
+                Is.EqualTo(center).Within(.000001));
+            Assert.That((Overview.VisibleRegionLeft + Overview.VisibleRegionWidth / 2) / SurfaceWidth,
+                Is.EqualTo(center).Within(.000001));
+        }
+        Assert.That(audio.Snapshot.Position, Is.EqualTo(position));
+        Assert.That(audio.SeekCalls, Is.EqualTo(seeks));
+        Assert.That(vm.ScrollWithMarker, Is.False);
+    }
+
     [Test]
     public void ReturningHomeAndReplacingPageCancelOldNavigationAndBindings()
     {

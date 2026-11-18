@@ -30,7 +30,6 @@ public partial class OHsWorkstationTimeline : UserControl
     private ScrollBar? scrollBar;
     private bool hasPendingZoomAnchor;
     private double zoomAnchorFraction;
-    private double zoomAnchorViewportX;
     private ModifierKeys wheelMode;
     private int wheelRemainder;
 
@@ -174,7 +173,7 @@ public partial class OHsWorkstationTimeline : UserControl
         var expectedExtent = WaveformDisplay.ViewportWidth * viewModel.ZoomFactor;
         if (Math.Abs(extent - expectedExtent) > 1 || Math.Abs(WaveformScrollViewer.ExtentWidth - extent - WaveformExtent.Padding.Left - WaveformExtent.Padding.Right) > 1) return;
 
-        var offset = Math.Clamp(zoomAnchorFraction * extent - zoomAnchorViewportX, MinimumHorizontalOffset, ScrollableWidth);
+        var offset = Math.Clamp(zoomAnchorFraction * extent - viewport / 2, MinimumHorizontalOffset, ScrollableWidth);
         hasPendingZoomAnchor = false;
         ScrollToHorizontalOffset(offset);
     }
@@ -195,19 +194,7 @@ public partial class OHsWorkstationTimeline : UserControl
         if (!double.IsFinite(duration) || duration <= 0 || !double.IsFinite(extent) || extent <= 0 ||
             !double.IsFinite(viewport) || viewport <= 0) return;
 
-        if (IsOverviewInspectionActive)
-        {
-            zoomAnchorFraction = overviewInspectionFraction;
-            zoomAnchorViewportX = viewport / 2;
-            hasPendingZoomAnchor = true;
-            return;
-        }
-        zoomAnchorFraction = Math.Clamp(viewModel.Position.TotalSeconds / duration, 0, 1);
-        var markerViewportX = zoomAnchorFraction * extent - TimelineHorizontalOffset;
-        if (viewModel.IsStaticMarker) { zoomAnchorViewportX = viewport / 2; hasPendingZoomAnchor = true; return; }
-        zoomAnchorViewportX = markerViewportX >= 0 && markerViewportX <= viewport
-            ? markerViewportX
-            : viewport / 2;
+        zoomAnchorFraction = (TimelineHorizontalOffset + viewport / 2) / extent;
         hasPendingZoomAnchor = true;
     }
     public void RevealPlaybackPosition()

@@ -1061,7 +1061,7 @@ public class WorkstationPageIntegrationTests
     }
 
     [Test]
-    public void ZoomCentersOffscreenMarkerClampsBoundariesAndCoalescesChanges()
+    public void ZoomPreservesViewportCenterClampsBoundariesAndCoalescesChanges()
     {
         var audio = new StubWorkstationAudioService();
         var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new Hitbench.Services.MarkerPlaybackCoordinator(audio, (duration, token) => Task.Delay(duration, token)), new ImmediateUiScheduler());
@@ -1082,10 +1082,12 @@ public class WorkstationPageIntegrationTests
         Hitbench.Test.Presentation.UiTestPump.Run(vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(8)));
         view.UpdateLayout();
         Assert.That(ScreenX(), Is.GreaterThan(scroll.ViewportWidth));
+        var center = (scroll.HorizontalOffset + scroll.ViewportWidth / 2) / waveform.ActualWidth;
 
         vm.ZoomInCommand.Execute(null);
         view.UpdateLayout();
-        Assert.That(ScreenX(), Is.EqualTo(scroll.ViewportWidth / 2).Within(1));
+        Assert.That((scroll.HorizontalOffset + scroll.ViewportWidth / 2) / waveform.ActualWidth, Is.EqualTo(center).Within(.000001));
+        Assert.That(ScreenX(), Is.GreaterThan(scroll.ViewportWidth));
 
         Hitbench.Test.Presentation.UiTestPump.Run(vm.SeekCommand.ExecuteAsync(TimeSpan.Zero));
         vm.ZoomOutCommand.Execute(null);
@@ -1093,7 +1095,9 @@ public class WorkstationPageIntegrationTests
         Assert.That(scroll.HorizontalOffset, Is.Zero.Within(1));
 
         Hitbench.Test.Presentation.UiTestPump.Run(vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(10)));
-        vm.ZoomInCommand.Execute(null);
+        scroll.ScrollToRightEnd();
+        view.UpdateLayout();
+        vm.ZoomOutCommand.Execute(null);
         view.UpdateLayout();
         Assert.That(scroll.HorizontalOffset, Is.EqualTo(scroll.ScrollableWidth).Within(1));
 
