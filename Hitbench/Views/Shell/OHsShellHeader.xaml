@@ -176,13 +176,13 @@
         </Style>
         <ControlTemplate x:Key="OHsShellOverviewThumbTemplate" TargetType="Thumb">
             <Border Style="{StaticResource OHsShellOverviewHaloStyle}">
-                <Border Style="{StaticResource BaseBorderStyle}" Background="{TemplateBinding Background}"
+                <Border Style="{StaticResource BaseBorderStyle}" Background="Transparent"
                         BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" />
             </Border>
         </ControlTemplate>
         <Style x:Key="OHsShellOverviewThumbStyle" TargetType="Thumb" BasedOn="{StaticResource BaseThumbStyle}">
             <Setter Property="Template" Value="{StaticResource OHsShellOverviewThumbTemplate}" />
-            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Navy.Tint}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Navy}" />
             <Setter Property="BorderThickness" Value="2" />
             <Setter Property="Cursor" Value="Hand" />
@@ -198,6 +198,7 @@
                 <Trigger Property="IsEnabled" Value="False"><Setter Property="Cursor" Value="Arrow" /></Trigger>
                 <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
                     <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -206,6 +207,13 @@
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="{StaticResource Radius.Control}">
                 <Grid x:Name="PART_OverviewSurface" Style="{StaticResource BaseGridStyle}" ClipToBounds="True" FlowDirection="LeftToRight">
+                    <Canvas IsHitTestVisible="False">
+                        <Border Style="{StaticResource BaseBorderStyle}"
+                            Background="{Binding Background, ElementName=PART_ViewportThumb, Mode=OneWay}"
+                            Canvas.Left="{Binding VisibleRegionLeft, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                            Width="{Binding VisibleRegionWidth, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                            Height="{Binding ActualHeight, ElementName=PART_OverviewSurface, Mode=OneWay}" />
+                    </Canvas>
                     <customControls:WaveformView x:Name="PART_Waveform" HorizontalAlignment="Left" IsHitTestVisible="False"
                         Width="{Binding ActualWidth, ElementName=PART_OverviewSurface, Mode=OneWay}"
                         Data="{Binding Data, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"

@@ -30,6 +30,22 @@ public sealed class OHsWaveformOverviewTests
     private static double SurfaceWidth(OHsWaveformOverview control) => ((FrameworkElement)control.Template.FindName("PART_OverviewSurface", control)).ActualWidth;
 
     [Test]
+    public void SelectedRegionInteriorReceivesThumbInput()
+    {
+        var control = Create();
+        System.Windows.Media.Visual root = control;
+        while (System.Windows.Media.VisualTreeHelper.GetParent(root) is System.Windows.Media.Visual parent) root = parent;
+        using var source = new InMemoryPresentationSource { RootVisual = root };
+        UiTestPump.Layout((FrameworkElement)root, 900, 56);
+        var surface = (FrameworkElement)control.Template.FindName("PART_OverviewSurface", control);
+        var thumb = (Thumb)control.Template.FindName("PART_ViewportThumb", control);
+        var point = surface.TranslatePoint(new Point(surface.ActualWidth * .5, surface.ActualHeight / 2), control);
+        var hit = control.InputHitTest(point) as DependencyObject;
+        Assert.That(hit is not null && (ReferenceEquals(hit, thumb) || thumb.IsAncestorOf(hit)), Is.True,
+            $"Hit: {hit?.GetType().Name ?? "none"}; overview visible: {control.IsVisible}; thumb visible: {thumb.IsVisible}");
+    }
+
+    [Test]
     public void BoundsAndPresentationChangesDoNotRequestNavigation()
     {
         var control = Create(); var requests = 0;
