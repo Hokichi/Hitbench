@@ -96,9 +96,30 @@ public partial class OHsTrackAppearancePopup : BasePopup
         return false;
     }
 
+    internal FrameworkElement GetAppearanceFocusTarget(DependencyObject? source, bool reverse)
+    {
+        FrameworkElement[] controls = [NameInput, ColorInput, HueInput, CancelAction, SaveAction];
+        var available = controls.Where(control => control.IsEnabled && control.IsVisible).ToArray();
+        if (available.Length == 0) return NameInput;
+
+        var current = Array.FindIndex(available, control => DependencyObjectTree.IsDescendantOf(source, control));
+        if (current < 0) return reverse ? available[^1] : available[0];
+
+        var step = reverse ? -1 : 1;
+        return available[(current + step + available.Length) % available.Length];
+    }
+
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (Keyboard.Modifiers == ModifierKeys.None && HandleKey(e.Key, e.OriginalSource as DependencyObject))
+        var modifiers = Keyboard.Modifiers;
+        var source = e.OriginalSource as DependencyObject;
+        if (e.Key == Key.F6 && modifiers is ModifierKeys.None or ModifierKeys.Shift)
+        {
+            GetAppearanceFocusTarget(source, reverse: modifiers == ModifierKeys.Shift).Focus();
+            e.Handled = true;
+            return;
+        }
+        if (modifiers == ModifierKeys.None && HandleKey(e.Key, source))
         {
             e.Handled = true;
             return;

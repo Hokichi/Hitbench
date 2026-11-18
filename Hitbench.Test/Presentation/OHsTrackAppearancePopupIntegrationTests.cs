@@ -1,6 +1,8 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Helpers;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
 namespace Hitbench.Test.Presentation;
@@ -39,6 +41,35 @@ public class OHsTrackAppearancePopupIntegrationTests
             UiControlContract.AssertStyle<BalloonButton>(action, $"OHsTrackAppearance{name}ActionStyle");
             Assert.That(action.FocusVisualStyle, Is.SameAs(action.FindResource("DefaultFocusVisualStyle")));
         }
+    }
+
+    [Test]
+    public void AppearanceKeyboardNavigationFollowsEnabledControlsInBothDirections()
+    {
+        new VolumeWheelTests().SetUp();
+        var vm = new OHsTrackAppearancePopupVM(new(null, 0), "#123456");
+        var popup = new OHsTrackAppearancePopup(vm, _ => { });
+        var owner = new Grid();
+        KeyboardNavigationPolicy.SetSuppressTabNavigation(owner, true);
+        popup.ApplyTabNavigationOwnerScope(owner);
+
+        var name = (TextBox)popup.FindName("NameInput");
+        var picker = (OHsColorPicker)popup.FindName("ColorInput");
+        var hue = (ValueSlider)popup.FindName("HueInput");
+        var cancel = (BalloonButton)popup.FindName("CancelAction");
+        var save = (BalloonButton)popup.FindName("SaveAction");
+        FrameworkElement[] controls = [name, picker, hue, cancel, save];
+        Assert.That(controls.OfType<Control>().Select(control => control.IsTabStop), Is.All.False);
+
+        using var view = new InMemoryView(popup, scheduleLayout: false);
+        Assert.That(controls.Select(control => popup.GetAppearanceFocusTarget(control, reverse: false)),
+            Is.EqualTo(new FrameworkElement[] { picker, hue, cancel, save, name }));
+        Assert.That(popup.GetAppearanceFocusTarget(name, reverse: true), Is.SameAs(save));
+
+        vm.Color = "invalid";
+        Assert.That(save.IsEnabled, Is.False);
+        Assert.That(popup.GetAppearanceFocusTarget(cancel, reverse: false), Is.SameAs(name));
+        Assert.That(popup.GetAppearanceFocusTarget(name, reverse: true), Is.SameAs(cancel));
     }
 
     [Test]
@@ -197,6 +228,8 @@ public class OHsTrackAppearancePopupIntegrationTests
         view.Root.Resources.MergedDictionaries.Add(popup.Resources);
         var name = (TextBox)popup.FindName("NameInput");
         UiControlContract.AssertStyle<TextBox>(name, "OHsTrackAppearanceNameInputStyle");
+        Assert.That(popup.FindName("ColorSwatch"), Is.TypeOf<Border>());
+        UiControlContract.AssertStyle<Border>((Border)popup.FindName("ColorSwatch"), "OHsTrackAppearanceSwatchStyle");
         name.Text = "Edited";
         Assert.That(vm.Name, Is.EqualTo("Edited"));
         Assert.That(picker.Style,Is.SameAs(popup.FindResource("OHsTrackAppearanceColorPickerStyle")));

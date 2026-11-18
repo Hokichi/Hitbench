@@ -10,13 +10,23 @@ public sealed class OHsColorPicker : Control
 {
     public static readonly DependencyProperty SelectedColorProperty=DependencyProperty.Register(nameof(SelectedColor),typeof(string),typeof(OHsColorPicker),new FrameworkPropertyMetadata("#FF0000",FrameworkPropertyMetadataOptions.BindsTwoWayByDefault|FrameworkPropertyMetadataOptions.AffectsRender,OnColorChanged),v=>RgbColor.TryParse(v as string,out _));
     public static readonly DependencyProperty HueProperty=DependencyProperty.Register(nameof(Hue),typeof(double),typeof(OHsColorPicker),new FrameworkPropertyMetadata(0d,FrameworkPropertyMetadataOptions.AffectsRender,(d,e)=>((OHsColorPicker)d).UpdateRgb()),v=>v is double h && double.IsFinite(h) && h is >=0 and <=360);
+    public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(
+        nameof(CornerRadius), typeof(double), typeof(OHsColorPicker),
+        new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsRender),
+        value => value is double radius && double.IsFinite(radius) && radius >= 0);
     public string SelectedColor { get=>(string)GetValue(SelectedColorProperty); set=>SetValue(SelectedColorProperty,value); }
     public double Hue { get=>(double)GetValue(HueProperty); set=>SetValue(HueProperty,value); }
+    public double CornerRadius
+    {
+        get => (double)GetValue(CornerRadiusProperty);
+        set => SetValue(CornerRadiusProperty, value);
+    }
     private double saturation=1, value=1;
     private bool updating;
     public OHsColorPicker()
     {
         Focusable=true;
+        IsMouseCapturedChanged += (_, _) => InvalidateVisual();
         IsEnabledChanged+=(_,_)=>{ if(!IsEnabled && IsMouseCaptured) ReleaseMouseCapture(); };
     }
     private static void OnColorChanged(DependencyObject d,DependencyPropertyChangedEventArgs e)
@@ -57,20 +67,51 @@ public sealed class OHsColorPicker : Control
     protected override AutomationPeer OnCreateAutomationPeer()=>new OHsColorPickerAutomationPeer(this);
     protected override void OnRender(DrawingContext dc)
     {
-        base.OnRender(dc); if(ActualWidth<=0 || ActualHeight<=0)return;
-        var rgb=RgbColor.FromHsv(Hue,1,1); var hue=Color.FromRgb(rgb.R,rgb.G,rgb.B);
+        base.OnRender(dc);
+        if (ActualWidth <= 0 || ActualHeight <= 0) return;
+
+        var bounds = new Rect(RenderSize);
+        var radius = Math.Min(CornerRadius, Math.Min(bounds.Width, bounds.Height) / 2);
+        var rgb = RgbColor.FromHsv(Hue, 1, 1);
+        var hue = Color.FromRgb(rgb.R, rgb.G, rgb.B);
         // Spectrum endpoints are color data, rather than application chrome.
-        var spectrum=new LinearGradientBrush(Colors.White,hue,0);
-        if(FlowDirection==FlowDirection.RightToLeft){spectrum.StartPoint=new Point(1,.5);spectrum.EndPoint=new Point(0,.5);}
-        dc.DrawRectangle(spectrum,null,new Rect(RenderSize));
-        dc.DrawRectangle(new LinearGradientBrush(Colors.Transparent,Colors.Black,90),null,new Rect(RenderSize));
-        var edge=SystemParameters.HighContrast?SystemColors.WindowTextBrush:BorderBrush;
-        dc.DrawRectangle(null,new Pen(edge,1),new Rect(.5,.5,Math.Max(0,ActualWidth-1),Math.Max(0,ActualHeight-1)));
-        var x=(FlowDirection==FlowDirection.RightToLeft?1-saturation:saturation)*ActualWidth;
-        var point=new Point(Math.Clamp(x,5,Math.Max(5,ActualWidth-5)),Math.Clamp((1-value)*ActualHeight,5,Math.Max(5,ActualHeight-5)));
-        var outer=SystemParameters.HighContrast?SystemColors.WindowBrush:TryFindResource("Brush.Background.Main") as Brush ?? SystemColors.WindowBrush;
-        var inner=SystemParameters.HighContrast?SystemColors.WindowTextBrush:TryFindResource("Brush.Text.Primary") as Brush ?? SystemColors.WindowTextBrush;
-        dc.DrawEllipse(null,new Pen(outer,4),point,4,4);
-        dc.DrawEllipse(null,new Pen(inner,2),point,4,4);
+        var spectrum = new LinearGradientBrush(Colors.White, hue, 0);
+        var rightToLeft = FlowDirection == FlowDirection.RightToLeft;
+        if (rightToLeft)
+        {
+            spectrum.StartPoint = new Point(1, .5);
+            spectrum.EndPoint = new Point(0, .5);
+        }
+
+        dc.PushClip(new RectangleGeometry(bounds, radius, radius));
+        dc.DrawRectangle(spectrum, null, bounds);
+        dc.DrawRectangle(new LinearGradientBrush(Colors.Transparent, Colors.Black, 90), null, bounds);
+
+        var highContrast = SystemParameters.HighContrast;
+        var outer = highContrast ? SystemColors.WindowBrush : TryFindResource("Brush.Background.Main") as Brush ?? SystemColors.WindowBrush;
+        var inner = highContrast ? SystemColors.WindowTextBrush : TryFindResource("Brush.Text.Primary") as Brush ?? SystemColors.WindowTextBrush;
+        var inset = Math.Max(6, radius);
+        var insetX = Math.Min(inset, bounds.Width / 2);
+        var insetY = Math.Min(inset, bounds.Height / 2);
+        var x = (rightToLeft ? 1 - saturation : saturation) * bounds.Width;
+        var point = new Point(Math.Clamp(x, insetX, bounds.Width - insetX),
+            Math.Clamp((1 - value) * bounds.Height, insetY, bounds.Height - insetY));
+        dc.DrawEllipse(null, new Pen(outer, 4), point, 4, 4);
+        dc.DrawEllipse(null, new Pen(inner, 2), point, 4, 4);
+        dc.Pop();
+
+        var edge = highContrast ? SystemColors.WindowTextBrush : BorderBrush;
+        if (IsMouseCaptured && bounds.Width > 5 && bounds.Height > 5)
+        {
+            var pressed = highContrast ? SystemColors.HighlightBrush : BorderBrush;
+            var pressedRadius = Math.Max(0, radius - 2.5);
+            dc.DrawRoundedRectangle(null, new Pen(pressed, 1),
+                new Rect(2.5, 2.5, bounds.Width - 5, bounds.Height - 5), pressedRadius, pressedRadius);
+            edge = highContrast ? SystemColors.WindowTextBrush : TryFindResource("Brush.Border.Control") as Brush ?? edge;
+        }
+
+        var edgeRadius = Math.Max(0, radius - .5);
+        dc.DrawRoundedRectangle(null, new Pen(edge, 1),
+            new Rect(.5, .5, Math.Max(0, bounds.Width - 1), Math.Max(0, bounds.Height - 1)), edgeRadius, edgeRadius);
     }
 }
