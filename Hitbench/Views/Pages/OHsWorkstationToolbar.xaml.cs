@@ -1,8 +1,12 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Hitbench.Resources.CustomControls;
+using Hitbench.ViewModels.Shell;
 
 namespace Hitbench.Views.Pages;
 
@@ -11,6 +15,9 @@ public partial class OHsWorkstationToolbar : UserControl
     public event Action<bool>? MarkerModeRequested;
     internal event Action? StopDoubleClickRequested;
     private bool stopPointerStarted;
+    private WorkstationPageVM? playbackOwner;
+    private DispatcherOperation? pendingPulse;
+    private bool observingPlayback;
 
     protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
     {
@@ -47,14 +54,77 @@ public partial class OHsWorkstationToolbar : UserControl
             menu.Expanded += OnMenuExpanded;
             menu.Collapsed += (_, _) => { if (ReferenceEquals(activeMenu, menu)) activeMenu = null; };
         }
+        Loaded += (_, _) =>
+        {
+            if (observingPlayback) return;
+            observingPlayback = true;
+            SystemParameters.StaticPropertyChanged += OnMotionPolicyChanged;
+            ObservePlaybackOwner(DataContext as WorkstationPageVM);
+        };
         Unloaded += (_, _) =>
         {
             CloseMenus();
+            observingPlayback = false;
+            SystemParameters.StaticPropertyChanged -= OnMotionPolicyChanged;
+            ObservePlaybackOwner(null);
             stopPointerStarted = false;
         };
         IsEnabledChanged += (_, _) => { if (!IsEnabled) CloseMenus(); };
-        DataContextChanged += (_, _) => CloseMenus();
+        DataContextChanged += (_, e) =>
+        {
+            CloseMenus();
+            if (observingPlayback) ObservePlaybackOwner(e.NewValue as WorkstationPageVM);
+        };
+        PlayPauseButton.PreviewMouseLeftButtonDown += (_, _) => ClearPlaybackPulse();
+        PlayPauseButton.IsEnabledChanged += (_, _) => { if (!PlayPauseButton.IsEnabled) ClearPlaybackPulse(); };
     }
+
+    private void ObservePlaybackOwner(WorkstationPageVM? owner)
+    {
+        if (playbackOwner is not null) playbackOwner.PropertyChanged -= OnPlaybackStateChanged;
+        pendingPulse?.Abort();
+        ClearPlaybackPulse();
+        playbackOwner = owner;
+        if (owner is not null) owner.PropertyChanged += OnPlaybackStateChanged;
+    }
+
+    private void OnPlaybackStateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(WorkstationPageVM.IsPlaying) || sender is not WorkstationPageVM owner) return;
+        var isPlaying = owner.IsPlaying;
+        pendingPulse?.Abort();
+        pendingPulse = Dispatcher.InvokeAsync(() =>
+        {
+            if (ReferenceEquals(owner, playbackOwner) && owner.IsPlaying == isPlaying)
+                PulsePlaybackTransition(isPlaying, SystemParameters.ClientAreaAnimation, SystemParameters.HighContrast);
+        }, DispatcherPriority.Background);
+    }
+
+    private void OnMotionPolicyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(SystemParameters.ClientAreaAnimation) or nameof(SystemParameters.HighContrast))) return;
+        void ApplyPolicy()
+        {
+            if (!SystemParameters.ClientAreaAnimation || SystemParameters.HighContrast) ClearPlaybackPulse();
+        }
+        if (Dispatcher.CheckAccess()) ApplyPolicy();
+        else Dispatcher.BeginInvoke(ApplyPolicy);
+    }
+
+    internal bool PulsePlaybackTransition(bool isPlaying, bool motionEnabled, bool highContrast)
+    {
+        ClearPlaybackPulse();
+        if (!motionEnabled || highContrast || !PlayPauseButton.IsEnabled || PlayPauseButton.IsPressed) return false;
+        var pulse = new DoubleAnimation(isPlaying ? .94 : .97, 1, TimeSpan.FromMilliseconds(160))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop
+        };
+        PlayPauseButton.BeginAnimation(OpacityProperty, pulse);
+        return true;
+    }
+
+    private void ClearPlaybackPulse() => PlayPauseButton.BeginAnimation(OpacityProperty, null);
     internal bool AreActionsWrapped { get; private set; }
     private void UpdateToolbarLayout()
     {

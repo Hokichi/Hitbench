@@ -175,6 +175,52 @@ public sealed class OHsWorkstationToolbarTests
     }
 
     [Test]
+    public void PlaybackStateChangesPulseInBothDirectionsWhenMotionAllowed()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var toolbar = new OHsWorkstationToolbar();
+        UiTestPump.Layout(toolbar, 900, 150);
+        var button = (BalloonButton)toolbar.FindName("PlayPauseButton");
+        Assert.That(toolbar.PulsePlaybackTransition(true, true, false), Is.True);
+        Assert.That(button.HasAnimatedProperties, Is.True);
+        Assert.That(toolbar.PulsePlaybackTransition(false, true, false), Is.True);
+        Assert.That(button.HasAnimatedProperties, Is.True);
+        Assert.That(toolbar.PulsePlaybackTransition(true, false, false), Is.False);
+        Assert.That(button.HasAnimatedProperties, Is.False);
+        Assert.That(toolbar.PulsePlaybackTransition(false, true, true), Is.False);
+        Assert.That(button.HasAnimatedProperties, Is.False);
+    }
+
+    [Test]
+    public void PlayPauseActionTracksCommittedStateAndClearsPulseOnUnload()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var page = WorkstationTestPage.Create();
+        var vm = (Hitbench.ViewModels.Shell.WorkstationPageVM)page.DataContext;
+        using var view = new InMemoryView(new Window { Content = page, Width = 950, Height = 780 });
+        var button = (BalloonButton)page.Toolbar.FindName("PlayPauseButton");
+        try
+        {
+            UiTestPump.Run(vm.LoadAsync("project.json", default));
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            view.UpdateLayout();
+            Assert.That(button.ButtonIcon, Is.SameAs(button.FindResource("MediaPlay")));
+            Assert.That(button.HasAnimatedProperties, Is.False);
+            UiTestPump.Run(vm.PlayPauseCommand.ExecuteAsync(null));
+            UiTestPump.Run(page.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle).Task);
+            Assert.That(button.ButtonIcon, Is.SameAs(button.FindResource("MediaPause")));
+            Assert.That(System.Windows.Automation.AutomationProperties.GetName(button), Is.EqualTo("Pause audio"));
+            UiTestPump.Run(vm.PlayPauseCommand.ExecuteAsync(null));
+            UiTestPump.Run(page.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle).Task);
+            Assert.That(button.ButtonIcon, Is.SameAs(button.FindResource("MediaPlay")));
+            Assert.That(System.Windows.Automation.AutomationProperties.GetName(button), Is.EqualTo("Play audio"));
+            page.Toolbar.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent, page.Toolbar));
+            Assert.That(button.HasAnimatedProperties, Is.False);
+        }
+        finally { UiTestPump.Run(page.DeactivateAsync()); }
+    }
+
+    [Test]
     public void AddMenuContainsOnlyTrackActions()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
