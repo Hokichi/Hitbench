@@ -62,6 +62,15 @@ public partial class OHsWorkstationTimeline
 
     public Task CancelNavigationAsync() { ResetNavigation(); return NavigationCompletion; }
 
+    internal void ReturnViewportToStart()
+    {
+        EndScrub();
+        ResetOverviewNavigation();
+        inspectingPreservedNotes = false;
+        hasPendingZoomAnchor = false;
+        ScrollToHorizontalOffset(viewModel.IsStaticMarker ? -TimelineViewportWidth / 2 : 0);
+    }
+
     internal bool RequestClickSeek(TimeSpan position)
     {
         if (deactivationStarted || !viewModel.CanPlay || viewModel.Project is not { } project ||

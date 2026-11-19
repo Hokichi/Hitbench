@@ -75,6 +75,7 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
         Timeline.ViewportChanged += OnTimelineViewportChanged;
         Timeline.HorizontalOffsetChanged += OnTimelineHorizontalOffsetChanged;
         Toolbar.MarkerModeRequested += OnMarkerModeRequested;
+        Toolbar.StopDoubleClickRequested += OnStopDoubleClickRequested;
         DataContext = viewModel;
         RefreshHeaderDimming();
         RefreshLoadingPresentation();
@@ -178,6 +179,7 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
             Timeline.Reset();
             Timeline.DetachScrollBar();
             Toolbar.MarkerModeRequested -= OnMarkerModeRequested;
+            Toolbar.StopDoubleClickRequested -= OnStopDoubleClickRequested;
             PreviewMouseLeftButtonDown -= OnPagePointerDown;
             Timeline.ViewportChanged -= OnTimelineViewportChanged;
             Timeline.HorizontalOffsetChanged -= OnTimelineHorizontalOffsetChanged;
@@ -409,6 +411,24 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
         try { await operation; }
         catch (OperationCanceledException) { }
         catch (Exception error) { System.Diagnostics.Trace.TraceError("Workstation input failed: {0}", error); }
+    }
+
+    private void OnStopDoubleClickRequested() =>
+        PlaybackInputCompletion = ObserveWorkstationInputAsync(HandleStopDoubleClickAsync());
+
+    internal async Task HandleStopDoubleClickAsync()
+    {
+        if (deactivationStarted || !viewModel.CanPlay) return;
+        var generation = viewModel.LoadGeneration;
+        var navigation = Timeline.CancelNavigationAsync();
+        if (viewModel.StopCommand.ExecutionTask is { IsCompleted: false } stopping) await stopping;
+        await navigation;
+        bool IsCurrent() => !deactivationStarted && viewModel.CanPlay && viewModel.LoadGeneration == generation;
+        if (!IsCurrent()) return;
+        if ((viewModel.IsPlaying || viewModel.Position != TimeSpan.Zero) && viewModel.StopCommand.CanExecute(null))
+            await viewModel.StopCommand.ExecuteAsync(null);
+        if (IsCurrent() && !viewModel.IsPlaying && viewModel.Position == TimeSpan.Zero)
+            Timeline.ReturnViewportToStart();
     }
 
     private async Task RevealAfterNavigationAsync(Task navigation, BeatGridView? grid = null)

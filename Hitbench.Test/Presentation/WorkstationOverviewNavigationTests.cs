@@ -11,6 +11,73 @@ public sealed class WorkstationOverviewNavigationTests
     [SetUp]
     public void Setup() => new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void DoubleClickStopResetsPannedOverviewAtZero(bool isStatic)
+    {
+        var page = WorkstationTestPage.Create();
+        var vm = (WorkstationPageVM)page.DataContext;
+        using var view = new InMemoryView(new Window { Content = page, Width = 950, Height = 780 });
+        try
+        {
+            UiTestPump.Run(vm.LoadAsync("project.json", default)); vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            vm.SetMarkerMode(isStatic);
+            var timeline = page.Timeline;
+            timeline.DisplayStartMilliseconds = -1000;
+            view.UpdateLayout(); timeline.ApplyMarkerMode(); view.UpdateLayout();
+            var panned = timeline.ScrollableWidth * .6;
+            timeline.PanOverviewTo(panned); view.UpdateLayout();
+            Assert.That(timeline.TimelineHorizontalOffset, Is.EqualTo(panned).Within(.01));
+            UiTestPump.Run(vm.StopCommand.ExecuteAsync(null));
+            view.UpdateLayout();
+            Assert.That(timeline.TimelineHorizontalOffset, Is.EqualTo(panned).Within(.01));
+            UiTestPump.Run(page.HandleStopDoubleClickAsync());
+            view.UpdateLayout();
+            Assert.That(vm.Position, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(timeline.TimelineHorizontalOffset, Is.EqualTo(isStatic ? -timeline.TimelineViewportWidth / 2 : 0).Within(.01));
+        }
+        finally { UiTestPump.Run(page.DeactivateAsync()); }
+    }
+
+    [Test]
+    public void DoubleClickStopWaitsForTheFirstStop()
+    {
+        var workerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseWorker = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var audio = new StubWorkstationAudioService();
+        var playback = new MarkerPlaybackCoordinator(audio, (_, _) =>
+        {
+            workerStarted.TrySetResult();
+            return releaseWorker.Task;
+        });
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(), playback, new ImmediateUiScheduler());
+        var page = new WorkstationPage(vm);
+        using var view = new InMemoryView(new Window { Content = page, Width = 950, Height = 780 });
+        try
+        {
+            UiTestPump.Run(vm.LoadAsync("project.json", default)); vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            UiTestPump.Run(vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(2)));
+            UiTestPump.Run(vm.PlayPauseCommand.ExecuteAsync(null));
+            UiTestPump.Run(workerStarted.Task);
+            page.Timeline.PanOverviewTo(page.Timeline.ScrollableWidth * .6);
+            view.UpdateLayout();
+            var stopping = vm.StopCommand.ExecuteAsync(null);
+            var resetting = page.HandleStopDoubleClickAsync();
+            Assert.That(stopping.IsCompleted, Is.False);
+            Assert.That(resetting.IsCompleted, Is.False);
+            releaseWorker.SetResult();
+            UiTestPump.Run(resetting);
+            view.UpdateLayout();
+            Assert.That(vm.Position, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(page.Timeline.TimelineHorizontalOffset, Is.EqualTo(0).Within(.01));
+        }
+        finally
+        {
+            releaseWorker.TrySetResult();
+            UiTestPump.Run(page.DeactivateAsync());
+        }
+    }
+
     [TestCase(false, false)] [TestCase(false, true)] [TestCase(true, false)] [TestCase(true, true)]
     public void OverviewPansWithoutSeekingOrChangingFollow(bool isStatic, bool follow)
     {

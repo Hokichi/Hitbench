@@ -236,7 +236,9 @@
                         IsEnabled="{Binding CanPlay, Mode=OneWay}"
                         Style="{StaticResource OHsWorkstationPlayPauseStyle}" />
                     <customControls:BalloonButton
+                        x:Name="StopButton"
                         AutomationProperties.Name="Stop audio"
+                        AutomationProperties.HelpText="Double-click to return the timeline viewport to the start."
                         ButtonIcon="{StaticResource MediaStop}"
                         ButtonText="Stop"
                         Command="{Binding StopCommand, Mode=OneWay}"

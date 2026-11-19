@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
 using Hitbench.Resources.CustomControls;
 
 namespace Hitbench.Views.Pages;
@@ -8,6 +9,25 @@ namespace Hitbench.Views.Pages;
 public partial class OHsWorkstationToolbar : UserControl
 {
     public event Action<bool>? MarkerModeRequested;
+    internal event Action? StopDoubleClickRequested;
+    private bool stopPointerStarted;
+
+    protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseLeftButtonDown(e);
+        var wasStop = stopPointerStarted;
+        stopPointerStarted = !e.Handled && e.ClickCount == 1 && Keyboard.Modifiers == ModifierKeys.None &&
+            StopButton.IsEnabled && IsWithin(e.OriginalSource as DependencyObject, StopButton);
+        if (e.Handled || e.ClickCount != 2 || !wasStop || Keyboard.Modifiers != ModifierKeys.None) return;
+
+        var overStop = StopButton.IsEnabled
+            ? IsWithin(e.OriginalSource as DependencyObject, StopButton)
+            : StopButton.Command is IAsyncRelayCommand { IsRunning: true } &&
+                new Rect(StopButton.RenderSize).Contains(e.GetPosition(StopButton));
+        if (!overStop) return;
+        e.Handled = true;
+        StopDoubleClickRequested?.Invoke();
+    }
     internal void RefreshMarkerModeSelection() => MarkerModeGroup.GetBindingExpression(SegmentedToggleGroup.SelectedValueProperty)?.UpdateTarget();
     private void OnMarkerModeSelected(object sender, RoutedEventArgs e)
     {
@@ -27,7 +47,11 @@ public partial class OHsWorkstationToolbar : UserControl
             menu.Expanded += OnMenuExpanded;
             menu.Collapsed += (_, _) => { if (ReferenceEquals(activeMenu, menu)) activeMenu = null; };
         }
-        Unloaded += (_, _) => CloseMenus();
+        Unloaded += (_, _) =>
+        {
+            CloseMenus();
+            stopPointerStarted = false;
+        };
         IsEnabledChanged += (_, _) => { if (!IsEnabled) CloseMenus(); };
         DataContextChanged += (_, _) => CloseMenus();
     }
