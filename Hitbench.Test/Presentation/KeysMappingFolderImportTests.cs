@@ -4,6 +4,7 @@ using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
 using Hitbench.Services.FileSystem;
+using Hitbench.Services.ProjectFiles;
 using Hitbench.ViewModels.Popups;
 using Hitbench.ViewModels.Shell;
 
@@ -67,6 +68,91 @@ public sealed class KeysMappingFolderImportTests
         File.WriteAllBytes(Path.Combine(source, "unknown.wav"), [5]);
     }
     [TearDown] public void Cleanup() => Directory.Delete(root, true);
+
+    [TestCase(false, false, ".ogg")]
+    [TestCase(false, true, ".ogg")]
+    [TestCase(true, false, ".ogg")]
+    [TestCase(true, true, ".ogg")]
+    [TestCase(false, true, ".wav")]
+    [TestCase(true, false, ".wav")]
+    public async Task ReplacingAKeySampleRemovesItsOldCopyOnlyWhenUnreferenced(bool folderImport, bool shared, string oldExtension)
+    {
+        var previous = "Piano/C3" + oldExtension;
+        var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = previous } };
+        var otherTrack = shared ? new Track { SelectedSampleFileName = previous } : null;
+        var trackFolder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(project)!, "Samples", "Piano")).FullName;
+        var oldPath = Path.Combine(trackFolder, "C3" + oldExtension);
+        File.WriteAllBytes(oldPath, [1]);
+        var incoming = Path.Combine(source, "C3.wav");
+        var chooser = new StubMappingConflictDialogService
+        {
+            Select = (_, _) => Task.FromResult<IReadOnlyDictionary<string, string>?>(new Dictionary<string, string> { ["C3"] = incoming })
+        };
+
+        await RunOwnerAsync(track, new SampleFileService(), async vm =>
+        {
+            if (folderImport) await vm.OpenFolderAsync(default);
+            else await vm.OpenKeyAsync("C3", default);
+
+            var replacement = shared && oldExtension == ".wav" ? "C3 (2).wav" : "C3.wav";
+            Assert.That(track.KeyFiles["C3"], Is.EqualTo("Piano/" + replacement));
+            Assert.That(File.ReadAllBytes(Path.Combine(trackFolder, replacement)), Is.EqualTo(new byte[] { 3 }));
+            Assert.That(File.Exists(oldPath), Is.EqualTo(shared || oldExtension == ".wav"));
+            Assert.That(Directory.GetFiles(trackFolder, "C3*"), Has.Length.EqualTo(shared ? 2 : 1));
+            if (shared) Assert.That(File.ReadAllBytes(oldPath), Is.EqualTo(new byte[] { 1 }));
+        }, new(folderImport ? source : incoming), chooser, otherTrack);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ReplacedFileStaysAvailableUntilNewMappingSaves(bool failSave)
+    {
+        var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = "Piano/C3.ogg" } };
+        var trackFolder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(project)!, "Samples", "Piano")).FullName;
+        var oldPath = Path.Combine(trackFolder, "C3.ogg");
+        File.WriteAllBytes(oldPath, [1]);
+        var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finishSave = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var projectFiles = new StubProjectFileService((_, _, _) => throw new NotSupportedException())
+        {
+            Save = (_, _, _) =>
+            {
+                if (track.KeyFiles["C3"] != "Piano/C3.wav") return Task.CompletedTask;
+                saving.TrySetResult();
+                return finishSave.Task;
+            }
+        };
+
+        var keptOldFileWhileSaving = false;
+        var waitedForSave = false;
+        Task RunReplacementAsync() => RunOwnerAsync(track, new SampleFileService(), async vm =>
+        {
+            var replacing = vm.OpenKeyAsync("C3", default);
+            try
+            {
+                await saving.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                keptOldFileWhileSaving = File.Exists(oldPath) && File.ReadAllBytes(oldPath).SequenceEqual(new byte[] { 1 });
+                waitedForSave = !replacing.IsCompleted;
+            }
+            finally
+            {
+                if (failSave) finishSave.TrySetException(new IOException("disk full"));
+                else finishSave.TrySetResult();
+            }
+            await replacing;
+        }, new(Path.Combine(source, "C3.wav")), new(), projectFiles: projectFiles);
+
+        if (failSave)
+        {
+            var error = Assert.ThrowsAsync<IOException>(RunReplacementAsync);
+            Assert.That(error!.InnerException?.Message, Is.EqualTo("disk full"));
+        }
+        else await RunReplacementAsync();
+
+        Assert.That(keptOldFileWhileSaving, Is.True);
+        Assert.That(waitedForSave, Is.True);
+        Assert.That(File.Exists(oldPath), Is.EqualTo(failSave));
+    }
 
     [TestCase("incoming")][TestCase("existing")][TestCase("cancel")]
     public async Task ConflictChoiceControlsCopiedFilesAndPreservesOtherKeys(string choice)
@@ -210,11 +296,11 @@ public sealed class KeysMappingFolderImportTests
         }, new(source), new());
     }
 
-    private async Task RunOwnerAsync(InstrumentalTrack track, ISampleFileService files, Func<KeysMappingDrawerVM, Task> work, StubSampleFileDialogService picker, StubMappingConflictDialogService conflicts)
+    private async Task RunOwnerAsync(InstrumentalTrack track, ISampleFileService files, Func<KeysMappingDrawerVM, Task> work, StubSampleFileDialogService picker, StubMappingConflictDialogService conflicts, Track? otherTrack = null, IProjectFileService? projectFiles = null)
     {
         var messenger = new WeakReferenceMessenger(); var dialogs = new StubInstrumentalTrackDialogService();
-        var owner = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
-            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), sampleFiles: files, messenger: messenger, instrumentDialogs: dialogs);
+        var owner = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = otherTrack is null ? [track] : [track, otherTrack], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
+            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), sampleFiles: files, messenger: messenger, instrumentDialogs: dialogs, projectFiles: projectFiles);
         dialogs.Mapping = async (snapshot, _) =>
         {
             var vm = new KeysMappingDrawerVM(snapshot, messenger, new ImmediateUiScheduler(), files, picker, conflicts);

@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Constants;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
+using Hitbench.Services;
 using Hitbench.Services.Dialogs;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.Ui;
@@ -26,6 +27,7 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
     private Task? deactivation, closeFlush;
     private bool closed, closing, pickerActive;
     private long saveVersion = -1;
+    private TaskCompletionSource? sampleReplacementSave;
     private Guid pendingId;
     private string? pendingKey;
     private bool accepted;
@@ -55,7 +57,11 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
             else if (m.Error is not null) ErrorMessage = m.Error;
         });
         messenger.Register<InstrumentalSaveStateChangedMessage>(this, (_, m) =>
-        { if (closed || m.Context != snapshot.Context || m.Version < saveVersion) return; saveVersion = m.Version; IsSaving = m.IsSaving; SaveError = m.Error; OnPropertyChanged(nameof(SaveStatus)); });
+        {
+            if (closed || m.Context != snapshot.Context || m.Version < saveVersion) return;
+            saveVersion = m.Version; IsSaving = m.IsSaving; SaveError = m.Error; OnPropertyChanged(nameof(SaveStatus));
+            if (!m.IsSaving) sampleReplacementSave?.TrySetResult();
+        });
         messenger.Send(new InstrumentalEditorReadyMessage(snapshot.Context));
     }
     private void ApplySnapshot(InstrumentalTrackSnapshot next)
@@ -99,6 +105,8 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
             await StopPreviewAsync();
             if (closed || closing && !allowClosing || cancellation.IsCancellationRequested) return false;
             if (name is null) return ApplyMapping(key, null, null);
+            var previous = row.FileName;
+            var ownedFolder = snapshot.FolderName;
             var folder = await files.EnsureFolderAsync(snapshot.Context.ProjectPath, snapshot.Name, snapshot.FolderName, snapshot.ReservedFolderNames, cancellation.Token);
             if (snapshot.FolderName.Length == 0) created = folder;
             var target = folder + "/" + Path.GetFileName(name);
@@ -109,7 +117,9 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
             else if (known is not null) target = known;
             cancellation.Token.ThrowIfCancellationRequested();
             await RefreshFilesAsync(known is null ? [] : [target], cancellation.Token);
-            return await OnUiAsync(() => !closed && (!closing || allowClosing) && ApplyMapping(key, target, folder), cancellation.Token);
+            var applied = await OnUiAsync(() => !closed && (!closing || allowClosing) && ApplyMapping(key, target, folder), cancellation.Token);
+            if (applied && known is not null) await RemoveReplacedSamplesAsync([previous], ownedFolder);
+            return applied;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return false; }
         catch (Exception failure) { row.Error = failure.Message + " Previous mapping is retained."; return false; }
@@ -142,20 +152,24 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
             finally { pickerActive = false; OnPropertyChanged(nameof(CanClose)); }
             cancel.Token.ThrowIfCancellationRequested(); if (selected.Count == 0) return;
             if (selected.Count != 1) throw new InvalidOperationException("Select one file for this key.");
+            var previous = snapshot.KeyFiles.GetValueOrDefault(key);
+            var ownedFolder = snapshot.FolderName;
             var folder = await files.EnsureFolderAsync(snapshot.Context.ProjectPath, snapshot.Name, snapshot.FolderName, snapshot.ReservedFolderNames, cancel.Token);
             if (snapshot.FolderName.Length == 0) created = folder;
-            var name = await files.ImportKeyAsync(context.ProjectPath, selected[0], folder, key, cancel.Token);
+            var target = folder + "/" + key + Path.GetExtension(selected[0]);
+            var name = IsSampleInUse(target, key)
+                ? await files.ImportAsync(context.ProjectPath, selected[0], cancel.Token, folder)
+                : await files.ImportKeyAsync(context.ProjectPath, selected[0], folder, key, cancel.Token);
             // A returned result is committed. Drain publication even if close requested cancellation.
-            await RefreshFilesAsync([name], CancellationToken.None);
-            await scheduler.InvokeAsync(() =>
+            await RefreshFilesAsync([name], CancellationToken.None, reloadSamples: SampleNamesEqual(previous, name));
+            var applied = await OnUiAsync(() =>
             {
-                if (closed || snapshot.Context != context) return;
-                if (ApplyMapping(key, name, folder))
-                {
-                    var row = Rows.First(r => r.Key == key);
-                    row.DraftFileName = name; row.Error = null;
-                }
+                if (closed || snapshot.Context != context || !ApplyMapping(key, name, folder)) return false;
+                var row = Rows.First(r => r.Key == key);
+                row.DraftFileName = name; row.Error = null;
+                return true;
             }, CancellationToken.None);
+            if (applied) await RemoveReplacedSamplesAsync([previous], ownedFolder);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
         catch (Exception error) { ErrorMessage = error.Message; }
@@ -166,13 +180,53 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
             IsBusy = false; OnPropertyChanged(nameof(CanClose));
         }
     }
-    private async Task RefreshFilesAsync(IReadOnlyList<string> imported, CancellationToken token)
+    private bool IsSampleInUse(string name, string? replacingKey = null)
+    {
+        var references = messenger.Send(new InstrumentalSampleInUseRequestMessage(snapshot.Context, name, replacingKey));
+        return !references.HasReceivedResponse || references.Response;
+    }
+
+    private static bool SampleNamesEqual(string? left, string right) =>
+        string.Equals(left?.Replace('\\', '/'), right, StringComparison.OrdinalIgnoreCase);
+
+    private async Task RemoveReplacedSamplesAsync(IEnumerable<string?> previous, string ownedFolder)
+    {
+        if (ownedFolder.Length == 0 || string.Equals(ownedFolder, OHsMapsetSamples.FolderName, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(ownedFolder, OHsDefaultSamples.FolderName, StringComparison.OrdinalIgnoreCase)) return;
+
+        var candidates = previous.OfType<string>().Select(path => path.Replace('\\', '/'))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(path => string.Equals(Path.GetDirectoryName(path), ownedFolder, StringComparison.OrdinalIgnoreCase) && !IsSampleInUse(path))
+            .ToArray();
+        if (candidates.Length == 0) return;
+
+        // Keep the old file available to the on-disk project until the new mapping has saved.
+        if (IsSaving)
+        {
+            sampleReplacementSave = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            try { if (IsSaving) await sampleReplacementSave.Task; }
+            finally { sampleReplacementSave = null; }
+        }
+        if (SaveError is not null) return;
+
+        var removed = new List<string>();
+        foreach (var path in candidates)
+        {
+            if (IsSampleInUse(path)) continue;
+            try { await files.DeleteAsync(snapshot.Context.ProjectPath, path, CancellationToken.None); removed.Add(path); }
+            catch (Exception error) { ErrorMessage = "Could not remove replaced sample: " + error.Message; }
+        }
+        if (removed.Count > 0) await RefreshFilesAsync([], CancellationToken.None, removed);
+    }
+
+    private async Task RefreshFilesAsync(IReadOnlyList<string> imported, CancellationToken token, IReadOnlyList<string>? removed = null, bool reloadSamples = false)
     {
         IReadOnlyList<string> known;
         try { known = await files.ListAsync(snapshot.Context.ProjectPath, token); }
         catch (OperationCanceledException) { throw; }
         catch (Exception error) { ErrorMessage = "Imported sample; could not refresh folder: " + error.Message; known = (snapshot.AvailableFiles ?? []).Concat(imported).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(); }
-        await scheduler.InvokeAsync(() => { if (!closed) messenger.Send(new ProjectSamplesChangedMessage(new(snapshot.Context.ProjectPath, snapshot.Context.InitialDirectory, snapshot.Context.ProjectSessionId), known)); }, token);
+        if (removed is not null) known = known.Except(removed, StringComparer.OrdinalIgnoreCase).ToArray();
+        await scheduler.InvokeAsync(() => { if (!closed) messenger.Send(new ProjectSamplesChangedMessage(new(snapshot.Context.ProjectPath, snapshot.Context.InitialDirectory, snapshot.Context.ProjectSessionId), known, reloadSamples: reloadSamples)); }, token);
     }
     private async Task CleanupFolderAsync(string folder)
     { try { await files.DeleteEmptyFolderAsync(snapshot.Context.ProjectPath, folder, CancellationToken.None); } catch (Exception error) { ErrorMessage = "Could not remove empty sample folder: " + error.Message; } }

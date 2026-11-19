@@ -18,10 +18,14 @@ public sealed partial class KeysMappingDrawerVM
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token, lifetime.Token);
         var mappings = new Dictionary<string, string>();
         var failures = new List<string>();
+        var previous = snapshot;
+        var acquired = false;
         var folder = ""; var created = false; var ignored = 0;
         IsBusy = true; ErrorMessage = null; ImportStatus = null;
         try
         {
+            await edits.WaitAsync(cancel.Token); acquired = true;
+            previous = snapshot;
             await StopPreviewAsync(); IReadOnlyList<string> selected;
             pickerActive = true; OnPropertyChanged(nameof(CanClose));
             try { selected = await picker.SelectAsync(new SamplePickerContext(snapshot.Context.ProjectPath, snapshot.Context.InitialDirectory, SampleSelectionMode.Folder), cancel.Token); }
@@ -68,7 +72,14 @@ public sealed partial class KeysMappingDrawerVM
                 cancel.Token.ThrowIfCancellationRequested();
                 try
                 {
-                    var path = await files.ImportAsync(snapshot.Context.ProjectPath, pair.Value, cancel.Token, folder);
+                    var fileName = Path.GetFileName(pair.Value);
+                    var target = folder + "/" + fileName;
+                    var canOverwrite = SampleNamesEqual(previous.KeyFiles.GetValueOrDefault(pair.Key), target) &&
+                        string.Equals(Path.GetFileNameWithoutExtension(fileName), pair.Key, StringComparison.OrdinalIgnoreCase) &&
+                        !IsSampleInUse(target, pair.Key);
+                    var path = canOverwrite
+                        ? await files.ImportKeyAsync(snapshot.Context.ProjectPath, pair.Value, folder, pair.Key, cancel.Token)
+                        : await files.ImportAsync(snapshot.Context.ProjectPath, pair.Value, cancel.Token, folder);
                     mappings[pair.Key] = path;
                     cancel.Token.ThrowIfCancellationRequested();
                 }
@@ -84,7 +95,8 @@ public sealed partial class KeysMappingDrawerVM
             {
                 if (mappings.Count > 0 && !closed)
                 {
-                    await RefreshFilesAsync(mappings.Values.ToArray(), CancellationToken.None);
+                    await RefreshFilesAsync(mappings.Values.ToArray(), CancellationToken.None,
+                        reloadSamples: mappings.Any(pair => SampleNamesEqual(previous.KeyFiles.GetValueOrDefault(pair.Key), pair.Value)));
                     await scheduler.InvokeAsync(() =>
                     {
                         if (closed) return;
@@ -92,6 +104,7 @@ public sealed partial class KeysMappingDrawerVM
                         messenger.Send(new SetInstrumentalKeyMappingsRequestedMessage(snapshot.Context, pendingId, folder, mappings));
                         if (!accepted) ErrorMessage ??= "Track is no longer available; previous mappings retained.";
                     }, CancellationToken.None);
+                    if (accepted) await RemoveReplacedSamplesAsync(mappings.Keys.Select(key => previous.KeyFiles.GetValueOrDefault(key)), previous.FolderName);
                     ImportStatus = string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0:N0} mapped · {1:N0} ignored · {2:N0} failed{3}", accepted ? mappings.Count : 0, ignored, failures.Count, cancel.IsCancellationRequested ? " · Import interrupted" : "");
                 }
                 else if (failures.Count > 0) ImportStatus = string.Format(System.Globalization.CultureInfo.CurrentCulture, "0 mapped · {0:N0} ignored · {1:N0} failed", ignored, failures.Count);
@@ -99,7 +112,7 @@ public sealed partial class KeysMappingDrawerVM
                 if (created && snapshot.FolderName.Length == 0) await CleanupFolderAsync(folder);
             }
             catch (Exception error) { ErrorMessage = error.Message; }
-            finally { IsBusy = false; OnPropertyChanged(nameof(CanClose)); }
+            finally { if (acquired) edits.Release(); IsBusy = false; OnPropertyChanged(nameof(CanClose)); }
         }
     }
     private static bool SameFile(string left, string right) => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), StringComparison.OrdinalIgnoreCase);

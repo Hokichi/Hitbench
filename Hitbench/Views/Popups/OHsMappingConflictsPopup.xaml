@@ -9,7 +9,6 @@
         <Style x:Key="OHsMappingConflictChoiceStyle" TargetType="c:BalloonRadioButton" BasedOn="{StaticResource {x:Type c:BalloonRadioButton}}">
             <Setter Property="ButtonText" Value="{Binding FileName, Mode=OneWay}" />
             <Setter Property="ButtonIcon" Value="{StaticResource MusicNote}" />
-            <Setter Property="CheckedIcon" Value="{StaticResource Check}" />
             <Setter Property="ShouldShowText" Value="True" />
             <Setter Property="GroupName" Value="{Binding Key, Mode=OneWay}" />
             <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />

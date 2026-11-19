@@ -24,6 +24,18 @@ public partial class WorkstationPageVM
         messenger.Register<OHsClearInstrumentalKeyMappingsRequestedMessage>(this, (_, m) => ClearInstrumentKeyMappings(m));
         messenger.Register<SetInstrumentalKeyMappingRequestedMessage>(this, (_, m) => MapInstrumentKey(m));
         messenger.Register<SetInstrumentalKeyMappingsRequestedMessage>(this, (_, m) => MapInstrumentKeys(m));
+        messenger.Register<InstrumentalSampleInUseRequestMessage>(this, (_, m) => CheckInstrumentalSampleReferences(m));
+    }
+
+    private void CheckInstrumentalSampleReferences(InstrumentalSampleInUseRequestMessage request)
+    {
+        if (ActiveInstrument(request.Context) is not { } current || Project is not { } project) return;
+
+        bool Matches(string? file) => string.Equals(file?.Replace('\\', '/'), request.FileName, StringComparison.OrdinalIgnoreCase);
+        request.Reply(Matches(project.NormalHitNormalPath) || Matches(project.SoftHitNormalPath) || Matches(project.DrumHitNormalPath) ||
+            tracks.Any(track => Matches(track.SelectedSampleFileName) || track.Samples.Any(sample => Matches(sample.FileName)) ||
+                track is InstrumentalTrack instrument && instrument.KeyFiles.Any(pair =>
+                    (instrument != current || pair.Key != request.ReplacingKey) && Matches(pair.Value))));
     }
     private void ClearInstrumentKeyMappings(OHsClearInstrumentalKeyMappingsRequestedMessage request)
     {
