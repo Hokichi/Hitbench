@@ -82,4 +82,31 @@ public static class OHsControlPointLayout
         double.IsFinite(durationMilliseconds) && timestamp >= 0 && timestamp < durationMilliseconds &&
         !points.Any(p => p.Id == excludedId && p.IsOffsetAnchor) &&
         !points.Any(p => p.Id != excludedId && p.Timestamp == timestamp);
+
+    internal static IReadOnlyDictionary<Guid, (OHsControlPointSamplesetFade? Incoming, OHsControlPointSamplesetFade? Outgoing)>
+        GetSamplesetFades(IReadOnlyList<ControlPointSnapshot> points, IReadOnlyList<OHsControlPointExtent> orderedExtents,
+            double maximumHalfWidth)
+    {
+        var fades = new Dictionary<Guid, (OHsControlPointSamplesetFade? Incoming, OHsControlPointSamplesetFade? Outgoing)>();
+        if (orderedExtents.Count < 2 || !double.IsFinite(maximumHalfWidth) || maximumHalfWidth <= 0) return fades;
+
+        var pointsById = points.ToDictionary(point => point.Id);
+        for (var index = 1; index < orderedExtents.Count; index++)
+        {
+            var left = orderedExtents[index - 1];
+            var right = orderedExtents[index];
+            var halfWidth = Math.Min(maximumHalfWidth, Math.Min(left.Width, right.Width) / 4);
+            if (halfWidth <= 0) continue;
+
+            var from = pointsById[left.Id];
+            var to = pointsById[right.Id];
+            if (from.IsDisabled || to.IsDisabled || from.Sampleset == to.Sampleset ||
+                !Core.Entities.ControlPoint.SamplesetOptions.Contains(from.Sampleset) ||
+                !Core.Entities.ControlPoint.SamplesetOptions.Contains(to.Sampleset)) continue;
+
+            fades[left.Id] = (fades.GetValueOrDefault(left.Id).Incoming, new(to.Sampleset, halfWidth));
+            fades[right.Id] = (new(from.Sampleset, halfWidth), null);
+        }
+        return fades;
+    }
 }

@@ -11,7 +11,7 @@
     <Grid Style="{StaticResource BaseGridStyle}" Background="Transparent">
      <Border Style="{StaticResource BaseBorderStyle}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1,0,0,0" IsHitTestVisible="False" />
      <Grid x:Name="ZoneGraphics" Style="{StaticResource BaseGridStyle}" IsHitTestVisible="False" FlowDirection="LeftToRight">
-      <Path x:Name="ZoneFill" Fill="{TemplateBinding Background}" Data="{Binding FillGeometry, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Opacity="0.24" />
+      <Path x:Name="ZoneFill" Fill="{Binding ZoneFillBrush, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Data="{Binding FillGeometry, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Opacity="0.24" />
       <Path x:Name="VolumeLine" Data="{Binding OutlineGeometry, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
        Stroke="{DynamicResource Brush.Text.Secondary}" StrokeThickness="1" StrokeLineJoin="Round" StrokeStartLineCap="Square" StrokeEndLineCap="Square" />
      </Grid>
@@ -34,6 +34,7 @@
     </DataTrigger>
     <Trigger Property="IsInvalid" Value="True"><Setter TargetName="VolumeLine" Property="Stroke" Value="{DynamicResource Brush.Danger}" /><Setter TargetName="ZoneFill" Property="Opacity" Value="0" /><Setter TargetName="VolumeLine" Property="StrokeThickness" Value="3" /><Setter TargetName="VolumeLine" Property="StrokeDashArray" Value="1,1" /></Trigger>
     <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+     <Setter TargetName="ZoneFill" Property="Fill" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
      <Setter TargetName="ZoneGraphics" Property="Opacity" Value="1" /><Setter TargetName="VolumeLine" Property="Stroke" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
     </DataTrigger>
    </ControlTemplate.Triggers>

@@ -5,6 +5,46 @@ namespace Hitbench.Test.Presentation;
 
 public class OHsControlPointLayoutTests
 {
+    [TestCase(40, 100, 2)]
+    [TestCase(40, 800, 8)]
+    [TestCase(44, 100, 1)]
+    public void SamplesetFadesMatchTemporalNeighborsAndCapNarrowEdges(
+        int middleTimestamp, double contentWidth, double expectedHalfWidth)
+    {
+        ControlPointSnapshot drum = new(Guid.NewGuid(), 48, 50, "Drum");
+        ControlPointSnapshot normal = new(Guid.NewGuid(), 0, 50, "Normal");
+        ControlPointSnapshot soft = new(Guid.NewGuid(), middleTimestamp, 50, "Soft");
+        ControlPointSnapshot[] points = [drum, normal, soft];
+        var extents = OHsControlPointLayout.GetExtents(points, 100, contentWidth);
+        var fades = OHsControlPointLayout.GetSamplesetFades(points, extents, 8);
+
+        Assert.That(fades[normal.Id].Incoming, Is.Null);
+        Assert.That(fades[normal.Id].Outgoing, Is.EqualTo(new OHsControlPointSamplesetFade("Soft", expectedHalfWidth)));
+        Assert.That(fades[soft.Id].Incoming, Is.EqualTo(new OHsControlPointSamplesetFade("Normal", expectedHalfWidth)));
+        Assert.That(fades[soft.Id].Outgoing, Is.EqualTo(new OHsControlPointSamplesetFade("Drum", expectedHalfWidth)));
+        Assert.That(fades[drum.Id].Incoming, Is.EqualTo(new OHsControlPointSamplesetFade("Soft", expectedHalfWidth)));
+        Assert.That(fades[drum.Id].Outgoing, Is.Null);
+    }
+
+    [Test]
+    public void SamplesetFadesRequireTwoEnabledNonemptyDifferentZones()
+    {
+        ControlPointSnapshot normal = new(Guid.NewGuid(), 0, 50, "Normal");
+        ControlPointSnapshot soft = new(Guid.NewGuid(), 40, 50, "Soft");
+        ControlPointSnapshot duplicate = new(Guid.NewGuid(), 40, 50, "Drum");
+        ControlPointSnapshot[][] scenarios =
+        [
+            [], [normal], [normal, soft with { Sampleset = "Normal" }],
+            [normal with { IsDisabled = true }, soft], [normal, soft with { IsDisabled = true }],
+            [normal, duplicate, soft]
+        ];
+        foreach (var points in scenarios)
+        {
+            var extents = OHsControlPointLayout.GetExtents(points, 100, 100);
+            Assert.That(OHsControlPointLayout.GetSamplesetFades(points, extents, 8), Is.Empty);
+        }
+    }
+
     [TestCase(1000, 4000, 800, 80, 400, 120)]
     [TestCase(0, 4000, 800, 0, 400, 0)]
     [TestCase(4000, 4000, 800, 400, 400, 400)]

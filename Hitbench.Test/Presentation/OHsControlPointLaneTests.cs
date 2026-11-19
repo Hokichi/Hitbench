@@ -8,6 +8,36 @@ namespace Hitbench.Test.Presentation;
 public class OHsControlPointLaneTests
 {
     [Test]
+    public void SamplesetFadeUsesOffscreenNeighborsAndClearsOnSamplesetEdit()
+    {
+        ControlPointSnapshot normal = new(Guid.NewGuid(), 0, 50, "Normal");
+        ControlPointSnapshot soft = new(Guid.NewGuid(), 1000, 50, "Soft");
+        var lane = Create([normal, soft]);
+        lane.ContentWidth = 10000;
+        lane.ViewportWidth = 1000;
+        UiTestPump.Layout(lane, 1000, 180);
+        Assert.That(lane.RealizedPointCount, Is.EqualTo(1));
+        var first = lane.BringPointIntoView(normal.Id)!;
+        Assert.That(first.OutgoingSamplesetFade?.NeighborSampleset, Is.EqualTo("Soft"));
+        UiControlContract.AssertStyle<OHsControlPointZone>(first, "OHsControlPointZoneStyle");
+        UiControlContract.AssertTemplate(first, "OHsControlPointZoneTemplate");
+
+        lane.HorizontalOffsetRequested += offset => lane.HorizontalOffset = offset;
+        lane.HorizontalOffset = 1000;
+        UiTestPump.Layout(lane, 1000, 180);
+        var second = lane.BringPointIntoView(soft.Id)!;
+        Assert.That(second.IncomingSamplesetFade?.NeighborSampleset, Is.EqualTo("Normal"));
+        Assert.That(second.OutgoingSamplesetFade, Is.Null);
+
+        var state = lane.State!;
+        lane.State = new(state.Context, [normal, soft with { Sampleset = "Normal" }], state.Revision + 1,
+            true, null, false, null, 0, true);
+        UiTestPump.Layout(lane, 1000, 180);
+        Assert.That(lane.BringPointIntoView(soft.Id)!.IncomingSamplesetFade, Is.Null);
+        Assert.That(lane.BringPointIntoView(normal.Id)!.OutgoingSamplesetFade, Is.Null);
+    }
+
+    [Test]
     public void BackgroundContextRequestDoesNotPresentMenu()
     {
         var lane = Create([]);
