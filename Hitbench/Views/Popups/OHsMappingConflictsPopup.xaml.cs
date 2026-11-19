@@ -49,9 +49,31 @@ public partial class OHsMappingConflictsPopup : BasePopup
         if (key == Key.Enter && viewModel.CanConfirm) { OnConfirm(ConfirmButton, new RoutedEventArgs()); return true; }
         return false;
     }
+    internal bool HandleBulkSelectionKey(Key key, ModifierKeys modifiers)
+    {
+        if (modifiers != ModifierKeys.Alt) return false;
+
+        var command = key switch
+        {
+            Key.E => viewModel.SelectAllExistingCommand,
+            Key.I => viewModel.SelectAllIncomingCommand,
+            _ => null
+        };
+        if (command?.CanExecute(null) != true) return false;
+
+        command.Execute(null);
+        return true;
+    }
+
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (Keyboard.Modifiers == ModifierKeys.None && HandleCompletionKey(e.Key)) { e.Handled = true; return; }
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var modifiers = Keyboard.Modifiers;
+        if (HandleBulkSelectionKey(key, modifiers) || (modifiers == ModifierKeys.None && HandleCompletionKey(key)))
+        {
+            e.Handled = true;
+            return;
+        }
         base.OnPreviewKeyDown(e);
     }
 }

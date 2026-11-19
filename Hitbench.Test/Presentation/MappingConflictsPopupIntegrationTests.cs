@@ -1,10 +1,11 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
+using Hitbench.Resources.Helpers;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
 
@@ -58,6 +59,84 @@ public sealed class MappingConflictsPopupIntegrationTests
         }
         finally { popup.Close(); }
     }
+
+    [Test]
+    public void BulkButtonsUpdateRadioChoicesAndCollapsedGroupsWithoutCompleting()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var vm = new MappingConflictsPopupVM([
+            new("C3", "old/C3.wav", ["new/C3.wav"]),
+            new("D3", "old/D3.wav", ["new/D3.wav"])
+        ]);
+        bool? completed = null;
+        var popup = new OHsMappingConflictsPopup(vm, value => completed = value, _ => new Size(640, 400));
+        using var view = new InMemoryView(popup);
+        try
+        {
+            var existingButton = GetBulkButton(view, "Select all existing samples");
+            var incomingButton = GetBulkButton(view, "Select all incoming samples");
+            var collapsedGroup = Descendants(view.Root).OfType<Expander>().Single(group => Equals(group.Header, "D3"));
+            collapsedGroup.IsExpanded = false;
+            view.UpdateLayout();
+
+            var c3Existing = Descendants(view.Root).OfType<BalloonRadioButton>()
+                .Single(radio => radio.DataContext is MappingConflictChoice { Key: "C3", IsExisting: true });
+            existingButton.InvokeAction();
+            Assert.That(c3Existing.IsChecked, Is.True);
+            Assert.That(vm.Confirm()["D3"], Is.EqualTo("old/D3.wav"));
+
+            incomingButton.InvokeAction();
+            Assert.That(c3Existing.IsChecked, Is.False);
+            Assert.That(vm.Confirm()["D3"], Is.EqualTo("new/D3.wav"));
+            Assert.That(completed, Is.Null);
+        }
+        finally { popup.Close(); }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void BulkShortcutsHonorSideAvailabilityWithWorkstationTabSuppression(bool hasExisting)
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var vm = new MappingConflictsPopupVM([new("C3", hasExisting ? "old/C3.wav" : null, ["new/C3.wav"])]);
+        bool? completed = null;
+        var popup = new OHsMappingConflictsPopup(vm, value => completed = value, _ => new Size(640, 400));
+        using var view = new InMemoryView(popup);
+        try
+        {
+            var scope = new Grid();
+            KeyboardNavigationPolicy.SetSuppressTabNavigation(scope, true);
+            popup.ApplyTabNavigationOwnerScope(scope);
+            KeyboardNavigationPolicy.BindSuppressionScope(view.Root, popup);
+
+            var existingButton = GetBulkButton(view, "Select all existing samples");
+            var incomingButton = GetBulkButton(view, "Select all incoming samples");
+            Assert.Multiple(() =>
+            {
+                Assert.That(existingButton.IsTabStop, Is.False);
+                Assert.That(incomingButton.IsTabStop, Is.False);
+                Assert.That(existingButton.IsEnabled, Is.EqualTo(hasExisting));
+                Assert.That(AutomationProperties.GetAcceleratorKey(existingButton), Is.EqualTo("Alt+E"));
+                Assert.That(AutomationProperties.GetAcceleratorKey(incomingButton), Is.EqualTo("Alt+I"));
+            });
+
+            Assert.That(popup.HandleBulkSelectionKey(Key.E, ModifierKeys.Alt), Is.EqualTo(hasExisting));
+            Assert.That(vm.Confirm()["C3"], Is.EqualTo(hasExisting ? "old/C3.wav" : "new/C3.wav"));
+            Assert.That(popup.HandleBulkSelectionKey(Key.I, ModifierKeys.Alt), Is.True);
+            Assert.That(vm.Confirm()["C3"], Is.EqualTo("new/C3.wav"));
+            Assert.That(completed, Is.Null);
+        }
+        finally { popup.Close(); }
+    }
+
+    private static BalloonButton GetBulkButton(InMemoryView view, string automationName)
+    {
+        var element = Descendants(view.Root).OfType<FrameworkElement>()
+            .Single(element => AutomationProperties.GetName(element) == automationName);
+        UiControlContract.AssertStyle<BalloonButton>(element, "OHsBalloonNeutralActionStyle");
+        return (BalloonButton)element;
+    }
+
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     { yield return root; for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) foreach (var child in Descendants(VisualTreeHelper.GetChild(root, i))) yield return child; }
 }

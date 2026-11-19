@@ -3,7 +3,7 @@
  xmlns:c="clr-namespace:Hitbench.Resources.CustomControls" xmlns:h="clr-namespace:Hitbench.Resources.Helpers" PopupTitle="Mapping conflicts found" SizeToContent="Manual" ShowInTaskbar="False" ShowCloseButton="False">
     <c:BasePopup.Resources>
 
-        <CollectionViewSource x:Key="OHsMappingConflictChoices" Source="{Binding Choices, Mode=OneWay}">
+        <CollectionViewSource x:Key="OHsMappingConflictOptions" Source="{Binding OptionRows, Mode=OneWay}">
             <CollectionViewSource.GroupDescriptions><PropertyGroupDescription PropertyName="Key" /></CollectionViewSource.GroupDescriptions>
         </CollectionViewSource>
         <Style x:Key="OHsMappingConflictChoiceStyle" TargetType="c:BalloonRadioButton" BasedOn="{StaticResource {x:Type c:BalloonRadioButton}}">
@@ -19,11 +19,31 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
         <DataTemplate x:Key="OHsMappingConflictChoiceItem"><c:BalloonRadioButton Style="{StaticResource OHsMappingConflictChoiceStyle}" /></DataTemplate>
+        <Style x:Key="OHsMappingConflictSampleHostStyle" TargetType="ContentPresenter" BasedOn="{StaticResource BaseContentPresenterStyle}">
+            <Setter Property="ContentTemplate" Value="{StaticResource OHsMappingConflictChoiceItem}" />
+            <Style.Triggers>
+                <Trigger Property="Content" Value="{x:Null}">
+                    <Setter Property="ContentTemplate" Value="{x:Null}" />
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="OHsMappingConflictOptionRowTemplate">
+            <Grid Style="{StaticResource BaseGridStyle}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" MinWidth="{StaticResource Space.2}" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ContentPresenter Content="{Binding Existing, Mode=OneWay}" Style="{StaticResource OHsMappingConflictSampleHostStyle}" />
+                <ContentPresenter Grid.Column="2" Content="{Binding Incoming, Mode=OneWay}" Style="{StaticResource OHsMappingConflictSampleHostStyle}" />
+            </Grid>
+        </DataTemplate>
         <DataTemplate x:Key="OHsMappingConflictGroupHeaderTemplate">
-            <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource BodyTextStyle}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Mode=OneWay}" Style="{StaticResource BodyTextStyle}" TextTrimming="CharacterEllipsis" />
         </DataTemplate>
         <ControlTemplate x:Key="OHsMappingConflictGroupTemplate" TargetType="GroupItem">
-            <Expander Header="{TemplateBinding Content}" HeaderTemplate="{StaticResource OHsMappingConflictGroupHeaderTemplate}" FontFamily="{TemplateBinding FontFamily}" FontWeight="{TemplateBinding FontWeight}" FontStyle="{TemplateBinding FontStyle}" Foreground="{TemplateBinding Foreground}" IsExpanded="True" Style="{StaticResource {x:Type Expander}}">
+            <Expander Header="{Binding Content.Name, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" HeaderTemplate="{StaticResource OHsMappingConflictGroupHeaderTemplate}" FontFamily="{TemplateBinding FontFamily}" FontWeight="{TemplateBinding FontWeight}" FontStyle="{TemplateBinding FontStyle}" Foreground="{TemplateBinding Foreground}" IsExpanded="True" Style="{StaticResource {x:Type Expander}}">
                 <ItemsPresenter />
             </Expander>
         </ControlTemplate>
@@ -31,6 +51,7 @@
             <Setter Property="Template" Value="{StaticResource OHsMappingConflictGroupTemplate}" />
         </Style>
         <GroupStyle x:Key="OHsMappingConflictGroups" ContainerStyle="{StaticResource OHsMappingConflictGroupStyle}" Panel="{StaticResource OHsVirtualizedDrawerItemsPanel}" />
+        <Thickness x:Key="OHsMappingConflictBulkActionsMargin" Bottom="{StaticResource Space.2}" />
     </c:BasePopup.Resources>
     <Grid Margin="24,0,24,8" Style="{StaticResource BaseGridStyle}">
         <Grid.RowDefinitions>
@@ -38,7 +59,39 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <ItemsControl x:Name="ConflictRows" Grid.Row="1" ItemsSource="{Binding Source={StaticResource OHsMappingConflictChoices}, Mode=OneWay}" ItemTemplate="{StaticResource OHsMappingConflictChoiceItem}" Style="{StaticResource OHsVirtualizedDrawerItemsStyle}" VirtualizingPanel.IsVirtualizingWhenGrouping="True">
+        <Grid Margin="{StaticResource OHsMappingConflictBulkActionsMargin}" Style="{StaticResource BaseGridStyle}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" MinWidth="{StaticResource Space.2}" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <c:BalloonButton
+                AutomationProperties.AcceleratorKey="Alt+E"
+                AutomationProperties.Name="Select all existing samples"
+                ButtonIcon="{StaticResource Check}"
+                ButtonText="Select all"
+                Command="{Binding SelectAllExistingCommand, Mode=OneWay}"
+                ShouldShowText="True"
+                Style="{StaticResource OHsBalloonNeutralActionStyle}"
+                ToolTip="Select all existing samples (Alt+E)"
+                ToolTipService.ShowsToolTipOnKeyboardFocus="True"
+                h:KeyboardNavigationPolicy.AllowTabNavigation="True"
+                IsTabStop="True" />
+            <c:BalloonButton
+                Grid.Column="2"
+                AutomationProperties.AcceleratorKey="Alt+I"
+                AutomationProperties.Name="Select all incoming samples"
+                ButtonIcon="{StaticResource Check}"
+                ButtonText="Select all"
+                Command="{Binding SelectAllIncomingCommand, Mode=OneWay}"
+                ShouldShowText="True"
+                Style="{StaticResource OHsBalloonNeutralActionStyle}"
+                ToolTip="Select all incoming samples (Alt+I)"
+                ToolTipService.ShowsToolTipOnKeyboardFocus="True"
+                h:KeyboardNavigationPolicy.AllowTabNavigation="True"
+                IsTabStop="True" />
+        </Grid>
+        <ItemsControl x:Name="ConflictRows" Grid.Row="1" ItemsSource="{Binding Source={StaticResource OHsMappingConflictOptions}, Mode=OneWay}" ItemTemplate="{StaticResource OHsMappingConflictOptionRowTemplate}" Style="{StaticResource OHsVirtualizedDrawerItemsStyle}" VirtualizingPanel.IsVirtualizingWhenGrouping="True">
             <ItemsControl.GroupStyle><StaticResource ResourceKey="OHsMappingConflictGroups" /></ItemsControl.GroupStyle>
         </ItemsControl>
         <WrapPanel Grid.Row="2" Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
