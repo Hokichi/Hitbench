@@ -359,7 +359,7 @@ public partial class OHsWorkstationTrackList
         if (interval is not null) grid.SetActivePosition(interval.Value.StartMilliseconds);
         if (placement && (interval is null || grid.ActiveInterval != interval || !grid.HasPlacementPreview)) return false;
         viewModel.ClearNodeSelection();
-        if (viewModel.IsSelectionMode && plainClick && clickPoint is { } point &&
+        if (viewModel.IsSelectionMode && !viewModel.IsStaticMarker && plainClick && clickPoint is { } point &&
             point.X >= 0 && point.X < Math.Min(grid.ActualWidth, grid.ViewportWidth) &&
             point.Y >= 0 && point.Y < grid.ActualHeight && grid.FindSampleAt(point) is null &&
             point.X + grid.HorizontalOffset >= 0 && point.X + grid.HorizontalOffset < grid.ContentWidth &&

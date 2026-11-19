@@ -7,14 +7,15 @@ namespace Hitbench.Test.Presentation;
 [Apartment(ApartmentState.STA)]
 public class PianoRollSelectionTests
 {
-    [Test]
-    public void SelectPianoClickSeeksOnlyOnEmptyGrid()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void SelectPianoClickSeeksOnlyOnEmptyGridWithMovingMarker(bool isStatic)
     {
         var locked = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1400, true);
         var note = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1500);
         var roll = new PianoRollView
         {
-            IsAdditionMode = false, Notes = [locked, note],
+            IsAdditionMode = false, IsPlaybackMarkerStatic = isStatic, Notes = [locked, note],
             Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, HorizontalOffset = 100,
             KeyColumnWidth = 80, LaneHeight = 36, VerticalOffset = 71 * 36,
             UninheritedPoints = TimingTestData.Points([0], [120])
@@ -25,7 +26,9 @@ public class PianoRollSelectionTests
         var empty = new Point(98.8, 18);
         Assert.That(roll.BeginPointerInteraction(empty), Is.True);
         Assert.That(roll.CompletePointerInteraction(), Is.True);
-        Assert.That(Math.Abs((requests.Single() - TimeSpan.FromMilliseconds(1188)).Ticks), Is.LessThanOrEqualTo(1));
+        Assert.That(requests, Has.Count.EqualTo(isStatic ? 0 : 1));
+        if (!isStatic)
+            Assert.That(Math.Abs((requests.Single() - TimeSpan.FromMilliseconds(1188)).Ticks), Is.LessThanOrEqualTo(1));
 
         foreach (var item in new[] { locked, note })
         {
@@ -42,7 +45,7 @@ public class PianoRollSelectionTests
         roll.BeginPointerInteraction(empty);
         roll.CancelInteraction();
         Assert.That(roll.CompletePointerInteraction(), Is.False);
-        Assert.That(requests, Has.Count.EqualTo(1));
+        Assert.That(requests, Has.Count.EqualTo(isStatic ? 0 : 1));
     }
 
     [Test]

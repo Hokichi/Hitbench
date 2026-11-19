@@ -16,8 +16,9 @@ namespace Hitbench.Test.Presentation;
 [NonParallelizable]
 public class WorkstationNodeInteractionTests
 {
-    [Test]
-    public void SelectTrackClickSeeksOnlyOnEmptyGrid()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void SelectTrackClickSeeksOnlyOnEmptyGridWithMovingMarker(bool isStatic)
     {
         var (page, vm, node, view) = CreateEditor();
         using (view)
@@ -25,6 +26,8 @@ public class WorkstationNodeInteractionTests
         {
             vm.IsAdditionMode = false;
             vm.SelectedSubdivisionIndex = 3;
+            vm.SetMarkerMode(isStatic);
+            vm.SelectNode(vm.Tracks[0], node, false);
             var grid = Descendants<BeatGridView>(page).First();
             grid.ContentWidth = 1000;
             grid.HorizontalOffset = 100;
@@ -32,14 +35,16 @@ public class WorkstationNodeInteractionTests
             Assert.That(page.BeginNodePointer(grid, empty, empty), Is.True);
             UiTestPump.Run(page.CompleteNodePointerAsync());
             UiTestPump.Run(page.Timeline.NavigationCompletion);
-            Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(1250)));
+            var expectedPosition = isStatic ? TimeSpan.Zero : TimeSpan.FromMilliseconds(1250);
+            Assert.That(vm.Position, Is.EqualTo(expectedPosition));
+            Assert.That(vm.SelectedSamples, Is.Empty);
 
             var hit = new Point(1, empty.Y);
             Assert.That(page.BeginNodePointer(grid, hit, hit), Is.True);
             UiTestPump.Run(page.CompleteNodePointerAsync());
             UiTestPump.Run(page.Timeline.NavigationCompletion);
             Assert.That(vm.SelectedSamples, Does.Contain(node));
-            Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(1250)));
+            Assert.That(vm.Position, Is.EqualTo(expectedPosition));
         }
         finally { UiTestPump.Run(page.DeactivateAsync()); }
     }

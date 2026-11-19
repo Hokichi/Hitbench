@@ -466,7 +466,7 @@ public sealed partial class PianoRollView : Control
         var validDrop = dragTarget is { IsUnchanged: false };
         var copy = dragCopy;
         var timeOffset = grabOffset;
-        var seek = !moved && !IsAdditionMode && note is null && pointerModifiers == ModifierKeys.None &&
+        var seek = !moved && !IsAdditionMode && !IsPlaybackMarkerStatic && note is null && pointerModifiers == ModifierKeys.None &&
             FindNoteAt(pointerLast) is null && !Notes.Any(item => !IsNoteEditable(item) &&
                 (GetNoteBounds(item).Contains(pointerStart) || GetNoteBounds(item).Contains(pointerLast)));
         CancelInteraction();

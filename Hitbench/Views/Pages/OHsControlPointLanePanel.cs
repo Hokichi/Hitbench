@@ -11,7 +11,7 @@ namespace Hitbench.Views.Pages;
 /// <summary>Recycles temporal intervals in the waveform's shared coordinates.</summary>
 public sealed class OHsControlPointLanePanel : VirtualizingPanel
 {
-    private const double MaximumSamplesetFadeHalfWidth = 6;
+    private const double MaximumSamplesetFadeHalfWidth = 40;
     private IReadOnlyList<OHsControlPointExtent> extents = [];
     private readonly RetainedTimelineViewport retainedViewport = new();
     private readonly TranslateTransform translation = new();
