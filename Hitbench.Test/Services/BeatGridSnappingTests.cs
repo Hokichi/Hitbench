@@ -7,6 +7,24 @@ public class BeatGridSnappingTests
 {
     [TestCase(187.5, 125)]
     [TestCase(188, 250)]
+    [TestCase(125, 125)]
+    [TestCase(690, 700)]
+    public void FindsNearestPlaybackGridLine(double position, double expected) =>
+        Assert.That(BeatGridCalculator.GetNearestPosition(TimingTestData.Points([0, 700], [120, 60]),
+            4, TimeSpan.FromMilliseconds(position), TimeSpan.FromSeconds(10)), Is.EqualTo(TimeSpan.FromMilliseconds(expected)));
+
+    [Test]
+    public void NearestPlaybackGridLinePreservesTimingPrecision()
+    {
+        var duration = TimeSpan.FromSeconds(10);
+        Assert.That(BeatGridCalculator.GetNearestPosition(TimingTestData.Points([0], [137]),
+            3, TimeSpan.FromMilliseconds(146), duration), Is.EqualTo(TimeSpan.FromMilliseconds(60000d / 137 / 3)));
+        Assert.That(BeatGridCalculator.GetNearestPosition(TimingTestData.Points([], []), 4, TimeSpan.Zero, duration), Is.Null);
+        Assert.That(BeatGridCalculator.GetNearestPosition(TimingTestData.Points([11000], [120]), 4, TimeSpan.Zero, duration), Is.Null);
+    }
+
+    [TestCase(187.5, 125)]
+    [TestCase(188, 250)]
     [TestCase(0, 0)]
     [TestCase(9999, 9875)]
     [TestCase(10000, 9875)]

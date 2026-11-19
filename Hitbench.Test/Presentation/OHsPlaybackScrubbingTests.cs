@@ -8,6 +8,32 @@ namespace Hitbench.Test.Presentation;
 [Apartment(ApartmentState.STA), NonParallelizable]
 public class OHsPlaybackScrubbingTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public void WaveformClickSeeksOnceToNearestSubdivision(bool staticMarker)
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var vm = WorkstationSkinDefaultsTests.Create(new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]) }, new());
+        var timeline = new OHsWorkstationTimeline { DataContext = vm, CaptureScrubPointer = () => true, ReleaseScrubPointer = () => { } };
+        try
+        {
+            UiTestPump.Run(vm.LoadAsync("project.json", default)); vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            vm.SelectedSubdivisionIndex = 3;
+            vm.SetMarkerMode(staticMarker);
+            UiTestPump.Layout(timeline, 600, 200); timeline.ApplyMarkerMode();
+            timeline.PanOverviewTo(timeline.TimelineContentWidth * .01);
+            UiTestPump.Layout(timeline, 600, 200);
+            var x = timeline.TimelineContentWidth * .0188 - timeline.TimelineHorizontalOffset;
+            Assert.That(timeline.BeginScrub(x), Is.True);
+            UiTestPump.Run(timeline.NavigationCompletion);
+            Assert.That(vm.Position, Is.EqualTo(TimeSpan.Zero));
+            timeline.CompleteScrub(x);
+            UiTestPump.Run(timeline.NavigationCompletion);
+            Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(250)));
+        }
+        finally { timeline.Reset(); UiTestPump.Run(vm.DeactivateAsync()); }
+    }
+
     [Test]
     public void ScrubSeeksScrollsAtStationaryEdgeAndStopsOnReset()
     {

@@ -28,21 +28,22 @@ public partial class OHsWorkstationTimeline
         IsScrubbing = true;
         staticScrub = viewModel.IsStaticMarker; scrubDragged = false;
         scrubStartPointer = viewportX; scrubStartOffset = UserHorizontalOffset;
-        if (staticScrub) { scrubPointer = viewportX; return true; }
-        viewModel.ScrollWithMarker = false;
-        UpdateScrub(viewportX); return true;
+        scrubPointer = viewportX;
+        return true;
     }
     internal void UpdateScrub(double viewportX)
     {
         if (!IsScrubbing) return;
         if (!double.IsFinite(viewportX) || deactivationStarted || !viewModel.CanPlay) { EndScrub(); return; }
         scrubPointer = viewportX;
+        scrubDragged |= Math.Abs(viewportX - scrubStartPointer) >= SystemParameters.MinimumHorizontalDragDistance;
+        if (!scrubDragged) return;
         if (staticScrub)
         {
-            scrubDragged |= Math.Abs(viewportX - scrubStartPointer) >= SystemParameters.MinimumHorizontalDragDistance;
-            if (scrubDragged) ScrollFromUser(OHsTimelineViewport.GetDragOffset(scrubStartOffset, scrubStartPointer, viewportX, MinimumHorizontalOffset, ScrollableWidth));
+            ScrollFromUser(OHsTimelineViewport.GetDragOffset(scrubStartOffset, scrubStartPointer, viewportX, MinimumHorizontalOffset, ScrollableWidth));
             return;
         }
+        viewModel.ScrollWithMarker = false;
         SeekScrub(TimelineHorizontalOffset);
         if (viewportX < 0 || viewportX > TimelineViewportWidth)
         {
@@ -67,7 +68,9 @@ public partial class OHsWorkstationTimeline
     {
         if (!IsScrubbing) return;
         UpdateScrub(viewportX);
-        if (IsScrubbing && staticScrub && !scrubDragged) SeekViewportPosition(viewportX, scrubStartOffset);
+        if (IsScrubbing && !scrubDragged && viewModel.Waveform is { } waveform &&
+            OHsTimelineViewport.GetPositionAt(viewportX, UserHorizontalOffset, TimelineContentWidth, waveform.Duration) is { } position)
+            RequestClickSeek(position);
         EndScrub();
     }
     internal void EndScrub()

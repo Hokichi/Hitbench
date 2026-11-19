@@ -98,12 +98,27 @@ public static class BeatGridCalculator
     public static TimeSpan? GetAdjacentPosition(IReadOnlyList<UninheritedPoint> uninheritedPoints,
         int subdivision, TimeSpan position, TimeSpan duration, bool forward)
     {
-        if (uninheritedPoints.Count == 0 || !Supported.Contains(subdivision) ||
-            uninheritedPoints.Any(point => point.BPM <= 0) || duration <= TimeSpan.Zero) return null;
+        if (!Supported.Contains(subdivision) || duration <= TimeSpan.Zero || PrepareTiming(uninheritedPoints) is not { } segments)
+            return null;
+        return GetAdjacentPosition(segments, subdivision, position, duration, forward);
+    }
 
-        var segments = uninheritedPoints.Select((point, index) => (Offset: point.Offset, Bpm: point.BPM, Index: index))
-            .OrderBy(item => item.Offset).ThenBy(item => item.Index)
-            .GroupBy(item => item.Offset).Select(group => group.Last()).ToArray();
+    public static TimeSpan? GetNearestPosition(IReadOnlyList<UninheritedPoint> uninheritedPoints,
+        int subdivision, TimeSpan position, TimeSpan duration)
+    {
+        if (!Supported.Contains(subdivision) || duration <= TimeSpan.Zero || PrepareTiming(uninheritedPoints) is not { } segments)
+            return null;
+        position = TimeSpan.FromTicks(Math.Clamp(position.Ticks, 0, duration.Ticks));
+        var before = GetAdjacentPosition(segments, subdivision, position, duration, forward: false, inclusive: true);
+        if (before == position) return before;
+        var after = GetAdjacentPosition(segments, subdivision, position, duration, forward: true);
+        if (before is null) return after;
+        return after is null || position - before.Value <= after.Value - position ? before : after;
+    }
+
+    private static TimeSpan? GetAdjacentPosition((int Offset, int Bpm)[] segments,
+        int subdivision, TimeSpan position, TimeSpan duration, bool forward, bool inclusive = false)
+    {
         TimeSpan? best = null;
         for (var index = 0; index < segments.Length; index++)
         {
@@ -111,7 +126,7 @@ public static class BeatGridCalculator
             var interval = 60000d / segment.Bpm / subdivision;
             var relative = (position.TotalMilliseconds - segment.Offset) / interval;
             var tick = forward ? Math.Max(0, Math.Floor(relative)) : Math.Ceiling(relative);
-            if (interval < 1d / TimeSpan.TicksPerMillisecond)
+            if (!inclusive && interval < 1d / TimeSpan.TicksPerMillisecond)
             {
                 var nextRepresentableMs = (position.Ticks + (forward ? 1d : -1d)) / TimeSpan.TicksPerMillisecond;
                 var representableTick = (nextRepresentableMs - segment.Offset) / interval;
@@ -142,7 +157,7 @@ public static class BeatGridCalculator
                     break;
                 }
                 var candidate = TimeSpan.FromMilliseconds(milliseconds);
-                if (forward ? candidate <= position : candidate >= position) continue;
+                if (forward ? candidate <= position : candidate > position || !inclusive && candidate == position) continue;
                 if (best is null || (forward ? candidate < best : candidate > best)) best = candidate;
                 break;
             }

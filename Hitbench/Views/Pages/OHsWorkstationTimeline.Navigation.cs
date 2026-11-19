@@ -1,4 +1,5 @@
 using Hitbench.Resources.Helpers;
+using Hitbench.Services;
 
 namespace Hitbench.Views.Pages;
 
@@ -60,6 +61,19 @@ public partial class OHsWorkstationTimeline
     }
 
     public Task CancelNavigationAsync() { ResetNavigation(); return NavigationCompletion; }
+
+    internal bool RequestClickSeek(TimeSpan position)
+    {
+        if (deactivationStarted || !viewModel.CanPlay || viewModel.Project is not { } project ||
+            viewModel.Waveform is not { } waveform ||
+            BeatGridCalculator.GetNearestPosition(project.UninheritedPoints, viewModel.Subdivision, position, waveform.Duration) is not { } target)
+            return false;
+        ResetOverviewNavigation();
+        inspectingPreservedNotes = false;
+        if (!viewModel.IsStaticMarker) viewModel.ScrollWithMarker = false;
+        RequestSeek(target);
+        return true;
+    }
 
     private void SeekViewportPosition(double viewportX, double offset)
     {

@@ -121,8 +121,9 @@ public class WorkstationHorizontalWheelTests
         {
             UiTestPump.Run(vm.LoadAsync("project.json", default)); vm.AcknowledgePresentationReady(vm.LoadGeneration);
             vm.SetMarkerMode(true); UiTestPump.Layout(timeline, 600, 180); timeline.ApplyMarkerMode(); UiTestPump.Layout(timeline, 600, 180);
-            timeline.BeginScrub(400); timeline.CompleteScrub(400); UiTestPump.Run(timeline.NavigationCompletion);
-            Assert.That(vm.Position, Is.GreaterThan(TimeSpan.Zero));
+            var click = .007 * timeline.TimelineContentWidth - timeline.TimelineHorizontalOffset;
+            timeline.BeginScrub(click); timeline.CompleteScrub(click); UiTestPump.Run(timeline.NavigationCompletion);
+            Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(125)));
             var calls = audio.SeekCalls;
             timeline.BeginScrub(200); timeline.Reset();
             Assert.That(audio.SeekCalls, Is.EqualTo(calls));
