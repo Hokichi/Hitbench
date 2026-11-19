@@ -696,6 +696,11 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
             activePiano.TryPrepareClose();
         if (workstationPage.HandleVolumeShortcut(key, modifiers, origin) || workstationPage.IsVolumeOverlayOpen) return true;
         if (ShellHeader.HandleOverviewNavigationKey(key, modifiers, origin)) return true;
+        if (key == Key.F2 && modifiers == ModifierKeys.None && SampleManagerHost.Content is ManageSamplesDrawer samples)
+        {
+            if (!isRepeat) DrawerInputCompletion = ObserveDrawerInputAsync(RequestSampleManagerCloseAsync(samples));
+            return true;
+        }
         if (IsDrawerOrigin(origin))
         {
             if (InstrumentalDrawerHost.Content is OHsInstrumentalArrangementDrawer piano && IsDrawerOrigin(origin, piano))
@@ -720,6 +725,8 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
     {
         if (OHsInstrumentalArrangementDrawer.IsTextInput(origin)) return false;
         if (drawer.HandleEditorShortcut(key, modifiers, isRepeat, origin)) return true;
+        if (key == Key.E && modifiers == ModifierKeys.Control)
+            return page.HandlePlaybackKey(key, modifiers, isRepeat, origin);
         if (page.DataContext is not WorkstationPageVM vm) return false;
         if (key == Key.F && modifiers == ModifierKeys.None)
         { if (!isRepeat && vm.CanToggleScrollWithMarker) vm.ScrollWithMarker = !vm.ScrollWithMarker; return true; }

@@ -13,6 +13,28 @@ namespace Hitbench.Test.Presentation;
 [NonParallelizable]
 public class WorkstationShortcutTests
 {
+    [Test]
+    public void ControlEOpensExistingExportOnceWhenEligible()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var dialog = new StubOHsExportDialogService();
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(),
+            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), exportDialog: dialog);
+        var page = new WorkstationPage(vm);
+        try
+        {
+            Assert.That(page.HandlePlaybackKey(Key.E, ModifierKeys.Control, false, page), Is.False);
+            UiTestPump.Run(vm.LoadAsync("project.json", default));
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            Assert.That(page.HandlePlaybackKey(Key.E, ModifierKeys.Control, false, page), Is.True);
+            UiTestPump.Run(page.PlaybackInputCompletion);
+            Assert.That(page.HandlePlaybackKey(Key.E, ModifierKeys.Control, true, page), Is.True);
+            Assert.That(page.HandlePlaybackKey(Key.E, ModifierKeys.Control | ModifierKeys.Shift, false, page), Is.False);
+            Assert.That(dialog.Calls, Is.EqualTo(1));
+        }
+        finally { UiTestPump.Run(page.DeactivateAsync()); }
+    }
+
     [TestCase(Key.D1, false)]
     [TestCase(Key.NumPad1, false)]
     [TestCase(Key.D2, true)]

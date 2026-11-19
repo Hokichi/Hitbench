@@ -387,6 +387,7 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
         {
             (Key.N, ModifierKeys.Control) => viewModel.AddSampleTrackCommand,
             (Key.N, ModifierKeys.Control | ModifierKeys.Shift) => viewModel.AddPianoTrackCommand,
+            (Key.E, ModifierKeys.Control) => viewModel.ExportCommand,
             (Key.F2, ModifierKeys.None) => viewModel.ManageSamplesCommand,
             (Key.F4, ModifierKeys.None) => viewModel.ToggleTracksCollapsedCommand,
             (Key.F5, ModifierKeys.None) => viewModel.ReloadSamplesCommand,

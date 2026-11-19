@@ -148,6 +148,8 @@ public sealed class WorkstationDrawerCoexistenceTests
         UiTestPump.Run(managerOpened); view.UpdateLayout();
         Assert.That(owner.ManageSamplesCommand.CanExecute(null), Is.True);
         Assert.That(AutomationProperties.GetItemStatus(button), Is.EqualTo("Open"));
+        Assert.That(shell.HandleWindowKeyDown(true, Key.F2, ModifierKeys.None, true, samples), Is.True);
+        Assert.That(owner.IsSamplesOpen, Is.True);
         Assert.That(button.ButtonIcon, Is.SameAs(button.FindResource("Close")));
         Assert.That(shell.HandleWindowKeyDown(true, Key.Space, ModifierKeys.None, false, samples), Is.False);
         var follow = owner.ScrollWithMarker;
@@ -156,13 +158,19 @@ public sealed class WorkstationDrawerCoexistenceTests
         foreach (var control in WorkstationControlTree.Descendants(page).OfType<Control>())
             Assert.That(control.IsTabStop, Is.False, control.GetType().Name);
         UiTestPump.Run(manager.EditCommand.ExecuteAsync(manager.Entries.Single())); manager.DraftStem = "renamed";
+        Assert.That(shell.HandleWindowKeyDown(true, Key.F2, ModifierKeys.None, false, samples), Is.True);
+        UiTestPump.Run(shell.DrawerInputCompletion);
+        Assert.That(owner.IsSamplesOpen, Is.True);
+        Assert.That(manager.DraftStem, Is.EqualTo("renamed"));
         UiTestPump.Run(manager.CommitRenameCommand.ExecuteAsync(null));
         Assert.That(track.KeyFiles["C4"], Is.EqualTo("renamed.wav"));
         Assert.That(arrangement.SelectedNoteIds, Is.EqualTo(selected)); Assert.That(arrangement.Notes, Has.Count.EqualTo(1));
-        Assert.That(shell.HandleWindowKeyDown(true, Key.F2, ModifierKeys.None, false, roll), Is.True);
+        Assert.That(shell.HandleWindowKeyDown(true, Key.F2, ModifierKeys.None, false, samples), Is.True);
         UiTestPump.Run(shell.DrawerInputCompletion);
         UiTestPump.Run(Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task);
         Assert.That(owner.IsSamplesOpen, Is.False); Assert.That(editing.IsCompleted, Is.False);
+        Assert.That(shell.HandleWindowKeyDown(true, Key.F2, ModifierKeys.None, true, roll), Is.True);
+        Assert.That(owner.IsSamplesOpen, Is.False);
         Assert.That(AutomationProperties.GetItemStatus(button), Is.EqualTo("Closed"));
         Assert.That(button.ButtonIcon, Is.SameAs(button.FindResource("MusicNote")));
         Assert.That(piano, Is.SameAs(samePiano)); Assert.That(arrangement, Is.SameAs(sameArrangement));
