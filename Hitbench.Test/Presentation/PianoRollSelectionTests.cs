@@ -8,6 +8,44 @@ namespace Hitbench.Test.Presentation;
 public class PianoRollSelectionTests
 {
     [Test]
+    public void SelectPianoClickSeeksOnlyOnEmptyGrid()
+    {
+        var locked = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1400, true);
+        var note = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1500);
+        var roll = new PianoRollView
+        {
+            IsAdditionMode = false, Notes = [locked, note],
+            Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, HorizontalOffset = 100,
+            KeyColumnWidth = 80, LaneHeight = 36, VerticalOffset = 71 * 36,
+            UninheritedPoints = TimingTestData.Points([0], [120])
+        };
+        UiTestPump.Layout(roll, 400, 150);
+        var requests = new List<TimeSpan>();
+        roll.ClickSeekRequested += requests.Add;
+        var empty = new Point(98.8, 18);
+        Assert.That(roll.BeginPointerInteraction(empty), Is.True);
+        Assert.That(roll.CompletePointerInteraction(), Is.True);
+        Assert.That(Math.Abs((requests.Single() - TimeSpan.FromMilliseconds(1188)).Ticks), Is.LessThanOrEqualTo(1));
+
+        foreach (var item in new[] { locked, note })
+        {
+            var bounds = roll.GetNoteBounds(item);
+            var hit = new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
+            Assert.That(roll.BeginPointerInteraction(hit), Is.True);
+            Assert.That(roll.CompletePointerInteraction(), Is.True);
+        }
+        roll.BeginPointerInteraction(empty, ModifierKeys.Control);
+        roll.CompletePointerInteraction();
+        roll.BeginPointerInteraction(empty);
+        roll.UpdatePointerPosition(new Point(105, 60));
+        roll.CompletePointerInteraction();
+        roll.BeginPointerInteraction(empty);
+        roll.CancelInteraction();
+        Assert.That(roll.CompletePointerInteraction(), Is.False);
+        Assert.That(requests, Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public void EnterAndControlEnterFindOffGridNotes()
     {
         var later = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1090);

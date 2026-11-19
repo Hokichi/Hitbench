@@ -85,6 +85,34 @@ public sealed class WorkstationDrawerCoexistenceTests
         presentations.Add(task); view.UpdateLayout(); return task;
     }
 
+    [Test]
+    public void HostedPianoClickSeeksAndDetachedPianoDoesNot()
+    {
+        var showing = ShowPiano();
+        var vm = (WorkstationPageVM)page.DataContext;
+        vm.SelectedSubdivisionIndex = 3;
+        var roll = (PianoRollView)piano.FindName("PianoRoll");
+        roll.IsAdditionMode = false;
+        roll.ContentWidth = 1000;
+        roll.HorizontalOffset = 100;
+        UiTestPump.Layout(roll, 400, 150);
+        var point = new Point(roll.KeyColumnWidth + 18.8, 18);
+        Assert.That(roll.BeginPointerInteraction(point), Is.True);
+        roll.CompletePointerInteraction();
+        UiTestPump.Run(page.Timeline.NavigationCompletion);
+        Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(1250)));
+
+        UiTestPump.Run(shell.RequestSampleManagerCloseAsync(piano));
+        UiTestPump.Run(showing);
+        roll.HorizontalOffset = 100;
+        roll.ContentWidth = 1000;
+        UiTestPump.Layout(roll, 400, 150);
+        Assert.That(roll.BeginPointerInteraction(new Point(roll.KeyColumnWidth + 50, 18)), Is.True);
+        roll.CompletePointerInteraction();
+        UiTestPump.Run(page.Timeline.NavigationCompletion);
+        Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(1250)));
+    }
+
     private (WorkstationPageVM Owner, InstrumentalTrack Track, Task PianoOpened, Task ManagerOpened) UseCoordinatedDrawers(string importOutcome = "accept")
     {
         UiTestPump.Run(page.DeactivateAsync()); UiTestPump.Run(arrangement.DeactivateAsync()); UiTestPump.Run(manager.DeactivateAsync());

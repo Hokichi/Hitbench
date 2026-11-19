@@ -46,6 +46,7 @@ public sealed partial class PianoRollView : Control
     public IReadOnlyList<Guid> SelectedNoteIds {get=>(IReadOnlyList<Guid>)GetValue(SelectedNoteIdsProperty);set=>SetValue(SelectedNoteIdsProperty,value);}
     public static readonly RoutedEvent NoteSelectionRequestedEvent=EventManager.RegisterRoutedEvent(nameof(NoteSelectionRequested),RoutingStrategy.Bubble,typeof(EventHandler<InstrumentalNoteSelectionRequestedEventArgs>),typeof(PianoRollView));
     public event EventHandler<InstrumentalNoteSelectionRequestedEventArgs> NoteSelectionRequested {add=>AddHandler(NoteSelectionRequestedEvent,value);remove=>RemoveHandler(NoteSelectionRequestedEvent,value);}
+    public event Action<TimeSpan>? ClickSeekRequested;
     private ModifierKeys pointerModifiers;
     private Point pointerLast;
     private IReadOnlyList<Guid> gestureIds=[];
@@ -465,6 +466,9 @@ public sealed partial class PianoRollView : Control
         var validDrop = dragTarget is { IsUnchanged: false };
         var copy = dragCopy;
         var timeOffset = grabOffset;
+        var seek = !moved && !IsAdditionMode && note is null && pointerModifiers == ModifierKeys.None &&
+            FindNoteAt(pointerLast) is null && !Notes.Any(item => !IsNoteEditable(item) &&
+                (GetNoteBounds(item).Contains(pointerStart) || GetNoteBounds(item).Contains(pointerLast)));
         CancelInteraction();
 
         if (moved && note is not null)
@@ -490,7 +494,11 @@ public sealed partial class PianoRollView : Control
         {
             if (note is not null) SelectIds(ids, note.Id);
             else if (canPlace) Request(InstrumentalNoteEditKind.Place, Guid.Empty, cell.Key, cell.Time);
-            else if (!IsAdditionMode) SelectIds([], null);
+            else if (!IsAdditionMode)
+            {
+                SelectIds([], null);
+                if (seek) ClickSeekRequested?.Invoke(TimeSpan.FromMilliseconds(cell.Time));
+            }
         }
         return true;
     }

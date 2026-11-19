@@ -139,6 +139,7 @@ public partial class MainWindow
         var instrumentDrawer = drawer is OHsInstrumentalArrangementDrawer or OHsKeysMappingDrawer;
         OHsInstrumentalArrangementDrawer? piano = drawer as OHsInstrumentalArrangementDrawer;
         Action<double>? scrollPiano = null;
+        Action<TimeSpan>? seekPiano = null;
         EventHandler? alignPiano = null;
         EventHandler? expandPiano = null;
         using var cancellation = presentation.Token.Register(() => completion.TrySetResult());
@@ -190,6 +191,13 @@ public partial class MainWindow
                 piano.SetBinding(OHsInstrumentalArrangementDrawer.IsPlaybackMarkerStaticProperty, new Binding("DataContext.IsStaticMarker") { Source = page, Mode = BindingMode.OneWay });
                 scrollPiano = offset => { if (ReferenceEquals(state.Host.Content, piano) && ReferenceEquals(PageHost.Content, page)) page.Timeline.ScrollFromUser(offset); };
                 piano.HorizontalOffsetRequested += scrollPiano;
+                seekPiano = position =>
+                {
+                    if (ReferenceEquals(state.Host.Content, piano) && ReferenceEquals(PageHost.Content, page) &&
+                        state.Phase != OHsSampleDrawerPhase.Closing)
+                        page.Timeline.RequestClickSeek(position);
+                };
+                piano.ClickSeekRequested += seekPiano;
                 alignPiano = (_, _) =>
                 {
                     if (ReferenceEquals(state.Host.Content, piano) && ReferenceEquals(PageHost.Content, page))
@@ -235,6 +243,7 @@ public partial class MainWindow
                     BindingOperations.ClearBinding(piano, OHsInstrumentalArrangementDrawer.IsExpandedProperty);
                     if (alignPiano is not null) piano.LayoutUpdated -= alignPiano;
                     if (scrollPiano is not null) piano.HorizontalOffsetRequested -= scrollPiano;
+                    if (seekPiano is not null) piano.ClickSeekRequested -= seekPiano;
                     BindingOperations.ClearBinding(piano, OHsInstrumentalArrangementDrawer.TimelineContentWidthProperty);
                     BindingOperations.ClearBinding(piano, OHsInstrumentalArrangementDrawer.TimelineViewportWidthProperty);
                     BindingOperations.ClearBinding(piano, OHsInstrumentalArrangementDrawer.TimelineHorizontalOffsetProperty);

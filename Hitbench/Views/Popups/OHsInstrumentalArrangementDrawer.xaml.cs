@@ -35,6 +35,7 @@ public partial class OHsInstrumentalArrangementDrawer : UserControl, IOHsShellDr
     }
     public event EventHandler? CloseRequested;
     public event Action<double>? HorizontalOffsetRequested;
+    public event Action<TimeSpan>? ClickSeekRequested;
     internal void FocusExpansionAction()
     {
         FocusManager.SetFocusedElement(FocusManager.GetFocusScope(ExpansionButton), ExpansionButton);
@@ -86,6 +87,7 @@ public partial class OHsInstrumentalArrangementDrawer : UserControl, IOHsShellDr
     {
         if (attached) return; attached = true;
         offsetDescriptor.AddValueChanged(PianoRoll, OnPianoHorizontalOffsetChanged);
+        PianoRoll.ClickSeekRequested += OnClickSeekRequested;
         viewModel.PropertyChanged += OnStateChanged;
         if (!initialized) { initialized = true; PianoRoll.VerticalOffset = 66 * viewModel.LaneHeight; }
     }
@@ -93,8 +95,10 @@ public partial class OHsInstrumentalArrangementDrawer : UserControl, IOHsShellDr
     {
         if (!attached) return; attached = false;
         offsetDescriptor.RemoveValueChanged(PianoRoll, OnPianoHorizontalOffsetChanged);
+        PianoRoll.ClickSeekRequested -= OnClickSeekRequested;
         viewModel.PropertyChanged -= OnStateChanged; PianoRoll.CancelInteraction();
     }
+    private void OnClickSeekRequested(TimeSpan position) => ClickSeekRequested?.Invoke(position);
     private void OnPianoHorizontalOffsetChanged(object? sender, EventArgs e)
     {
         if (publishingOffset || PianoRoll.HorizontalOffset == TimelineHorizontalOffset) return;

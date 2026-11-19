@@ -205,7 +205,7 @@
                     x:Name="PianoRoll"
                     Width="{Binding PianoRollWidth, ElementName=Drawer, Mode=OneWay}"
                     HorizontalAlignment="Left"
-                    AutomationProperties.HelpText="Left/right arrows navigate timeline beats. Up/down navigate keys. Enter places or selects a note. Ctrl+Enter or Ctrl+click toggles selection. Drag moves notes. Ctrl+drag duplicates them. Alt+arrows move notes. Delete removes selected notes. Right click removes a note. Escape cancels drag, clears selection, then closes. Space plays or pauses. Shift+Space stops."
+                    AutomationProperties.HelpText="Left/right arrows navigate timeline beats. Up/down navigate keys. Enter places or selects a note. In Select mode, click empty time grid space to seek to the nearest subdivision line. Ctrl+Enter or Ctrl+click toggles selection. Drag moves notes. Ctrl+drag duplicates them. Alt+arrows move notes. Delete removes selected notes. Right click removes a note. Escape cancels drag, clears selection, then closes. Space plays or pauses. Shift+Space stops."
                     AutomationProperties.Name="Instrumental piano roll"
                     Background="{DynamicResource Brush.Background.Deepened}"
                     CanEdit="{Binding CanEdit, Mode=OneWay}"

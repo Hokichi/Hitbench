@@ -16,6 +16,34 @@ namespace Hitbench.Test.Presentation;
 [NonParallelizable]
 public class WorkstationNodeInteractionTests
 {
+    [Test]
+    public void SelectTrackClickSeeksOnlyOnEmptyGrid()
+    {
+        var (page, vm, node, view) = CreateEditor();
+        using (view)
+        try
+        {
+            vm.IsAdditionMode = false;
+            vm.SelectedSubdivisionIndex = 3;
+            var grid = Descendants<BeatGridView>(page).First();
+            grid.ContentWidth = 1000;
+            grid.HorizontalOffset = 100;
+            var empty = new Point(18.8, grid.ActualHeight / 2);
+            Assert.That(page.BeginNodePointer(grid, empty, empty), Is.True);
+            UiTestPump.Run(page.CompleteNodePointerAsync());
+            UiTestPump.Run(page.Timeline.NavigationCompletion);
+            Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(1250)));
+
+            var hit = new Point(1, empty.Y);
+            Assert.That(page.BeginNodePointer(grid, hit, hit), Is.True);
+            UiTestPump.Run(page.CompleteNodePointerAsync());
+            UiTestPump.Run(page.Timeline.NavigationCompletion);
+            Assert.That(vm.SelectedSamples, Does.Contain(node));
+            Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(1250)));
+        }
+        finally { UiTestPump.Run(page.DeactivateAsync()); }
+    }
+
     [TestCase(120, 4, 250d, 8d, 0d, false, false)]
     [TestCase(120, 4, 250d, 8d, 1d, true, true)]
     [TestCase(120, 16, 1000d, 32d, 0d, false, true)]

@@ -7,6 +7,7 @@ using System.Windows.Media;
 using Hitbench.Core.Entities;
 using Track = Hitbench.Core.Entities.Track;
 using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Helpers;
 
 namespace Hitbench.Views.Pages;
 
@@ -17,6 +18,7 @@ public partial class OHsWorkstationTrackList
     private BeatGridView? nodeTargetGrid;
     private Sample? pointerNode;
     private Point pointerStart;
+    private Point? pointerClickPoint;
     private bool nodeDragging;
     private bool nodeTargetValid;
     private AdornerLayer? nodeLayer;
@@ -93,6 +95,7 @@ public partial class OHsWorkstationTrackList
             else { viewModel.SelectedTrack = track; viewModel.SetNodeSelection(viewModel.SelectedSamples); }
         }
         pointerInterval = grid.ActiveInterval;
+        pointerClickPoint = gridPoint;
         nodeSourceGrid = grid; nodeSourceTrack = track; pointerNode = sample; pointerStart = pointerLast = pagePoint;
         pointerModifiers = nodeModifiers = modifiers; pointerMoved = false;
         grid.PressedSample = modifiers.HasFlag(ModifierKeys.Control) ? null : sample; grid.SuppressPlacementFeedback = true;
@@ -146,6 +149,7 @@ public partial class OHsWorkstationTrackList
             Math.Abs(pagePoint.Y - pointerStart.Y) >= SystemParameters.MinimumVerticalDragDistance;
         if (pointerNode is null)
         {
+            pointerClickPoint = ReferenceEquals(targetGrid, nodeSourceGrid) ? targetPoint : null;
             if (pointerPlacement) { if (pastThreshold) CancelNodePointer(); return; }
             if (!pointerModifiers.HasFlag(ModifierKeys.Control) && modifiers.HasFlag(ModifierKeys.Control)) { CancelNodePointer(); return; }
             if (pointerModifiers.HasFlag(ModifierKeys.Control)) { pointerMoved |= pastThreshold; return; }
@@ -343,6 +347,8 @@ public partial class OHsWorkstationTrackList
         var click = nodeSourceGrid is not null && !pointerMoved;
         var grid = nodeSourceGrid; var sample = pointerNode; var interval = pointerInterval;
         var placement = pointerPlacement;
+        var clickPoint = pointerClickPoint;
+        var plainClick = pointerModifiers == ModifierKeys.None && nodeModifiers == ModifierKeys.None;
         var toggle = pointerModifiers.HasFlag(ModifierKeys.Control);
         DetachNodePointer();
         if (commit) return await viewModel.CommitNodeDragAsync();
@@ -353,6 +359,12 @@ public partial class OHsWorkstationTrackList
         if (interval is not null) grid.SetActivePosition(interval.Value.StartMilliseconds);
         if (placement && (interval is null || grid.ActiveInterval != interval || !grid.HasPlacementPreview)) return false;
         viewModel.ClearNodeSelection();
+        if (viewModel.IsSelectionMode && plainClick && clickPoint is { } point &&
+            point.X >= 0 && point.X < Math.Min(grid.ActualWidth, grid.ViewportWidth) &&
+            point.Y >= 0 && point.Y < grid.ActualHeight && grid.FindSampleAt(point) is null &&
+            point.X + grid.HorizontalOffset >= 0 && point.X + grid.HorizontalOffset < grid.ContentWidth &&
+            OHsTimelineViewport.GetPositionAt(point.X, grid.HorizontalOffset, grid.ContentWidth, grid.Duration) is { } position)
+            return Timeline?.RequestClickSeek(position) == true;
         if (interval is null) return false;
         return grid.FindActiveSample() is null && grid.RequestSamplePlacement();
     }
@@ -369,6 +381,7 @@ public partial class OHsWorkstationTrackList
         if (regionAdorner is not null) nodeLayer?.Remove(regionAdorner);
         regionAdorner = null; pointerInterval = null; pointerModifiers = nodeModifiers = ModifierKeys.None; pointerMoved = false; pointerPlacement = false;
         pointerNode = null; nodeSourceTrack = null; nodeAdorner = null; nodeLayer = null; nodeDragGroup = []; nodeDragging = false; nodeTargetValid = false;
+        pointerClickPoint = null;
         nodeDragScrollPending = false; nodeWheelRemainder = 0;
         if (IsMouseCaptured) ReleaseMouseCapture();
     }
