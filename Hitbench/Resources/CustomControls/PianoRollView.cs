@@ -49,6 +49,17 @@ public sealed partial class PianoRollView : Control
     private ModifierKeys pointerModifiers;
     private Point pointerLast;
     private IReadOnlyList<Guid> gestureIds=[];
+    private Point pointerStartOffsets;
+    private InstrumentalNoteDrag? noteDrag;
+    private bool dragCopy;
+    private Rect[] dragGhostBounds = [];
+    private (InstrumentalNoteSnapshot[] Notes, bool HasCollision, bool IsUnchanged)? dragTarget;
+    private int? placementTimestamp;
+    private bool IsNoteDragActive => noteDrag is not null;
+    internal IReadOnlyList<InstrumentalNoteSnapshot> DropSilhouetteNotes =>
+        dragTarget is { HasCollision: false, IsUnchanged: false } target ? target.Notes : [];
+    internal bool IsDragSourceHidden(InstrumentalNoteSnapshot note) =>
+        IsNoteDragActive && !dragCopy && IsNoteEditable(note) && gestureIds.Contains(note.Id);
     private void SelectIds(IReadOnlyList<Guid> ids,Guid? anchor)
     {
         var editable = Notes.Where(n => IsNoteEditable(n) && ids.Contains(n.Id)).Select(n => n.Id).ToArray();
@@ -152,8 +163,26 @@ public sealed partial class PianoRollView : Control
     private void OnSystemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (Dispatcher.CheckAccess()) InvalidateContent(); else Dispatcher.BeginInvoke(InvalidateContent); }
     private static void OnGeometryChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    { var roll = (PianoRollView)d; if (e.Property == HorizontalOffsetProperty) { roll.UpdateViewport(); return; } if(e.Property==NotesProperty || e.Property==CanEditProperty || e.Property==DurationProperty || e.Property==ContentWidthProperty || e.Property==LaneHeightProperty || e.Property==KeyColumnWidthProperty || e.Property==ViewportWidthProperty || e.Property==ZoomFactorProperty)roll.CancelInteraction(); if (e.Property == LaneHeightProperty || e.Property == VerticalOffsetProperty) roll.OnMaximumChanged(); if (e.Property == PositionProperty) roll.UpdateMarker(); else roll.InvalidateContent(); }
-    protected override void OnRenderSizeChanged(SizeChangedInfo info) { base.OnRenderSizeChanged(info); OnMaximumChanged(); InvalidateContent(); }
+    {
+        var roll = (PianoRollView)d;
+        if (e.Property == HorizontalOffsetProperty) return;
+        if (e.Property == NotesProperty || e.Property == CanEditProperty || e.Property == DurationProperty ||
+            e.Property == ContentWidthProperty || e.Property == LaneHeightProperty || e.Property == KeyColumnWidthProperty ||
+            e.Property == ViewportWidthProperty || e.Property == ZoomFactorProperty ||
+            e.Property == SubdivisionProperty || e.Property == UninheritedPointsProperty)
+            roll.CancelInteraction();
+        if (e.Property == LaneHeightProperty || e.Property == VerticalOffsetProperty) roll.OnMaximumChanged();
+        if (e.Property == VerticalOffsetProperty) roll.RefreshPointerAfterViewportChange();
+        if (e.Property == PositionProperty) roll.UpdateMarker();
+        else roll.InvalidateContent();
+    }
+    protected override void OnRenderSizeChanged(SizeChangedInfo info)
+    {
+        base.OnRenderSizeChanged(info);
+        OnMaximumChanged();
+        RefreshPointerAfterViewportChange();
+        InvalidateContent();
+    }
     private void OnMaximumChanged()
     { SetValue(MaximumVerticalOffsetPropertyKey, double.IsFinite(LaneHeight) ? Math.Max(0, 108 * LaneHeight - ActualHeight) : 0d); var value = Math.Clamp(VerticalOffset, 0, MaximumVerticalOffset); if (value != VerticalOffset) SetCurrentValue(VerticalOffsetProperty, value); }
     public Rect GetNoteBounds(InstrumentalNoteSnapshot note)
@@ -176,7 +205,7 @@ public sealed partial class PianoRollView : Control
     private bool CellAt(Point p, out string key, out double ms)
     {
         key = ""; ms = 0;
-        if (!CanEdit || LaneHeight <= 0 || !double.IsFinite(LaneHeight) || ContentWidth <= 0 || Duration <= TimeSpan.Zero || p.X < KeyColumnWidth || p.X >= KeyColumnWidth + TimeViewportWidth || p.Y < 0 || p.Y >= ActualHeight) return false;
+        if (!IsEnabled || !CanEdit || LaneHeight <= 0 || !double.IsFinite(LaneHeight) || ContentWidth <= 0 || Duration <= TimeSpan.Zero || p.X < KeyColumnWidth || p.X >= KeyColumnWidth + TimeViewportWidth || p.Y < 0 || p.Y >= ActualHeight) return false;
         var index = 107 - (int)Math.Floor((p.Y + VerticalOffset) / LaneHeight);
         if (index < 0 || index > 107) return false;
         key = InstrumentalKeys.GetName(index); ms = (p.X - KeyColumnWidth + HorizontalOffset) / ContentWidth * Duration.TotalMilliseconds;
@@ -193,13 +222,13 @@ public sealed partial class PianoRollView : Control
     private void Request(InstrumentalNoteEditKind kind, Guid id, string key, double ms)
     {
         if (kind != InstrumentalNoteEditKind.Place && !Notes.Any(n => n.Id == id && IsNoteEditable(n))) return;
-        var candidates = gestureIds.Count > 0 ? gestureIds : SelectedNoteIds.Count > 0 && SelectedNoteIds.Contains(id) ? SelectedNoteIds : new[] { id };
+        var candidates = SelectedNoteIds.Contains(id) ? SelectedNoteIds : new[] { id };
         var ids = kind == InstrumentalNoteEditKind.Place ? [] : Notes.Where(n => IsNoteEditable(n) && candidates.Contains(n.Id)).Select(n => n.Id).ToArray();
         RaiseEvent(new InstrumentalNoteEditRequestedEventArgs(NoteEditRequestedEvent, kind, id, key, ms, ids));
     }
     public bool HandleEditorKey(Key key, ModifierKeys modifiers, bool repeat)
     {
-        if (!CanEdit) return false;
+        if (!IsEnabled || !CanEdit) return false;
         if (repeat && (key is Key.Enter or Key.Delete || modifiers == ModifierKeys.Alt)) return true;
         var selected = Notes.FirstOrDefault(n => n.Id == SelectedNoteId && IsNoteEditable(n));
         if (modifiers == ModifierKeys.Alt && key is Key.Left or Key.Right or Key.Up or Key.Down)
@@ -212,11 +241,18 @@ public sealed partial class PianoRollView : Control
                 Request(InstrumentalNoteEditKind.Move, selected.Id, selected.Key, next.TotalMilliseconds);
             return true;
         }
-        if(key==Key.Enter && modifiers is ModifierKeys.None or ModifierKeys.Control)
+        if (key == Key.Enter && modifiers is ModifierKeys.None or ModifierKeys.Control)
         {
-            var hit=Notes.FirstOrDefault(n=>IsNoteEditable(n) && n.Key==InstrumentalKeys.GetName(activeKey) && BeatGridCalculator.GetContainingInterval(UninheritedPoints,Subdivision,activeMs,Duration.TotalMilliseconds) is {} interval && n.Timestamp==Math.Round(interval.StartMilliseconds,MidpointRounding.AwayFromZero));
-            if(hit is not null){var ids=modifiers==ModifierKeys.Control ? SelectedNoteIds.Contains(hit.Id) ? SelectedNoteIds.Where(id=>id!=hit.Id).ToArray() : [..SelectedNoteIds,hit.Id] : new[]{hit.Id};SelectIds(ids,hit.Id);}
-            else if(modifiers==ModifierKeys.None){if(IsAdditionMode)Request(InstrumentalNoteEditKind.Place,Guid.Empty,InstrumentalKeys.GetName(activeKey),activeMs);else SelectIds([],null);}
+            if (FindActiveCellNote() is { } note)
+            {
+                if (modifiers == ModifierKeys.Control) ToggleNoteSelection(note.Id);
+                else SelectIds([note.Id], note.Id);
+            }
+            else if (modifiers == ModifierKeys.None)
+            {
+                if (IsAdditionMode) Request(InstrumentalNoteEditKind.Place, Guid.Empty, InstrumentalKeys.GetName(activeKey), activeMs);
+                else SelectIds([], null);
+            }
             return true;
         }
         if (modifiers != ModifierKeys.None) return false;
@@ -241,11 +277,57 @@ public sealed partial class PianoRollView : Control
         if (x < HorizontalOffset || x > HorizontalOffset + width) SetCurrentValue(HorizontalOffsetProperty, Math.Clamp(x - width / 2, HorizontalBounds.Minimum, HorizontalBounds.Maximum));
     }
     public bool CancelInteraction()
-    { selectionTimer?.Stop(); var active = pointerInteraction || IsMouseCaptured || PressedKey is not null; SetValue(PressedKeyPropertyKey, null); pointerInteraction = false; pressedNote = null; dragging = false; hover = null; gestureIds=[]; if (IsMouseCaptured) ReleaseMouseCapture(); InvalidateContent(); return active; }
+    {
+        selectionTimer?.Stop();
+        var active = pointerInteraction || IsMouseCaptured || PressedKey is not null;
+        SetValue(PressedKeyPropertyKey, null);
+        pointerInteraction = false;
+        pressedNote = null;
+        dragging = false;
+        hover = null;
+        gestureIds = [];
+        regionSelection.Clear();
+        noteDrag = null;
+        dragTarget = null;
+        dragGhostBounds = [];
+        dragCopy = false;
+        if (IsMouseCaptured) ReleaseMouseCapture();
+        InvalidateContent();
+        return active;
+    }
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
     { base.OnGotKeyboardFocus(e); if(!pointerInteraction)InitializeActiveCell(); InvalidateContent(); }
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnLostKeyboardFocus(e); CancelInteraction(); }
     protected override void OnKeyDown(KeyEventArgs e) { if (HandleEditorKey(e.Key, e.SystemKey, Keyboard.Modifiers, e.IsRepeat)) { e.Handled = true; return; } base.OnKeyDown(e); }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        HandleDragModifier(e);
+    }
+
+    protected override void OnPreviewKeyUp(KeyEventArgs e)
+    {
+        base.OnPreviewKeyUp(e);
+        HandleDragModifier(e);
+    }
+
+    private void HandleDragModifier(KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (!IsNoteDragActive || key is not (Key.LeftCtrl or Key.RightCtrl)) return;
+        UpdateDragModifiers(e.KeyboardDevice.Modifiers);
+        e.Handled = true;
+    }
+
+    internal void UpdateDragModifiers(ModifierKeys modifiers)
+    {
+        var copy = modifiers.HasFlag(ModifierKeys.Control);
+        if (!IsNoteDragActive || copy == dragCopy) return;
+        dragCopy = copy;
+        RefreshPointerCell();
+        InvalidateContent();
+    }
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e); if (PreviewKeyAt(e.GetPosition(this))) { if (!CaptureMouse()) CancelInteraction(); e.Handled = true; return; } if (!CanEdit) return;
@@ -253,57 +335,169 @@ public sealed partial class PianoRollView : Control
         if (!CaptureMouse()) CancelInteraction();
         e.Handled = true;
     }
-    internal bool BeginPointerInteraction(Point p,ModifierKeys modifiers=ModifierKeys.None)
+    internal bool BeginPointerInteraction(Point p, ModifierKeys modifiers = ModifierKeys.None)
     {
         if (!CellAt(p, out var key, out var ms)) return false;
         pointerInteraction = true;
-        pointerModifiers=modifiers;pointerLast=p;gestureIds=[];
+        pointerModifiers = modifiers;
+        pointerStart = pointerLast = p;
+        pointerStartOffsets = new Point(HorizontalOffset, VerticalOffset);
         selectionOrigin = SelectionContentPoint(p);
-        pointerStart = p; pressedNote = FindNoteAt(p); dragging = false; hover = (key, ms);
-        if (pressedNote is not null) { gestureIds=SelectedNoteIds.Contains(pressedNote.Id)?SelectedNoteIds:new[]{pressedNote.Id};InstrumentalKeys.TryGetIndex(pressedNote.Key, out activeKey); activeMs = GridTime(pressedNote.Timestamp); grabOffset = ms - pressedNote.Timestamp; }
-        else { InstrumentalKeys.TryGetIndex(key, out activeKey); activeMs = BeatGridCalculator.GetContainingInterval(UninheritedPoints, Subdivision, ms, Duration.TotalMilliseconds)?.StartMilliseconds ?? ms; }
-        InvalidateContent(); return true;
+        pressedNote = FindNoteAt(p);
+        hover = (key, ms);
+        if (pressedNote is { } note)
+        {
+            gestureIds = SelectedNoteIds.Contains(note.Id) ? SelectedNoteIds : [note.Id];
+            InstrumentalKeys.TryGetIndex(note.Key, out activeKey);
+            activeMs = GridTime(note.Timestamp);
+            grabOffset = ms - note.Timestamp;
+        }
+        else
+        {
+            InstrumentalKeys.TryGetIndex(key, out activeKey);
+            activeMs = BeatGridCalculator.GetContainingInterval(UninheritedPoints, Subdivision, ms,
+                Duration.TotalMilliseconds)?.StartMilliseconds ?? ms;
+        }
+        InvalidateContent();
+        return true;
     }
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e); UpdatePointerPosition(e.GetPosition(this),Keyboard.Modifiers);
     }
-    internal void UpdatePointerPosition(Point p,ModifierKeys modifiers=ModifierKeys.None)
+    internal void UpdatePointerPosition(Point p, ModifierKeys modifiers = ModifierKeys.None)
     {
-        if(pointerInteraction && modifiers.HasFlag(ModifierKeys.Control) && !pointerModifiers.HasFlag(ModifierKeys.Control)){CancelInteraction();return;}
-        if (!double.IsFinite(p.X) || !double.IsFinite(p.Y)) { CancelInteraction(); return; }
-        pointerLast=p;
-        if (pointerInteraction && (Math.Abs(p.X - pointerStart.X) >= SystemParameters.MinimumHorizontalDragDistance || Math.Abs(p.Y - pointerStart.Y) >= SystemParameters.MinimumVerticalDragDistance)) dragging = true;
-        UpdateSelectionScroll();
-        if (CellAt(p, out var key, out var ms))
+        var copy = modifiers.HasFlag(ModifierKeys.Control);
+        if (!double.IsFinite(p.X) || !double.IsFinite(p.Y) ||
+            (pointerInteraction && pressedNote is null && copy && !pointerModifiers.HasFlag(ModifierKeys.Control)))
         {
-            if (pointerInteraction && (Math.Abs(p.X - pointerStart.X) >= SystemParameters.MinimumHorizontalDragDistance || Math.Abs(p.Y - pointerStart.Y) >= SystemParameters.MinimumVerticalDragDistance)) dragging = true;
-            hover = (key, dragging ? ms - grabOffset : ms);
+            CancelInteraction();
+            return;
         }
-        else hover = null;
+        pointerLast = p;
+        if (pointerInteraction && !dragging &&
+            (Math.Abs(p.X - pointerStart.X) >= SystemParameters.MinimumHorizontalDragDistance ||
+             Math.Abs(p.Y - pointerStart.Y) >= SystemParameters.MinimumVerticalDragDistance))
+        {
+            dragging = true;
+            if (pressedNote is { } note) StartNoteDrag(note);
+        }
+        dragCopy = copy;
+        RefreshPointerCell();
+        UpdateSelectionScroll();
         InvalidateContent();
     }
+
+    private void StartNoteDrag(InstrumentalNoteSnapshot note)
+    {
+        noteDrag = InstrumentalNoteDrag.Create(Notes, gestureIds, note.Id, Duration.TotalMilliseconds);
+        if (noteDrag is null) return;
+        var dx = HorizontalOffset - pointerStartOffsets.X - pointerStart.X;
+        var dy = VerticalOffset - pointerStartOffsets.Y - pointerStart.Y;
+        dragGhostBounds = noteDrag.Sources.Select(source =>
+        {
+            var bounds = GetNoteBounds(source);
+            if (!bounds.IsEmpty) bounds.Offset(dx, dy);
+            return bounds;
+        }).ToArray();
+    }
+
+    private void RefreshPointerCell()
+    {
+        hover = CellAt(pointerLast, out var key, out var ms) ? (key, ms) : null;
+        dragTarget = hover is not null ? noteDrag?.GetDestination(key, ms - grabOffset,
+            UninheritedPoints, Subdivision, dragCopy) : null;
+        RefreshRegionSelection();
+    }
+
+    private void RefreshPointerAfterViewportChange()
+    {
+        if (pointerInteraction || hover is not null) RefreshPointerCell();
+    }
+
+    private int? GetPlacementTimestamp()
+    {
+        if (!IsEnabled || !CanEdit || !IsAdditionMode || dragging || pressedNote is not null || hover is not { } cell ||
+            BeatGridCalculator.GetContainingInterval(UninheritedPoints, Subdivision, cell.Time,
+                Duration.TotalMilliseconds) is not { } interval) return null;
+        var timestamp = Math.Round(interval.StartMilliseconds, MidpointRounding.AwayFromZero);
+        if (timestamp >= Duration.TotalMilliseconds || timestamp > int.MaxValue ||
+            Notes.Any(note => note.Key == cell.Key && (note.Timestamp == timestamp ||
+                (IsNoteEditable(note) && GetNoteBounds(note).Contains(pointerLast))))) return null;
+        return (int)timestamp;
+    }
+
+    private void UpdatePlacementFeedback()
+    {
+        placementTimestamp = GetPlacementTimestamp();
+        var key = placementTimestamp is not null ? hover?.Key : null;
+        if (key == PlaceholderKey) return;
+        SetValue(PlaceholderKeyPropertyKey, key);
+        contentDirty = true;
+    }
+
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
         if (PressedKey is not null) { CancelInteraction(); e.Handled = true; return; }
-        if (CompletePointerInteraction()) e.Handled = true;
+        if (CompletePointerInteraction(e.GetPosition(this), Keyboard.Modifiers)) e.Handled = true;
     }
+
+    internal bool CompletePointerInteraction(Point point, ModifierKeys modifiers)
+    {
+        if (!pointerInteraction) return false;
+        UpdatePointerPosition(point, modifiers);
+        CompletePointerInteraction();
+        return true;
+    }
+
     internal bool CompletePointerInteraction()
     {
         if (!pointerInteraction) return false;
-        var note = pressedNote; var moved = dragging; var target = hover; var ids=gestureIds;var rectangle=SelectionContentBounds;var modifiers=pointerModifiers; CancelInteraction();
-        if(modifiers.HasFlag(ModifierKeys.Control)){if(!moved && note is not null)SelectIds(SelectedNoteIds.Contains(note.Id)?SelectedNoteIds.Where(id=>id!=note.Id).ToArray():[..SelectedNoteIds,note.Id],note.Id);return true;}
-        if(IsAdditionMode && moved)return true;
-        if(!IsAdditionMode && note is null && moved){var chosen=Notes.Where(n=>{var bounds=GetNoteBounds(n);bounds.Offset(HorizontalOffset-KeyColumnWidth,VerticalOffset);return bounds.IntersectsWith(rectangle);}).Select(n=>n.Id).ToArray();SelectIds(chosen,chosen.Length>0?chosen[0]:null);return true;}
-        if (CanEdit && target is { } cell)
+        var note = pressedNote;
+        var moved = dragging;
+        var target = hover;
+        var ids = gestureIds;
+        var chosen = IsRectangleGesture ? regionSelection.ToArray() : null;
+        var toggle = pointerModifiers.HasFlag(ModifierKeys.Control);
+        var canPlace = placementTimestamp is not null;
+        var drag = noteDrag;
+        var validDrop = dragTarget is { IsUnchanged: false };
+        var copy = dragCopy;
+        var timeOffset = grabOffset;
+        CancelInteraction();
+
+        if (moved && note is not null)
         {
-            if (note is not null && moved) {gestureIds=ids;Request(InstrumentalNoteEditKind.Move, note.Id, cell.Key, cell.Time);gestureIds=[];}
-            else if(note is not null)SelectIds(ids,note.Id);
-            else if (note is null && !moved){if(IsAdditionMode)Request(InstrumentalNoteEditKind.Place, Guid.Empty, cell.Key, cell.Time);else SelectIds([],null);}
+            if (validDrop && drag is not null && target is { } drop)
+                RaiseEvent(new InstrumentalNoteEditRequestedEventArgs(NoteEditRequestedEvent,
+                    copy ? InstrumentalNoteEditKind.DragCopy : InstrumentalNoteEditKind.DragMove,
+                    note.Id, drop.Key, drop.Time - timeOffset, drag.Sources.Select(source => source.Id).ToArray()));
+            return true;
+        }
+        if (toggle)
+        {
+            if (note is not null) ToggleNoteSelection(note.Id);
+            return true;
+        }
+        if (moved)
+        {
+            if (chosen is not null)
+                SelectIds(chosen, chosen.Length > 0 ? chosen[0] : null);
+            return true;
+        }
+        if (CanEdit && IsEnabled && target is { } cell)
+        {
+            if (note is not null) SelectIds(ids, note.Id);
+            else if (canPlace) Request(InstrumentalNoteEditKind.Place, Guid.Empty, cell.Key, cell.Time);
+            else if (!IsAdditionMode) SelectIds([], null);
         }
         return true;
     }
+
+    private void ToggleNoteSelection(Guid noteId) => SelectIds(SelectedNoteIds.Contains(noteId)
+        ? SelectedNoteIds.Where(id => id != noteId).ToArray() : [.. SelectedNoteIds, noteId], noteId);
+
     protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
     { base.OnMouseRightButtonDown(e); if(RemoveNoteAt(e.GetPosition(this)))e.Handled=true; }
     internal bool RemoveNoteAt(Point point)

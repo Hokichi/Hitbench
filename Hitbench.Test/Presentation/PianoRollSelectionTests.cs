@@ -8,6 +8,62 @@ namespace Hitbench.Test.Presentation;
 public class PianoRollSelectionTests
 {
     [Test]
+    public void EnterAndControlEnterFindOffGridNotes()
+    {
+        var later = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1090);
+        var early = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1040);
+        var locked = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1010, true);
+        var next = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1125);
+        var roll = new PianoRollView
+        {
+            IsAdditionMode = false, Notes = [later, locked, early, next],
+            Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, HorizontalOffset = 100,
+            LaneHeight = 36, VerticalOffset = 71 * 36, UninheritedPoints = TimingTestData.Points([0], [120])
+        };
+        UiTestPump.Layout(roll, 400, 150);
+        roll.InitializeActiveCell();
+        var selections = new List<InstrumentalNoteSelectionRequestedEventArgs>();
+        roll.NoteSelectionRequested += (_, e) =>
+        {
+            selections.Add(e);
+            roll.SelectedNoteIds = e.NoteIds;
+            roll.SelectedNoteId = e.AnchorId;
+        };
+        roll.HandleEditorKey(Key.Enter, ModifierKeys.None, false);
+        Assert.That(selections.Last().NoteIds, Is.EqualTo(new[] { early.Id }));
+        roll.HandleEditorKey(Key.Enter, ModifierKeys.Control, false);
+        Assert.That(selections.Last().NoteIds, Is.Empty);
+
+        var onGrid = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1000);
+        roll.Notes = [later, early, onGrid];
+        roll.HandleEditorKey(Key.Enter, ModifierKeys.None, false);
+        Assert.That(selections.Last().NoteIds, Is.EqualTo(new[] { onGrid.Id }));
+    }
+
+    [Test]
+    public void KeyboardSelectionExcludesTheRoundedStartOfTheNextInterval()
+    {
+        var nearEnd = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 144);
+        var next = new InstrumentalNoteSnapshot(Guid.NewGuid(), "D4", 146);
+        var roll = new PianoRollView
+        {
+            IsAdditionMode = false, Notes = [nearEnd, next],
+            Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, Subdivision = 3,
+            LaneHeight = 36, VerticalOffset = 69 * 36, UninheritedPoints = TimingTestData.Points([0], [137])
+        };
+        UiTestPump.Layout(roll, 400, 150);
+        roll.InitializeActiveCell();
+        var selections = new List<InstrumentalNoteSelectionRequestedEventArgs>();
+        roll.NoteSelectionRequested += (_, e) => selections.Add(e);
+        roll.HandleEditorKey(Key.Enter, ModifierKeys.None, false);
+        Assert.That(selections.Last().NoteIds, Is.Empty);
+        roll.HandleEditorKey(Key.Down, ModifierKeys.None, false);
+        roll.HandleEditorKey(Key.Down, ModifierKeys.None, false);
+        roll.HandleEditorKey(Key.Enter, ModifierKeys.None, false);
+        Assert.That(selections.Last().NoteIds, Is.EqualTo(new[] { nearEnd.Id }));
+    }
+
+    [Test]
     public void KeyMouseDownHighlightsUntilInteractionEnds()
     {
         var roll = new PianoRollView { KeyColumnWidth = 80, Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000 };

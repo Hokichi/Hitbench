@@ -16,6 +16,44 @@ namespace Hitbench.Test.Presentation;
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class InstrumentalDrawerInputTests
 {
+    [TestCase(InstrumentalNoteEditKind.DragCopy)]
+    [TestCase(InstrumentalNoteEditKind.DragMove)]
+    public void DrawerRoutesNoteDragThroughInstrumentalTransaction(InstrumentalNoteEditKind kind)
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var context = new InstrumentalTrackContext("project.json", null, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var messenger = new WeakReferenceMessenger();
+        var first = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1000);
+        var second = new InstrumentalNoteSnapshot(Guid.NewGuid(), "E4", 1250);
+        var vm = new InstrumentalArrangementDrawerVM(InstrumentalArrangementTestContext.Create(
+            new(context, "Piano", 100, new Dictionary<string, string>(), [first, second], null, 0),
+            [0], [120], TimeSpan.Zero, 4, 32), messenger, new ImmediateUiScheduler());
+        var edits = new List<Hitbench.Resources.Messages.ReplaceInstrumentalNotesRequestedMessage>();
+        messenger.Register<Hitbench.Resources.Messages.ReplaceInstrumentalNotesRequestedMessage>(edits, (_, message) => edits.Add(message));
+        UiTestPump.Run(vm.InitializeAsync(default));
+        var drawer = new OHsInstrumentalArrangementDrawer(vm);
+        try
+        {
+            var roll = (PianoRollView)drawer.FindName("PianoRoll");
+            roll.RaiseEvent(new InstrumentalNoteEditRequestedEventArgs(PianoRollView.NoteEditRequestedEvent,
+                kind, first.Id, "D4", 2000, [first.Id, second.Id]));
+            var request = edits.Single();
+            var moved = request.DesiredNotes.Where(note => request.AffectedNoteIds.Contains(note.Id)).ToArray();
+            Assert.That(moved.Select(note => (note.Key, note.Timestamp)), Is.EqualTo(new[] { ("D4", 2000), ("F#4", 2250) }));
+            if (kind == InstrumentalNoteEditKind.DragCopy)
+            {
+                Assert.That(request.DesiredNotes, Does.Contain(first).And.Contain(second));
+                Assert.That(request.AffectedNoteIds, Has.None.EqualTo(first.Id).And.None.EqualTo(second.Id));
+            }
+            else Assert.That(request.AffectedNoteIds, Is.EqualTo(new[] { first.Id, second.Id }));
+        }
+        finally
+        {
+            UiTestPump.Run(vm.DeactivateAsync());
+            messenger.UnregisterAll(edits);
+        }
+    }
+
     [Test]
     public void MappingHeaderUsesSecondaryActionAndClosesThroughMessageHandoff()
     {

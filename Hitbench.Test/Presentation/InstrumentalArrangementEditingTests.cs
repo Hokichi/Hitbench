@@ -8,6 +8,98 @@ namespace Hitbench.Test.Presentation;
 
 public class InstrumentalArrangementEditingTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task DragDropPreservesFormationAndIdentity(bool copy)
+    {
+        var a = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1000);
+        var b = new InstrumentalNoteSnapshot(Guid.NewGuid(), "E4", 1250);
+        var locked = new InstrumentalNoteSnapshot(Guid.NewGuid(), "G4", 1500, true);
+        await CheckDropAsync([a, b, locked], (vm, requests) =>
+        {
+            vm.DropNotes([a.Id, b.Id, locked.Id], a.Id, "D4", 2060, copy);
+            var edit = requests.Single();
+            var destination = edit.DesiredNotes.Where(note => edit.AffectedNoteIds.Contains(note.Id)).ToArray();
+            Assert.That(destination.Select(note => (note.Key, note.Timestamp)),
+                Is.EqualTo(new[] { ("D4", 2000), ("F#4", 2250) }));
+            Assert.That(edit.DesiredNotes, Does.Contain(locked));
+            if (copy)
+            {
+                Assert.That(edit.DesiredNotes, Does.Contain(a).And.Contain(b));
+                Assert.That(destination.Select(note => note.Id), Has.None.EqualTo(a.Id).And.None.EqualTo(b.Id));
+            }
+            else Assert.That(edit.AffectedNoteIds, Is.EqualTo(new[] { a.Id, b.Id }));
+            Assert.That(edit.DesiredNotes, Has.Count.EqualTo(copy ? 5 : 3));
+        });
+    }
+
+    [Test]
+    public async Task DragDropKeepsWholeFormationInBounds()
+    {
+        var a = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1000);
+        var b = new InstrumentalNoteSnapshot(Guid.NewGuid(), "B9", 1250);
+        await CheckDropAsync([a, b], (vm, requests) =>
+        {
+            vm.DropNotes([a.Id, b.Id], a.Id, "C#4", 2000, false);
+            Assert.That(requests, Is.Empty);
+            vm.DropNotes([a.Id, b.Id], a.Id, "C4", 9950, false);
+            Assert.That(requests.Single().DesiredNotes.Select(note => note.Timestamp), Is.EqualTo(new[] { 9625, 9875 }));
+        });
+    }
+
+    [Test]
+    public async Task DragCopyRejectsPartialOverlapButMoveAllowsItsOwnCells()
+    {
+        var a = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1000);
+        var b = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1250);
+        var locked = new InstrumentalNoteSnapshot(Guid.NewGuid(), "D4", 1250, true);
+        await CheckDropAsync([a, b, locked], (vm, requests) =>
+        {
+            vm.DropNotes([a.Id, b.Id], a.Id, "C4", 1250, true);
+            Assert.That(vm.ErrorMessage, Is.Not.Null);
+            vm.DropNotes([a.Id, b.Id], a.Id, "D4", 1250, false);
+            Assert.That(requests, Is.Empty);
+            vm.DropNotes([a.Id, b.Id], a.Id, "C4", 1250, false);
+            Assert.That(requests.Single().DesiredNotes, Is.EqualTo(new[]
+            {
+                a with { Timestamp = 1250 }, b with { Timestamp = 1500 }, locked
+            }));
+        });
+    }
+
+    [Test]
+    public Task DragDropRequiresAUsableBeat()
+    {
+        var note = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1000);
+        return CheckDropAsync([note], (vm, requests) =>
+        {
+            vm.DropNotes([note.Id], note.Id, "D4", 2000, true);
+            Assert.That(requests, Is.Empty);
+        }, hasTiming: false);
+    }
+
+    private async Task CheckDropAsync(InstrumentalNoteSnapshot[] notes,
+        Action<InstrumentalArrangementDrawerVM, List<ReplaceInstrumentalNotesRequestedMessage>> assert, bool hasTiming = true)
+    {
+        var context = new InstrumentalTrackContext("project.json", null, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var snapshot = new InstrumentalTrackSnapshot(context, "Piano", 100, new Dictionary<string, string>(), notes, null, 0);
+        var messenger = new WeakReferenceMessenger();
+        var requests = new List<ReplaceInstrumentalNotesRequestedMessage>();
+        messenger.Register<ReplaceInstrumentalNotesRequestedMessage>(this, (_, message) => requests.Add(message));
+        var vm = new InstrumentalArrangementDrawerVM(InstrumentalArrangementTestContext.Create(
+            snapshot, hasTiming ? TimingTestData.Points([0], [120]) : [], TimeSpan.Zero, 4, 32), messenger, new ImmediateUiScheduler());
+        try
+        {
+            await vm.InitializeAsync(default);
+            assert(vm, requests);
+        }
+        finally
+        {
+            await vm.DeactivateAsync();
+            messenger.UnregisterAll(this);
+        }
+    }
+
     [Test]
     public async Task MixedSelectionsCannotCopyOrDeleteReadOnlyNotes()
     {

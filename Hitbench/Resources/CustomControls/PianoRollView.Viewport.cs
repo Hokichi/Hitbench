@@ -17,7 +17,6 @@ public sealed partial class PianoRollView
         if (retainedViewport.Update(HorizontalOffset, TimeViewportWidth, IsPlaybackMarkerStatic)) contentDirty = true;
         contentTransform.X = retainedViewport.Translation;
         contentClip.Rect = new Rect(Math.Max(0, KeyColumnWidth), 0, TimeViewportWidth, Math.Max(0, ActualHeight));
-        if (hover is not null && CellAt(pointerLast, out var key, out var ms)) hover = (key, ms);
     }
     private Rect RetainedBounds(Rect bounds)
     { if (!bounds.IsEmpty) bounds.Offset(HorizontalOffset - retainedViewport.Origin, 0); return bounds; }

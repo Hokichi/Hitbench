@@ -2,7 +2,6 @@ using Hitbench.Core.Entities;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Input;
 using Hitbench.Core.Constants;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
@@ -30,11 +29,25 @@ public sealed partial class PianoRollView
         AddVisualChild(chromeVisual); AddVisualChild(contentHost); AddVisualChild(feedbackVisual); AddVisualChild(markerVisual);
         markerVisual.Transform = markerTransform; markerVisual.Clip = markerClip;
     }
-    private void InvalidateContent() { SetValue(PlaceholderKeyPropertyKey, IsAdditionMode && CanEdit && hover is { } cell ? cell.Key : null); retainedViewport.Invalidate(); contentDirty = true; InvalidateVisual(); }
+    private void InvalidateContent()
+    {
+        UpdatePlacementFeedback();
+        retainedViewport.Invalidate();
+        contentDirty = true;
+        InvalidateVisual();
+    }
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.Property == HorizontalOffsetProperty) { UpdateViewport(); UpdateMarker(); return; }
+        if (e.Property == HorizontalOffsetProperty)
+        {
+            RefreshPointerAfterViewportChange();
+            UpdatePlacementFeedback();
+            UpdateViewport();
+            UpdateMarker();
+            return;
+        }
+        if (e.Property == IsEnabledProperty && !IsEnabled) CancelInteraction();
         if (e.Property != PositionProperty && (e.Property == IsEnabledProperty ||
             e.Property.GetMetadata(GetType()) is FrameworkPropertyMetadata metadata && (metadata.AffectsRender || metadata.AffectsMeasure))) InvalidateContent();
     }
@@ -100,10 +113,10 @@ public sealed partial class PianoRollView
         BeatGridDrawing.Draw(dc, this, UninheritedPoints, Subdivision, Duration.TotalMilliseconds, ContentWidth,
             retainedViewport.Origin + retainedViewport.Start, retainedViewport.Width, ActualHeight, false);
         dc.Pop(); dc.Pop();
-        foreach (var note in Notes.OrderBy(n => n.Id == SelectedNoteId))
+        foreach (var note in Notes.OrderBy(note => IsRectangleGesture ? IsNoteVisuallySelected(note) : note.Id == SelectedNoteId))
         {
-            var rect = RetainedBounds(GetNoteBounds(note)); if (rect.IsEmpty || !rect.IntersectsWith(new Rect(KeyColumnWidth + retainedViewport.Start, 0, retainedViewport.Width, ActualHeight)) || dragging && !IsAdditionMode && IsNoteEditable(note) && gestureIds.Contains(note.Id)) continue;
-            var chosen = SelectedNoteIds.Contains(note.Id) || note.Id == SelectedNoteId;
+            var rect = RetainedBounds(GetNoteBounds(note)); if (rect.IsEmpty || !rect.IntersectsWith(new Rect(KeyColumnWidth + retainedViewport.Start, 0, retainedViewport.Width, ActualHeight)) || IsDragSourceHidden(note)) continue;
+            var chosen = IsNoteVisuallySelected(note);
             if (!IsNoteEditable(note))
             {
                 var lockedBorder = new Pen(hc ? SystemColors.WindowTextBrush : BrushOr(null, "Brush.Border.Subtle"), 1) { DashStyle = DashStyles.Dash };
@@ -123,31 +136,38 @@ public sealed partial class PianoRollView
     {
         if (ActualWidth <= KeyColumnWidth || ActualHeight <= 0 || LaneHeight <= 0 || !double.IsFinite(LaneHeight)) return;
         var hc = SystemParameters.HighContrast;
-        var text = hc ? SystemColors.WindowTextBrush : BrushOr(Foreground, "Brush.Text.Primary");
         var marker = hc ? SystemColors.WindowTextBrush : BrushOr(MarkerBrush, Hitbench.Resources.Helpers.OHsTrackPalette.DefaultResourceKey);
         var selection = hc ? SystemColors.HighlightBrush : BrushOr(SelectionBrush, "Brush.Navy");
-        var cue = hc ? SystemColors.HighlightTextBrush : BrushOr(SelectionCueBrush, "Brush.Node.SelectedOutline");
-        var border = new Pen(hc ? SystemColors.WindowTextBrush : BrushOr(NodeBorderBrush, "Brush.Border.Default"), 1);
+        var cue = hc ? SystemColors.WindowTextBrush : BrushOr(SelectionCueBrush, "Brush.Node.SelectedOutline");
+        var outline = new Pen(cue, 2);
         dc.PushClip(new RectangleGeometry(new Rect(KeyColumnWidth, 0, TimeViewportWidth, ActualHeight)));
-        if(pointerInteraction && dragging && !IsAdditionMode && !pointerModifiers.HasFlag(ModifierKeys.Control) && pressedNote is null)
-            dc.DrawRectangle(null,new Pen(selection,1),SelectionViewportBounds);
-        if(dragging && pressedNote is {} anchor && hover is {} destination && !IsAdditionMode)
+        if (IsRectangleGesture) dc.DrawRectangle(null, new Pen(selection, 1), SelectionViewportBounds);
+        if (IsNoteDragActive)
         {
-            InstrumentalKeys.TryGetIndex(anchor.Key,out var originalPitch);InstrumentalKeys.TryGetIndex(destination.Key,out var targetPitch);
-            var time=BeatGridCalculator.GetNearestTimestamp(UninheritedPoints,Subdivision,destination.Time,Duration.TotalMilliseconds);
-            if(time is {} timestamp)foreach(var note in Notes.Where(n=>IsNoteEditable(n) && gestureIds.Contains(n.Id)))
+            foreach (var note in DropSilhouetteNotes)
             {
-                InstrumentalKeys.TryGetIndex(note.Key,out var pitch);pitch+=targetPitch-originalPitch;
-                var movedTime=(long)note.Timestamp+timestamp-anchor.Timestamp;
-                if(pitch is <0 or >107 || movedTime<0 || movedTime>=Duration.TotalMilliseconds || movedTime>int.MaxValue)continue;
-                var bounds=GetNoteBounds(note with{Key=InstrumentalKeys.GetName(pitch),Timestamp=(int)movedTime});
-                if(!bounds.IsEmpty)OHsSampleNodeDrawing.Draw(dc,marker,new Pen(cue,2),OHsSampleNodeDrawing.Inset(bounds));
+                var bounds = GetNoteBounds(note);
+                if (bounds.IsEmpty) continue;
+                bounds = OHsSampleNodeDrawing.Inset(bounds);
+                if (!hc) dc.PushOpacity(TryFindResource("Opacity.Disabled") is double opacity ? opacity : .4);
+                OHsSampleNodeDrawing.Draw(dc, hc ? SystemColors.WindowBrush : marker, null, bounds);
+                if (!hc) dc.Pop();
+                OHsSampleNodeDrawing.Draw(dc, null, outline, bounds);
+            }
+            var ghostOutline = hc ? new Pen(SystemColors.WindowBrush, 2) : outline;
+            foreach (var sourceBounds in dragGhostBounds)
+            {
+                if (sourceBounds.IsEmpty) continue;
+                var bounds = sourceBounds;
+                bounds.Offset(pointerLast.X, pointerLast.Y);
+                OHsSampleNodeDrawing.Draw(dc, marker, ghostOutline, OHsSampleNodeDrawing.Inset(bounds));
             }
         }
-        if (IsAdditionMode && hover is { } cell)
+        if (placementTimestamp is { } timestamp && hover is { } cell)
         {
-            var ts = dragging ? BeatGridCalculator.GetNearestTimestamp(UninheritedPoints, Subdivision, cell.Time, Duration.TotalMilliseconds) : BeatGridCalculator.GetContainingInterval(UninheritedPoints, Subdivision, cell.Time, Duration.TotalMilliseconds) is { } interval ? (int?)Math.Round(interval.StartMilliseconds, MidpointRounding.AwayFromZero) : null;
-            if (ts is { } t) { var rect = GetNoteBounds(new(Guid.Empty, cell.Key, t)); if (!rect.IsEmpty) OHsSampleNodeDrawing.Draw(dc, marker, new Pen(cue, 2), OHsSampleNodeDrawing.Inset(rect)); }
+            var bounds = GetNoteBounds(new(Guid.Empty, cell.Key, timestamp));
+            if (!bounds.IsEmpty) OHsSampleNodeDrawing.Draw(dc, marker,
+                hc ? new Pen(SystemColors.HighlightTextBrush, 2) : outline, OHsSampleNodeDrawing.Inset(bounds));
         }
         dc.Pop();
     }

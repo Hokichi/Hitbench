@@ -141,6 +141,10 @@ public partial class OHsInstrumentalArrangementDrawer : UserControl, IOHsShellDr
         {
             case InstrumentalNoteEditKind.Place: viewModel.PlaceNote(e.Key, e.RequestedMilliseconds); break;
             case InstrumentalNoteEditKind.Move: viewModel.MoveNotes(e.NoteIds, e.NoteId, e.Key, e.RequestedMilliseconds); break;
+            case InstrumentalNoteEditKind.DragMove:
+            case InstrumentalNoteEditKind.DragCopy:
+                viewModel.DropNotes(e.NoteIds, e.NoteId, e.Key, e.RequestedMilliseconds, e.Kind == InstrumentalNoteEditKind.DragCopy);
+                break;
             case InstrumentalNoteEditKind.Remove: viewModel.RemoveNotes(e.NoteIds); break;
         }
         e.Handled = true;

@@ -57,6 +57,30 @@ public sealed partial class InstrumentalArrangementDrawerVM
         }
         ReplaceNotes(result,movingIds.ToArray(),targetKey);
     }
+    internal void DropNotes(IReadOnlyList<Guid> ids, Guid anchorId, string targetKey, double requestedMilliseconds, bool copy)
+    {
+        if (!CanEdit) return;
+        var drag = InstrumentalNoteDrag.Create(Notes, ids, anchorId, Duration.TotalMilliseconds);
+        if (drag?.GetDestination(targetKey, requestedMilliseconds, UninheritedPoints, Subdivision, copy) is not { } target ||
+            target.IsUnchanged) return;
+        if (target.HasCollision)
+        {
+            ErrorMessage = "Choose valid notes inside the song without overlapping key/time pairs.";
+            return;
+        }
+
+        if (copy)
+        {
+            var added = target.Notes.Select(note => note with { Id = Guid.NewGuid() }).ToArray();
+            ReplaceNotes([.. Notes, .. added], added.Select(note => note.Id).ToArray(), targetKey);
+            return;
+        }
+
+        var moved = target.Notes.ToDictionary(note => note.Id);
+        ReplaceNotes(Notes.Select(note => moved.GetValueOrDefault(note.Id, note)).ToArray(),
+            target.Notes.Select(note => note.Id).ToArray(), targetKey);
+    }
+
     public void RemoveNotes(IReadOnlyList<Guid> ids)
     { var removed = Notes.Where(n => ids.Contains(n.Id) && IsNoteEditable(n)).Select(n => n.Id).ToHashSet(); if (removed.Count > 0) ReplaceNotes(Notes.Where(n=>!removed.Contains(n.Id)).ToArray(),removed.ToArray()); }
     [RelayCommand(CanExecute=nameof(CanEdit))] private void SelectAllNotes()=>SetNoteSelection(Notes.Select(n=>n.Id).ToArray(),Notes.FirstOrDefault()?.Id);
