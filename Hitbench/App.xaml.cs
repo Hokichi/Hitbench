@@ -38,7 +38,7 @@ public partial class App : Application
         registrations.AddSingleton<OHsMapsetSampleImportService>();
         registrations.AddSingleton<IOHsMidiFileReader, OHsMidiFileReader>();
         registrations.AddSingleton<IOHsMidiImportDialogService>(_ => new OHsMidiImportDialogService(
-            () => Current.MainWindow, Current.Dispatcher, (source, points) => new OHsMidiImportPopupVM(source, points)));
+            () => Current.MainWindow, Current.Dispatcher, (source, points, names) => new OHsMidiImportPopupVM(source, points, names)));
         registrations.AddSingleton<IOHsMapsetSampleImportDialogService>(_ =>
             new OHsMapsetSampleImportDialogService(() => Current.MainWindow, Current.Dispatcher));
         registrations.AddSingleton<IOHsSkinDefaultsService, OHsSkinDefaultsService>();

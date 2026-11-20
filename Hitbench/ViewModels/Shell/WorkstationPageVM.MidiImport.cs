@@ -60,21 +60,18 @@ public partial class WorkstationPageVM
             if (!IsCurrent()) return;
             var source = await midiReader!.ReadAsync(file, token);
             if (!IsCurrent()) return;
-            if ((source.ExcludedPitchCount > 0 || source.ExcludedPercussionParts.Count > 0) &&
-                !await midiDialogs.ConfirmExclusionsAsync(source, token)) return;
-            if (!IsCurrent()) return;
-            var mapper = new OHsMidiImportMapper();
-            OHsMidiImportMode? mode = !source.HasExplicitTempo ? OHsMidiImportMode.ProjectBpm :
-                mapper.MatchesTiming(source, points) ? OHsMidiImportMode.AsIs : await midiDialogs.ChooseTimingAsync(source, points, token);
-            if (mode is null || !IsCurrent()) return;
             var existingNames = project.Tracks.Select(t => t.Name).ToArray();
-            var proposals = await Task.Run(() => mapper.Map(source, points, subdivision, duration, mode.Value, existingNames), token);
-            if (!IsCurrent()) return;
-            var batch = proposals.Select(p => new InstrumentalTrack { Name = p.Name,
+            bool CanCommit() => IsCurrent() && project.Tracks.Select(track => track.Name).SequenceEqual(existingNames, StringComparer.Ordinal);
+            var selection = await midiDialogs.ShowWizardAsync(source, points, existingNames, token);
+            if (selection is null || !CanCommit()) return;
+            var mapper = new OHsMidiImportMapper();
+            var proposals = await Task.Run(() => mapper.Map(source, points, subdivision, duration, selection, token), token);
+            if (!CanCommit()) return;
+            var batch = proposals.Select(p => new InstrumentalTrack { Name = p.Name, Color = p.Color,
                 Notes = p.Notes.Select(n => new InstrumentalNote { Key = n.Key, Timestamp = n.Timestamp, IsReadOnly = n.IsReadOnly }).ToList() }).ToArray();
             await uiScheduler.InvokeAsync(() =>
             {
-                if (!IsCurrent()) return;
+                if (!CanCommit()) return;
                 var oldSelection = SelectedTrack;
                 try
                 {

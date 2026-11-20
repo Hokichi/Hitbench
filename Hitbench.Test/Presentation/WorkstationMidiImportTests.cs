@@ -8,11 +8,11 @@ namespace Hitbench.Test.Presentation;
 
 public class WorkstationMidiImportTests
 {
-    [TestCase(false, OHsMidiImportMode.AsIs, 1333, 0)]
-    [TestCase(true, OHsMidiImportMode.AsIs, 2000, 1)]
-    [TestCase(true, OHsMidiImportMode.ClosestBeat, 2000, 1)]
-    [TestCase(true, OHsMidiImportMode.ProjectBpm, 1333, 1)]
-    public async Task SelectedTimingModeControlsAtomicImport(bool explicitTempo, OHsMidiImportMode mode, int expected, int prompts)
+    [TestCase(false, OHsMidiImportMode.ProjectBpm, 1333)]
+    [TestCase(true, OHsMidiImportMode.AsIs, 2000)]
+    [TestCase(true, OHsMidiImportMode.ClosestBeat, 2000)]
+    [TestCase(true, OHsMidiImportMode.ProjectBpm, 1333)]
+    public async Task SelectedTimingModeControlsAtomicImport(bool explicitTempo, OHsMidiImportMode mode, int expected)
     {
         var reader = new StubOHsMidiFileReader { Read = (_, _) => Task.FromResult(OHsMidiImportMapperTests.Source(explicitTempo: explicitTempo)) };
         var dialogs = new StubOHsMidiImportDialogService { Mode = mode };
@@ -22,7 +22,8 @@ public class WorkstationMidiImportTests
             await Ready(vm);
             await vm.ImportMidiCommand.ExecuteAsync(null); await vm.FlushSavesAsync();
             Assert.That(((InstrumentalTrack)project.Tracks.Single()).Notes.Single().Timestamp, Is.EqualTo(expected));
-            Assert.That(dialogs.TimingChoiceCalls, Is.EqualTo(prompts));
+            Assert.That(dialogs.WizardCalls, Is.EqualTo(1));
+            Assert.That(dialogs.DefaultMode, Is.EqualTo(explicitTempo ? OHsMidiImportMode.AsIs : OHsMidiImportMode.ProjectBpm));
             Assert.That(saves.Writes, Is.EqualTo(1));
             Assert.That(vm.SelectedTrack, Is.SameAs(project.Tracks[0]));
             Assert.That(vm.CanImportMidi, Is.True);
@@ -31,7 +32,7 @@ public class WorkstationMidiImportTests
     }
 
     [Test]
-    public async Task MatchingTempoPreservesExpressiveTimingWithoutPrompt()
+    public async Task MatchingTempoOpensWizardAndDefaultsToExpressiveTiming()
     {
         var reader = new StubOHsMidiFileReader { Read = (_, _) => Task.FromResult(OHsMidiImportMapperTests.Source(123)) };
         var dialogs = new StubOHsMidiImportDialogService();
@@ -39,7 +40,7 @@ public class WorkstationMidiImportTests
         try
         {
             await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null);
-            Assert.That(dialogs.TimingChoiceCalls, Is.Zero);
+            Assert.That(dialogs.WizardCalls, Is.EqualTo(1));
             Assert.That(((InstrumentalTrack)project.Tracks.Single()).Notes.Single().Timestamp, Is.EqualTo(128));
         }
         finally { await vm.DeactivateAsync(); }
@@ -80,9 +81,17 @@ public class WorkstationMidiImportTests
     [TestCase(false)]
     public async Task CanceledPickerOrTimingChoiceDoesNotWrite(bool picker)
     {
-        var dialogs = new StubOHsMidiImportDialogService { Path = picker ? null : "song.mid", Mode = null };
+        var dialogs = new StubOHsMidiImportDialogService { Path = picker ? null : "song.mid", CancelWizard = true };
         var (vm, saves, project) = Create(new(), dialogs);
-        try { await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null); Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); Assert.That(dialogs.Errors, Is.Empty); }
+        try
+        {
+            await Ready(vm);
+            await vm.ImportMidiCommand.ExecuteAsync(null);
+            Assert.That(dialogs.WizardCalls, Is.EqualTo(picker ? 0 : 1));
+            Assert.That(project.Tracks, Is.Empty);
+            Assert.That(saves.Writes, Is.Zero);
+            Assert.That(dialogs.Errors, Is.Empty);
+        }
         finally { await vm.DeactivateAsync(); }
     }
 
@@ -90,10 +99,11 @@ public class WorkstationMidiImportTests
     public async Task RejectedExclusionsAbortWholeBatch()
     {
         var source = OHsMidiImportMapperTests.Source();
-        var reader = new StubOHsMidiFileReader { Read = (_, _) => Task.FromResult(new OHsMidiImportSource(source.FileName, 480, true, source.Tempos, source.Parts, 1, [])) };
-        var dialogs = new StubOHsMidiImportDialogService { AcceptExclusions = false };
+        var reader = new StubOHsMidiFileReader { Read = (_, _) => Task.FromResult(new OHsMidiImportSource(source.FileName,
+            480, true, source.Tempos, source.Parts, 1, [], source.Tracks.Select(track => track with { ExcludedPitchCount = 1 }).ToArray())) };
+        var dialogs = new StubOHsMidiImportDialogService { CancelWizard = true };
         var (vm, saves, project) = Create(reader, dialogs);
-        try { await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null); Assert.That(dialogs.ExclusionCalls, Is.EqualTo(1)); Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); }
+        try { await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null); Assert.That(dialogs.SawExclusions, Is.True); Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); }
         finally { await vm.DeactivateAsync(); }
     }
 
@@ -107,6 +117,7 @@ public class WorkstationMidiImportTests
         {
             await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null);
             Assert.That(dialogs.Errors.Single().Message, Is.EqualTo("broken MIDI"));
+            Assert.That(dialogs.WizardCalls, Is.Zero);
             Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); Assert.That(vm.CanPlay, Is.True); Assert.That(vm.CanImportMidi, Is.True);
         }
         finally { await vm.DeactivateAsync(); }
@@ -123,6 +134,29 @@ public class WorkstationMidiImportTests
             await Ready(vm); var import = vm.ImportMidiCommand.ExecuteAsync(null); await entered.Task;
             project.UninheritedPoints.Add(new() { Offset = 1000, BPM = 240 }); release.SetResult(OHsMidiImportMode.ProjectBpm);
             await import; Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); Assert.That(dialogs.Errors, Is.Empty);
+        }
+        finally { release.TrySetResult(null); await vm.DeactivateAsync(); }
+    }
+
+    [Test]
+    public async Task ChangedProjectTrackNameRejectsStaleReview()
+    {
+        var entered = new TaskCompletionSource();
+        var release = new TaskCompletionSource<OHsMidiImportMode?>();
+        var dialogs = new StubOHsMidiImportDialogService { Choose = _ => { entered.SetResult(); return release.Task; } };
+        var (vm, saves, project) = Create(new(), dialogs);
+        var existing = new Track { Name = "Existing" };
+        project.Tracks.Add(existing);
+        try
+        {
+            await Ready(vm);
+            var operation = vm.ImportMidiCommand.ExecuteAsync(null);
+            await entered.Task;
+            existing.Name = "Renamed";
+            release.SetResult(OHsMidiImportMode.AsIs);
+            await operation;
+            Assert.That(project.Tracks, Is.EqualTo(new[] { existing }));
+            Assert.That(saves.Writes, Is.Zero);
         }
         finally { release.TrySetResult(null); await vm.DeactivateAsync(); }
     }

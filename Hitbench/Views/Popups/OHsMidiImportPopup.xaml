@@ -5,11 +5,10 @@
     xmlns:c="clr-namespace:Hitbench.Resources.CustomControls"
     xmlns:h="clr-namespace:Hitbench.Resources.Helpers"
     xmlns:m="clr-namespace:Hitbench.Resources.DataModels"
-    Width="640"
+    xmlns:converters="clr-namespace:Hitbench.Resources.Converters"
+    Width="640" Height="472"
     h:KeyboardNavigationPolicy.SuppressTabNavigation="True"
-    PopupTitle="Import MIDI"
-    ShowCloseButton="False"
-    SizeToContent="Height">
+    PopupTitle="Import MIDI" SizeToContent="Manual">
     <c:BasePopup.Resources>
         <Style
             x:Key="OHsMidiModesStyle"
@@ -22,6 +21,7 @@
             BasedOn="{StaticResource {x:Type c:SegmentedToggleOption}}"
             TargetType="c:SegmentedToggleOption">
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         </Style>
         <DataTemplate x:Key="OHsMidiProjectBpmTemplate">
             <StackPanel Style="{StaticResource BaseStackPanelStyle}">
@@ -55,64 +55,244 @@
                 </Grid>
             </StackPanel>
         </DataTemplate>
+        <converters:OHsMidiTrackColorBrushConverter x:Key="OHsMidiTrackColorBrushConverter" />
+        <Style x:Key="OHsMidiStepLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Label}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="Complete">
+                    <Setter Property="FontFamily" Value="{DynamicResource Bold}" />
+                    <Setter Property="FontWeight" Value="Bold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="Active">
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Navy.Text}" />
+                    <Setter Property="FontFamily" Value="{DynamicResource Bold}" />
+                    <Setter Property="FontWeight" Value="Bold" />
+                    <Setter Property="TextDecorations" Value="Underline" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OHsMidiTrackListStyle" TargetType="ListBox" BasedOn="{StaticResource BaseListBoxStyle}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+            <Setter Property="ItemsPanel" Value="{StaticResource OHsVirtualizedDrawerItemsPanel}" />
+        </Style>
+        <Style x:Key="OHsMidiTrackItemStyle" TargetType="ListBoxItem" BasedOn="{StaticResource PlainListBoxItemStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style x:Key="OHsMidiTrackColorActionStyle" TargetType="Button" BasedOn="{StaticResource FolderActionButtonStyle}">
+            <Setter Property="Width" Value="{StaticResource Size.Control.Primary}" />
+            <Setter Property="Height" Value="{StaticResource Size.Control.Primary}" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}" />
+        </Style>
+        <Style x:Key="OHsMidiColorPreviewStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
+            <Setter Property="CornerRadius" Value="{StaticResource Radius.Node}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OHsMidiColorChipStyle" TargetType="Border" BasedOn="{StaticResource OHsMidiColorPreviewStyle}">
+            <Setter Property="Background" Value="{Binding Color, Mode=OneWay, Converter={StaticResource OHsMidiTrackColorBrushConverter}}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Color, Mode=OneWay}" Value="{x:Null}">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Track.Default}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OHsMidiExclusionCardStyle" TargetType="Border" BasedOn="{StaticResource CardBorderStyle}">
+            <Setter Property="Background" Value="{DynamicResource Brush.Warning.Dark}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Warning}" />
+        </Style>
+        <Style x:Key="OHsMidiExclusionTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextStyle}">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+        </Style>
+        <Style x:Key="OHsMidiTooltipTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextStyle}">
+            <Setter Property="MaxWidth" Value="272" />
+            <Setter Property="MaxHeight" Value="192" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <DataTemplate x:Key="OHsMidiTrackRowTemplate" DataType="{x:Type m:OHsMidiTrackDraft}">
+            <Border Margin="4,4" Padding="8" Style="{StaticResource CardBorderStyle}">
+                <Grid Style="{StaticResource BaseGridStyle}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <CheckBox MinWidth="{StaticResource Size.Control.Primary}"
+                              MinHeight="{StaticResource Size.Control.Primary}"
+                              AutomationProperties.Name="{Binding InclusionName, Mode=OneWay}"
+                              IsEnabled="{Binding CanSelect, Mode=OneWay}"
+                              IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                              Style="{StaticResource RegularCheckBoxStyle}" />
+                    <TextBlock Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center"
+                               Style="{StaticResource BodyTextStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                               Text="{Binding SourceLabel, Mode=OneWay}">
+                        <TextBlock.ToolTip>
+                            <TextBlock Style="{StaticResource OHsMidiTooltipTextStyle}" Text="{Binding SourceLabel, Mode=OneWay}" />
+                        </TextBlock.ToolTip>
+                    </TextBlock>
+                    <TextBox Grid.Column="2" Margin="0,0,8,0"
+                             Visibility="{Binding CanSelect, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                             AutomationProperties.Name="{Binding NameInputName, Mode=OneWay}"
+                             IsEnabled="{Binding IsSelected, Mode=OneWay}"
+                             Style="{StaticResource OHsTrackAppearanceNameInputStyle}"
+                             Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" />
+                    <Button Grid.Column="3" Click="OnOpenColor" HorizontalAlignment="Right"
+                            Visibility="{Binding CanSelect, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                            AutomationProperties.Name="{Binding ColorInputName, Mode=OneWay}"
+                            ToolTip="{Binding ColorInputName, Mode=OneWay}" ToolTipService.ShowsToolTipOnKeyboardFocus="True"
+                            IsEnabled="{Binding IsSelected, Mode=OneWay}" Style="{StaticResource OHsMidiTrackColorActionStyle}">
+                        <StackPanel Orientation="Horizontal" Style="{StaticResource BaseStackPanelStyle}">
+                            <Border Width="12" Height="16" Margin="0,0,4,0" Style="{StaticResource OHsMidiColorChipStyle}" />
+                            <c:Icon Width="10" Height="10" Path="{StaticResource Pen}"
+                                    Color="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}, Mode=OneWay}" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Grid.Column="2" Grid.ColumnSpan="2" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Style="{StaticResource BodyTextStyle}" Text="{Binding UnavailableReason, Mode=OneWay}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="OHsMidiReviewRowTemplate" DataType="{x:Type m:OHsMidiImportTarget}">
+            <Border Margin="4" Padding="12" Style="{StaticResource CardBorderStyle}">
+                <Grid Style="{StaticResource BaseGridStyle}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="12" Height="12" Margin="0,0,8,0" Style="{StaticResource OHsMidiColorChipStyle}" />
+                    <TextBlock Grid.Column="1" Style="{StaticResource BodyTextStyle}" Text="{Binding Name, Mode=OneWay}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
     </c:BasePopup.Resources>
-    <ScrollViewer
-        h:KeyboardNavigationPolicy.SuppressTabNavigation="True"
-        HorizontalScrollBarVisibility="Disabled"
-        Style="{StaticResource BaseScrollViewerStyle}"
-        VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24,8,24,24" Style="{StaticResource BaseStackPanelStyle}">
-            <c:SegmentedToggleGroup
-                x:Name="TimingModes"
-                AutomationProperties.HelpText="{Binding FullTimingText, Mode=OneWay}"
-                AutomationProperties.Name="MIDI import timing"
-                SelectedValue="{Binding SelectedMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                Style="{StaticResource OHsMidiModesStyle}">
-                <c:SegmentedToggleOption
-                    AutomationProperties.Name="Import as-is"
-                    Content="Import as-is"
-                    Style="{StaticResource OHsMidiModeStyle}"
-                    Value="{x:Static m:OHsMidiImportMode.AsIs}" />
-                <c:SegmentedToggleOption
-                    AutomationProperties.Name="Import and resnap to closest beat"
-                    Content="Import and resnap to closest beat"
-                    Style="{StaticResource OHsMidiModeStyle}"
-                    Value="{x:Static m:OHsMidiImportMode.ClosestBeat}" />
-                <c:SegmentedToggleOption
-                    AutomationProperties.HelpText="{Binding FullTimingText, Mode=OneWay}"
-                    AutomationProperties.Name="Import and resnap to the current BPM"
-                    Content="{Binding Mode=OneWay}"
-                    ContentTemplate="{StaticResource OHsMidiProjectBpmTemplate}"
-                    Style="{StaticResource OHsMidiModeStyle}"
-                    Value="{x:Static m:OHsMidiImportMode.ProjectBpm}" />
-            </c:SegmentedToggleGroup>
-            <Grid Margin="0,16,0,0" Style="{StaticResource BaseGridStyle}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="8" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <c:BalloonButton
-                    x:Name="CloseAction"
-                    Grid.Column="1"
-                    AutomationProperties.Name="Cancel MIDI import"
-                    ButtonIcon="{StaticResource Close}"
-                    Click="OnCancel"
-                    Style="{StaticResource OHsPopupCloseActionStyle}"
-                    ToolTip="Cancel MIDI import (Esc)" />
-                <c:BalloonButton
-                    x:Name="ImportAction"
-                    Grid.Column="3"
-                    AutomationProperties.Name="Import MIDI"
-                    ButtonIcon="{StaticResource Download}"
-                    ButtonText="Import"
-                    Click="OnImport"
-                    IsEnabled="{Binding CanImport, Mode=OneWay}"
-                    ShouldShowText="True"
-                    Style="{StaticResource OHsBalloonConfirmActionStyle}"
-                    ToolTip="Import MIDI (Enter)" />
-            </Grid>
+    <c:BasePopup.PopupTitleContent>
+        <StackPanel Style="{StaticResource BaseStackPanelStyle}">
+            <TextBlock Text="Import MIDI" Style="{StaticResource OHsPopupTitleTextStyle}" />
+            <UniformGrid Columns="3" Margin="0,4,0,0" AutomationProperties.Name="Import progress">
+                <TextBlock x:Name="TracksProgress" Text="1. Tracks" Style="{StaticResource OHsMidiStepLabelStyle}" />
+                <TextBlock x:Name="ConflictsProgress" Text="2. Conflicts" Style="{StaticResource OHsMidiStepLabelStyle}" />
+                <TextBlock x:Name="ImportProgress" Text="3. Import" Style="{StaticResource OHsMidiStepLabelStyle}" />
+            </UniformGrid>
         </StackPanel>
-    </ScrollViewer>
+    </c:BasePopup.PopupTitleContent>
+    <Grid Margin="24,0" Style="{StaticResource BaseGridStyle}" h:KeyboardNavigationPolicy.SuppressTabNavigation="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid x:Name="StepHost" ClipToBounds="True" Style="{StaticResource BaseGridStyle}">
+            <ListBox x:Name="TrackList" AutomationProperties.Name="MIDI tracks"
+                     ItemsSource="{Binding Tracks, Mode=OneWay}" Style="{StaticResource OHsMidiTrackListStyle}"
+                     ItemContainerStyle="{StaticResource OHsMidiTrackItemStyle}" ItemTemplate="{StaticResource OHsMidiTrackRowTemplate}" />
+            <ScrollViewer x:Name="ConflictsBody" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto" Style="{StaticResource BaseScrollViewerStyle}">
+                <StackPanel Margin="4" Style="{StaticResource BaseStackPanelStyle}">
+                <c:SegmentedToggleGroup
+                    x:Name="TimingModes"
+                    AutomationProperties.HelpText="{Binding FullTimingText, Mode=OneWay}"
+                    AutomationProperties.Name="MIDI import timing"
+                    SelectedValue="{Binding SelectedMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    Style="{StaticResource OHsMidiModesStyle}">
+                    <c:SegmentedToggleOption
+                        AutomationProperties.Name="Import as-is"
+                        Content="Import as-is"
+                        Style="{StaticResource OHsMidiModeStyle}"
+                        Value="{x:Static m:OHsMidiImportMode.AsIs}" />
+                    <c:SegmentedToggleOption
+                        AutomationProperties.Name="Import and resnap to closest beat"
+                        Content="Import and resnap to closest beat"
+                        Style="{StaticResource OHsMidiModeStyle}"
+                        Value="{x:Static m:OHsMidiImportMode.ClosestBeat}" />
+                    <c:SegmentedToggleOption
+                        AutomationProperties.HelpText="{Binding FullTimingText, Mode=OneWay}"
+                        AutomationProperties.Name="Import and resnap to the current BPM"
+                        Content="{Binding Mode=OneWay}"
+                        ContentTemplate="{StaticResource OHsMidiProjectBpmTemplate}"
+                        Style="{StaticResource OHsMidiModeStyle}"
+                        Value="{x:Static m:OHsMidiImportMode.ProjectBpm}">
+                        <c:SegmentedToggleOption.ToolTip>
+                            <TextBlock Style="{StaticResource OHsMidiTooltipTextStyle}" Text="{Binding FullTimingText, Mode=OneWay}" />
+                        </c:SegmentedToggleOption.ToolTip>
+                    </c:SegmentedToggleOption>
+                </c:SegmentedToggleGroup>
+
+                    <Border Margin="0,8,0,4" Padding="12" Style="{StaticResource OHsMidiExclusionCardStyle}"
+                            Visibility="{Binding HasExclusions, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Style="{StaticResource OHsMidiExclusionTextStyle}" Text="{Binding ExclusionText, Mode=OneWay}" />
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+            <Grid x:Name="ImportBody" Visibility="Collapsed" Style="{StaticResource BaseGridStyle}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Margin="4,4,4,8" Style="{StaticResource BodyTextStyle}" Text="{Binding TimingChoice, Mode=OneWay}" />
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding ReviewTargets, Mode=OneWay}"
+                              Style="{StaticResource OHsVirtualizedDrawerItemsStyle}" ItemTemplate="{StaticResource OHsMidiReviewRowTemplate}" />
+            </Grid>
+            <Grid Style="{StaticResource BaseGridStyle}" Background="{DynamicResource Brush.Overlay}"
+                  Visibility="{Binding IsColorPanelOpen, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Border Width="304" MaxWidth="{Binding ActualWidth, ElementName=StepHost, Mode=OneWay}"
+                        HorizontalAlignment="Right" Style="{StaticResource CardBorderStyle}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                                  Style="{StaticResource BaseScrollViewerStyle}">
+                        <StackPanel Style="{StaticResource BaseStackPanelStyle}">
+                            <Grid Margin="0,0,0,8" Style="{StaticResource BaseGridStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Style="{StaticResource BodyTextStyle}"
+                                           Text="{Binding ColorTrackName, Mode=OneWay}" />
+                                <Border Grid.Column="1" Width="24" Height="24" VerticalAlignment="Center"
+                                        Style="{StaticResource OHsMidiColorPreviewStyle}"
+                                        Background="{Binding ColorDraft, Mode=OneWay, Converter={StaticResource OHsMidiTrackColorBrushConverter}}" />
+                            </Grid>
+                            <c:OHsColorPicker x:Name="ColorInput" Height="144" Style="{StaticResource OHsTrackColorPickerStyle}"
+                                              AutomationProperties.Name="Track color"
+                                              SelectedColor="{Binding ColorDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <c:ValueSlider x:Name="HueInput" Margin="0,8,0,8" Minimum="0" Maximum="360" SmallChange="1" LargeChange="15"
+                                           Style="{StaticResource OHsTrackHueSliderStyle}" AutomationProperties.Name="Hue"
+                                           Value="{Binding Hue, ElementName=ColorInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <WrapPanel HorizontalAlignment="Right">
+                                <c:BalloonButton x:Name="CancelColorAction" Margin="0,0,8,0" ButtonText="Cancel"
+                                                 ButtonIcon="{StaticResource Ban}" AutomationProperties.Name="Cancel color edit"
+                                                 ShouldShowText="True" Style="{StaticResource OHsBalloonDestructiveActionStyle}"
+                                                 Command="{Binding CancelColorCommand, Mode=OneWay}" />
+                                <c:BalloonButton x:Name="SaveColorAction" ButtonText="Save"
+                                                 ButtonIcon="{StaticResource Check}" AutomationProperties.Name="Save track color"
+                                                 ShouldShowText="True" Style="{StaticResource OHsBalloonConfirmActionStyle}"
+                                                 Command="{Binding SaveColorCommand, Mode=OneWay}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+        </Grid>
+        <Grid Grid.Row="1" Margin="0,12,0,0" Style="{StaticResource BaseGridStyle}">
+            <c:BalloonButton x:Name="BackAction" Visibility="Collapsed" HorizontalAlignment="Left" ButtonText="Back" ShouldShowText="True"
+                             AutomationProperties.Name="Back" Style="{StaticResource OHsBalloonNavInfoActionStyle}"
+                             ButtonIcon="{StaticResource AngleLeft}" Command="{Binding BackCommand, Mode=OneWay}" />
+            <c:BalloonButton x:Name="ForwardAction" HorizontalAlignment="Right" ButtonText="Next" ShouldShowText="True"
+                             AutomationProperties.Name="Next" Style="{StaticResource OHsBalloonConfirmActionStyle}"
+                             ButtonIcon="{StaticResource AngleRight}" IsEnabled="{Binding CanAdvance, Mode=OneWay}" Click="OnForward" />
+        </Grid>
+    </Grid>
 </c:BasePopup>

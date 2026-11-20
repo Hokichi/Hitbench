@@ -14,6 +14,48 @@ namespace Hitbench.Test.Presentation;
 
 public class WorkstationMidiImportIntegrationTests
 {
+    [Test]
+    public async Task SelectedTargetsPersistWithEditedColorAndName()
+    {
+        using var midi = OHsMidiTestData.File(480,
+            OHsMidiTestData.Track(new SetTempoEvent(500000)),
+            OHsMidiTestData.Track(new SequenceTrackNameEvent("Piano"), Note(60, 0),
+                new NoteOnEvent((SevenBitNumber)64, (SevenBitNumber)100) { Channel = (FourBitNumber)1, DeltaTime = 480 }),
+            OHsMidiTestData.Track(new SequenceTrackNameEvent("Bass"), Note(48, 0)));
+        var path = Path.GetTempFileName();
+        await File.WriteAllBytesAsync(path, midi.ToArray());
+        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new()] };
+        var saves = new DelayedProjectFileService();
+        saves.Release();
+        var dialogs = new StubOHsMidiImportDialogService
+        {
+            Path = path,
+            EditDraft = wizard =>
+            {
+                Assert.That(wizard.Tracks.Select(track => track.CanSelect), Is.EqualTo(new[] { false, true, true }));
+                wizard.Tracks[1].Name = "Keys";
+                wizard.OpenColorPanel(1, "#FFFFFF");
+                wizard.ColorDraft = "#C164A0";
+                wizard.SaveColorCommand.Execute(null);
+                wizard.Tracks[2].IsSelected = false;
+            }
+        };
+        var vm = Create(project, saves, dialogs);
+        try
+        {
+            await Ready(vm);
+            await vm.ImportMidiCommand.ExecuteAsync(null);
+            await vm.FlushSavesAsync();
+            Assert.That(dialogs.Errors, Is.Empty);
+            var tracks = ProjectDataSerializer.Deserialize(saves.LatestJson!).Tracks.Cast<InstrumentalTrack>().ToArray();
+            Assert.That(tracks.Select(track => track.Name), Is.EqualTo(new[] { "Keys", "Keys (1)" }));
+            Assert.That(tracks.Select(track => track.Color), Is.All.EqualTo("#C164A0"));
+            Assert.That(tracks.Select(track => track.Notes.Single().Timestamp), Is.EqualTo(new[] { 0, 500 }));
+            Assert.That(saves.Writes, Is.EqualTo(1));
+        }
+        finally { await vm.DeactivateAsync(); File.Delete(path); }
+    }
+
     [TestCase(OHsMidiImportMode.AsIs, 1250)]
     [TestCase(OHsMidiImportMode.ClosestBeat, 1250)]
     [TestCase(OHsMidiImportMode.ProjectBpm, 667)]
@@ -30,7 +72,7 @@ public class WorkstationMidiImportIntegrationTests
         try
         {
             await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null); await vm.FlushSavesAsync();
-            Assert.That(dialogs.Errors, Is.Empty); Assert.That(dialogs.TimingChoiceCalls, Is.EqualTo(1));
+            Assert.That(dialogs.Errors, Is.Empty); Assert.That(dialogs.WizardCalls, Is.EqualTo(1));
             Assert.That(project.Tracks, Has.Count.EqualTo(2));
             Assert.That(project.Tracks.Select(t => t.Name), Is.EqualTo(new[] { "Piano", "Piano (1)" }));
             Assert.That(project.Tracks.Cast<InstrumentalTrack>().SelectMany(t => t.Notes).Select(n => n.Timestamp), Is.All.EqualTo(expected));
@@ -110,12 +152,12 @@ public class WorkstationMidiImportIntegrationTests
         var path = Path.GetTempFileName(); await File.WriteAllBytesAsync(path, midi.ToArray());
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new()] };
         var saves = new DelayedProjectFileService(); saves.Release();
-        var dialogs = new StubOHsMidiImportDialogService { Path = path, AcceptExclusions = false };
+        var dialogs = new StubOHsMidiImportDialogService { Path = path, CancelWizard = true };
         var vm = Create(project, saves, dialogs);
         try
         {
             await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null); await vm.FlushSavesAsync();
-            Assert.That(dialogs.ExclusionCalls, Is.EqualTo(1)); Assert.That(dialogs.Errors, Is.Empty);
+            Assert.That(dialogs.SawExclusions, Is.True); Assert.That(dialogs.Errors, Is.Empty);
             Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero);
         }
         finally { await vm.DeactivateAsync(); File.Delete(path); }

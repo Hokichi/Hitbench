@@ -12,12 +12,18 @@ public class OHsMidiImportDialogServiceTests
     {
         var messages = new List<string>();
         var service = new OHsMidiImportDialogService(() => throw new InvalidOperationException("Native owner must not be read"), Dispatcher.CurrentDispatcher,
-            (s, p) => new(s, p), picker: _ => Task.FromResult<string?>("selected.mid"),
-            present: (vm, _) => { vm.SelectedMode = OHsMidiImportMode.ProjectBpm; return Task.FromResult(true); },
-            message: (title, text, confirm, _) => { messages.Add(text); return Task.FromResult(!confirm); });
+            (s, p, names) => new(s, p, names), picker: _ => Task.FromResult<string?>("selected.mid"),
+            present: (vm, _) =>
+            {
+                vm.NextCommand.Execute(null);
+                vm.SelectedMode = OHsMidiImportMode.ProjectBpm;
+                vm.NextCommand.Execute(null);
+                return Task.FromResult(true);
+            },
+            message: (_, text, _) => { messages.Add(text); return Task.CompletedTask; });
         Assert.That(Complete(service.PickFileAsync(default)), Is.EqualTo("selected.mid"));
-        Assert.That(Complete(service.ChooseTimingAsync(Services.OHsMidiImportMapperTests.Source(), [new() { Offset = 0, BPM = 180 }], default)), Is.EqualTo(OHsMidiImportMode.ProjectBpm));
-        Assert.That(Complete(service.ConfirmExclusionsAsync(Services.OHsMidiImportMapperTests.Source(), default)), Is.False);
+        Assert.That(Complete(service.ShowWizardAsync(Services.OHsMidiImportMapperTests.Source(),
+            [new() { Offset = 0, BPM = 180 }], [], default))?.Mode, Is.EqualTo(OHsMidiImportMode.ProjectBpm));
         UiTestPump.Run(service.ShowErrorAsync("Cannot import MIDI", "broken", default));
         Assert.That(messages.Last(), Is.EqualTo("broken"));
     }
@@ -26,9 +32,10 @@ public class OHsMidiImportDialogServiceTests
     public void CancellationAfterPresenterCannotAcceptMode()
     {
         using var canceled = new CancellationTokenSource();
-        var service = new OHsMidiImportDialogService(() => null, Dispatcher.CurrentDispatcher, (s, p) => new(s, p),
+        var service = new OHsMidiImportDialogService(() => null, Dispatcher.CurrentDispatcher, (s, p, names) => new(s, p, names),
             present: (_, _) => { canceled.Cancel(); return Task.FromResult(true); });
-        Assert.That(() => UiTestPump.Run(service.ChooseTimingAsync(Services.OHsMidiImportMapperTests.Source(), [new() { Offset = 0, BPM = 180 }], canceled.Token)), Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(() => UiTestPump.Run(service.ShowWizardAsync(Services.OHsMidiImportMapperTests.Source(),
+            [new() { Offset = 0, BPM = 180 }], [], canceled.Token)), Throws.InstanceOf<OperationCanceledException>());
     }
 
     private static T Complete<T>(Task<T> task) { UiTestPump.Run(task); return task.GetAwaiter().GetResult(); }
