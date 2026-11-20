@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Data;
 using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
@@ -7,6 +9,7 @@ using Hitbench.ViewModels.Shell;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
 using Hitbench.Views.Shell;
+using Hitbench.Test;
 
 namespace Hitbench.Test.Presentation;
 
@@ -35,9 +38,38 @@ public sealed class OHsShellHeaderPlaybackTests
     private WorkstationPage CreatePage()
     {
         audio = new StubWorkstationAudioService(); playback = new MarkerPlaybackCoordinator(audio, Task.Delay);
-        vm = new WorkstationPageVM(new StubWorkstationSourceService(), playback, new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher),
+        var source = new StubWorkstationSourceService();
+        var defaultLoad = source.Load;
+        source.Load = (path, token) => path is "markers-first.json" or "markers-second.json"
+            ? Task.FromResult(new WorkstationSource("map", "song", new ProjectData
+            {
+                UninheritedPoints = TimingTestData.Points([0], [120]),
+                ControlPoints = [new() { Timestamp = 0 }, new() { Timestamp = path == "markers-first.json" ? 1000 : 2000 }]
+            }))
+            : defaultLoad(path, token);
+        vm = new WorkstationPageVM(source, playback, new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher),
             projectFiles: new StubProjectFileService((_, _, _) => Task.FromResult("saved.json")), messenger: messenger);
         page = new WorkstationPage(vm, messenger); pages.Add(page); return page;
+    }
+
+    [Test]
+    public void HeaderControlPointLinesFollowProjectAndClearOnReturn()
+    {
+        UiTestPump.Run(shell.ReturnHomeAsync());
+        Open("markers-first.json");
+        var waveform = (WaveformView)Overview.Template.FindName("PART_Waveform", Overview);
+        Assert.That(waveform.ControlPointTimestamps, Is.SameAs(vm.ControlPointTimestamps));
+        Assert.That(waveform.ControlPointTimestamps, Is.EqualTo(new[] { 0, 1000 }));
+        Assert.That(BindingOperations.GetBinding(waveform, WaveformView.ControlPointTimestampsProperty)!.Mode, Is.EqualTo(BindingMode.OneWay));
+        var state = vm.ControlPointsState!;
+        vm.DeleteControlPointCommand.Execute(new DeleteControlPointRequestedMessage(state.Context, state.Points.Single(p => p.Timestamp == 1000).Id));
+        Assert.That(waveform.ControlPointTimestamps, Is.EqualTo(new[] { 0 }));
+        UiTestPump.Run(shell.ReturnHomeAsync());
+        Assert.That(waveform.ControlPointTimestamps, Is.Null);
+        Open("markers-second.json");
+        waveform = (WaveformView)Overview.Template.FindName("PART_Waveform", Overview);
+        Assert.That(waveform.ControlPointTimestamps, Is.SameAs(vm.ControlPointTimestamps));
+        Assert.That(waveform.ControlPointTimestamps, Is.EqualTo(new[] { 0, 2000 }));
     }
     private void Open(string path = "project.json")
     {
@@ -65,9 +97,61 @@ public sealed class OHsShellHeaderPlaybackTests
     {
         vm.ScrollWithMarker = true;
         var seeks = audio.SeekCalls;
-        Assert.That(Overview.BeginNavigation(SurfaceWidth * .6), Is.True);
+        Assert.That(Overview.BeginNavigation(Overview.VisibleRegionLeft + .5 * Overview.VisibleRegionWidth, fromViewportThumb: true), Is.True);
         Overview.UpdateNavigation(SurfaceWidth * .7); Overview.EndNavigation(); view.UpdateLayout();
         Assert.That(vm.ScrollWithMarker, Is.False);
+        Assert.That(audio.SeekCalls, Is.EqualTo(seeks));
+    }
+
+    [Test]
+    public void StaticHeaderThumbDragSeeksToLatestCenter()
+    {
+        vm.SetMarkerMode(true);
+        UiTestPump.Run(vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(5)));
+        view.UpdateLayout();
+        var grab = SurfaceWidth * .5;
+        Assert.That(Overview.BeginNavigation(grab, fromViewportThumb: true), Is.True);
+        Overview.UpdateNavigation(SurfaceWidth * .6);
+        UiTestPump.Run(page.Timeline.NavigationCompletion);
+        Assert.That(Overview.IsOverviewDragging, Is.True);
+        Assert.That(vm.Position.TotalSeconds, Is.EqualTo(6).Within(.0001));
+
+        Overview.UpdateNavigation(SurfaceWidth * .7);
+        Overview.UpdateNavigation(SurfaceWidth * .8);
+        Overview.EndNavigation();
+        UiTestPump.Run(page.Timeline.NavigationCompletion);
+        view.UpdateLayout();
+        Assert.That(vm.Position.TotalSeconds, Is.EqualTo(8).Within(.0001));
+        Assert.That(Overview.Position, Is.EqualTo(vm.DisplayPosition));
+        Assert.That((page.Timeline.TimelineHorizontalOffset + page.TimelineViewportWidth / 2) / page.TimelineContentWidth,
+            Is.EqualTo(.8).Within(.0001));
+    }
+
+    [TestCase(-1, 0)]
+    [TestCase(2, 10)]
+    public void StaticHeaderThumbDragReachesSongBounds(double pointerFraction, double seconds)
+    {
+        vm.SetMarkerMode(true);
+        UiTestPump.Run(vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(5)));
+        view.UpdateLayout();
+        Assert.That(Overview.BeginNavigation(SurfaceWidth * .5, fromViewportThumb: true), Is.True);
+        Overview.UpdateNavigation(SurfaceWidth * pointerFraction);
+        Overview.EndNavigation();
+        UiTestPump.Run(page.Timeline.NavigationCompletion);
+        Assert.That(vm.Position.TotalSeconds, Is.EqualTo(seconds).Within(.0001));
+    }
+
+    [Test]
+    public void StaticHeaderBackgroundPansWithoutSeeking()
+    {
+        vm.SetMarkerMode(true);
+        view.UpdateLayout();
+        var seeks = audio.SeekCalls;
+        Assert.That(Overview.BeginNavigation(SurfaceWidth * .5), Is.True);
+        Overview.UpdateNavigation(SurfaceWidth * .6);
+        Overview.EndNavigation();
+        UiTestPump.Run(page.Timeline.NavigationCompletion);
+        Assert.That(page.Timeline.TimelineHorizontalOffset, Is.Positive);
         Assert.That(audio.SeekCalls, Is.EqualTo(seeks));
     }
 

@@ -217,6 +217,8 @@
                     <customControls:WaveformView x:Name="PART_Waveform" HorizontalAlignment="Left" IsHitTestVisible="False"
                         Width="{Binding ActualWidth, ElementName=PART_OverviewSurface, Mode=OneWay}"
                         Data="{Binding Data, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        ControlPointTimestamps="{Binding ControlPointTimestamps, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        ControlPointBrush="{DynamicResource Brush.Success}" ControlPointOpacity="0.8"
                         Position="{Binding Position, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                         CenterWaveform="True" MarkerThickness="1" MarkerBrush="{DynamicResource Brush.Playhead}"
                         WaveformBrush="{DynamicResource Brush.Waveform.Unplayed}" PlayedWaveformBrush="{DynamicResource Brush.Waveform.Played}" />
@@ -282,6 +284,7 @@
                     <customControls:OHsWaveformOverview x:Name="PlaybackOverview" Grid.Column="1"
                         Style="{StaticResource OHsShellOverviewStyle}" AutomationProperties.Name="Song overview" ToolTip="Song overview"
                         Data="{Binding Data, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
+                        ControlPointTimestamps="{Binding ControlPointTimestamps, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
                         Position="{Binding Position, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
                         TimelineContentWidth="{Binding TimelineContentWidth, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"
                         TimelineViewportWidth="{Binding TimelineViewportWidth, RelativeSource={RelativeSource AncestorType=shell:OHsShellHeader}, Mode=OneWay}"

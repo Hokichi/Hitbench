@@ -13,6 +13,7 @@ namespace Hitbench.Resources.CustomControls;
 public sealed class OHsWaveformOverview : Slider
 {
     public static readonly DependencyProperty DataProperty = DependencyProperty.Register(nameof(Data), typeof(WaveformData), typeof(OHsWaveformOverview), new PropertyMetadata(null, OnGeometryChanged));
+    public static readonly DependencyProperty ControlPointTimestampsProperty = DependencyProperty.Register(nameof(ControlPointTimestamps), typeof(IReadOnlyList<int>), typeof(OHsWaveformOverview));
     public static readonly DependencyProperty PositionProperty = DependencyProperty.Register(nameof(Position), typeof(TimeSpan), typeof(OHsWaveformOverview), new PropertyMetadata(TimeSpan.Zero));
     public static readonly DependencyProperty TimelineContentWidthProperty = DependencyProperty.Register(nameof(TimelineContentWidth), typeof(double), typeof(OHsWaveformOverview), new PropertyMetadata(0d, OnGeometryChanged));
     public static readonly DependencyProperty TimelineViewportWidthProperty = DependencyProperty.Register(nameof(TimelineViewportWidth), typeof(double), typeof(OHsWaveformOverview), new PropertyMetadata(0d, OnGeometryChanged));
@@ -26,6 +27,7 @@ public sealed class OHsWaveformOverview : Slider
     public static readonly DependencyProperty IsOverviewDraggingProperty = IsOverviewDraggingPropertyKey.DependencyProperty;
     public static readonly DependencyProperty CanNavigateProperty = CanNavigatePropertyKey.DependencyProperty;
     public WaveformData? Data { get => (WaveformData?)GetValue(DataProperty); set => SetValue(DataProperty, value); }
+    public IReadOnlyList<int>? ControlPointTimestamps { get => (IReadOnlyList<int>?)GetValue(ControlPointTimestampsProperty); set => SetValue(ControlPointTimestampsProperty, value); }
     public TimeSpan Position { get => (TimeSpan)GetValue(PositionProperty); set => SetValue(PositionProperty, value); }
     public double TimelineContentWidth { get => (double)GetValue(TimelineContentWidthProperty); set => SetValue(TimelineContentWidthProperty, value); }
     public double TimelineViewportWidth { get => (double)GetValue(TimelineViewportWidthProperty); set => SetValue(TimelineViewportWidthProperty, value); }
@@ -33,6 +35,7 @@ public sealed class OHsWaveformOverview : Slider
     public double VisibleRegionLeft => (double)GetValue(VisibleRegionLeftProperty);
     public double VisibleRegionWidth => (double)GetValue(VisibleRegionWidthProperty);
     public bool IsOverviewDragging => (bool)GetValue(IsOverviewDraggingProperty);
+    internal bool IsViewportThumbDragging { get; private set; }
     public bool CanNavigate => (bool)GetValue(CanNavigateProperty);
     public event RoutedPropertyChangedEventHandler<double>? ViewportOffsetRequested;
     public event EventHandler? NavigationStarted;
@@ -130,13 +133,14 @@ public sealed class OHsWaveformOverview : Slider
         return true;
     }
 
-    internal bool BeginNavigation(double overviewX)
+    internal bool BeginNavigation(double overviewX, bool fromViewportThumb = false)
     {
         if (!IsEnabled || !CanNavigate || !double.IsFinite(overviewX)) return false;
         if (IsOverviewDragging) return true;
+        IsViewportThumbDragging = fromViewportThumb;
         SetValue(IsOverviewDraggingPropertyKey, true);
         NavigationStarted?.Invoke(this, EventArgs.Empty);
-        NavigateTo(overviewX);
+        if (!fromViewportThumb) NavigateTo(overviewX);
         initialPointer = overviewX; initialOffset = Value;
         return true;
     }
@@ -152,6 +156,7 @@ public sealed class OHsWaveformOverview : Slider
     internal void EndNavigation()
     {
         if (!IsOverviewDragging) return;
+        IsViewportThumbDragging = false;
         SetValue(IsOverviewDraggingPropertyKey, false);
         NavigationCompleted?.Invoke(this, EventArgs.Empty);
     }
@@ -217,7 +222,7 @@ public sealed class OHsWaveformOverview : Slider
         if (!IsMouseCaptureWithin) EndNavigation();
     }
 
-    private void OnDragStarted(object sender, DragStartedEventArgs e) { BeginNavigation(surface is null ? double.NaN : Mouse.GetPosition(surface).X); e.Handled = true; }
+    private void OnDragStarted(object sender, DragStartedEventArgs e) { BeginNavigation(surface is null ? double.NaN : Mouse.GetPosition(surface).X, fromViewportThumb: true); e.Handled = true; }
     private void OnDragDelta(object sender, DragDeltaEventArgs e) { UpdateNavigation(surface is null ? double.NaN : Mouse.GetPosition(surface).X); e.Handled = true; }
     private void OnDragCompleted(object sender, DragCompletedEventArgs e) { EndNavigation(); e.Handled = true; }
 }

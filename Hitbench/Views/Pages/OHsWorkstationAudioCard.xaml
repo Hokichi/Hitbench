@@ -69,6 +69,12 @@
             <Setter Property="Background" Value="{DynamicResource Brush.Background.Deepened}" />
         </Style>
         <Style
+            x:Key="OHsWorkstationControlPointNavigationStyle"
+            BasedOn="{StaticResource OHsBalloonNavInfoActionStyle}"
+            TargetType="customControls:BalloonButton">
+            <Setter Property="StrokeBrush" Value="{DynamicResource Brush.Border.Control}" />
+        </Style>
+        <Style
             x:Key="OHsWorkstationControlPointLabelStyle"
             BasedOn="{StaticResource BodyTextStyle}"
             TargetType="TextBlock">
@@ -163,6 +169,7 @@
                         Style="{StaticResource BaseGridStyle}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" MinWidth="{StaticResource Space.2}" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Border
@@ -182,6 +189,30 @@
                                     Text="{Binding ControlPointCount, Mode=OneWay}" />
                             </Grid>
                         </Border>
+                        <Grid Grid.Column="2" FlowDirection="LeftToRight" Style="{StaticResource BaseGridStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" MinWidth="{StaticResource Space.2}" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <customControls:BalloonButton
+                                AutomationProperties.Name="Previous control point"
+                                ButtonIcon="{StaticResource AngleLeft}"
+                                Command="{Binding PreviousControlPointCommand, Mode=OneWay}"
+                                IsTabStop="False"
+                                MinWidth="{StaticResource Size.Control.Primary}"
+                                Style="{StaticResource OHsWorkstationControlPointNavigationStyle}"
+                                ToolTip="Previous control point" />
+                            <customControls:BalloonButton
+                                Grid.Column="2"
+                                AutomationProperties.Name="Next control point"
+                                ButtonIcon="{StaticResource AngleRight}"
+                                Command="{Binding NextControlPointCommand, Mode=OneWay}"
+                                IsTabStop="False"
+                                MinWidth="{StaticResource Size.Control.Primary}"
+                                Style="{StaticResource OHsWorkstationControlPointNavigationStyle}"
+                                ToolTip="Next control point" />
+                        </Grid>
                     </Grid>
                 </Grid>
                 <pages:OHsWorkstationTimeline

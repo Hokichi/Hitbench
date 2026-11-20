@@ -37,7 +37,8 @@ public sealed class StubWorkstationAudioService : IWorkstationAudioService
     public void Play() { PlayCalls++; Playing?.Invoke(); Snapshot = Snapshot with { IsPlaying = true }; }
     public void Pause() { PauseCalls++; Snapshot = Snapshot with { IsPlaying = false }; }
     public void Stop() { Stopping?.Invoke(); Snapshot = Snapshot with { Position = TimeSpan.Zero, IsPlaying = false }; }
-    public void Seek(TimeSpan position) { SeekCalls++; Snapshot = Snapshot with { Position = position }; }
+    public Func<TimeSpan, TimeSpan>? MapSeekPosition { get; set; }
+    public void Seek(TimeSpan position) { SeekCalls++; Snapshot = Snapshot with { Position = MapSeekPosition?.Invoke(position) ?? position }; }
     public void SetSongVolume(int volume) => SongVolume = volume;
     public void SetSamplesVolume(int volume) => SamplesVolume = volume;
     public void SetApplicationVolume(int volume) => ApplicationVolume = volume;

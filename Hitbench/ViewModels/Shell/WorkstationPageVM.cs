@@ -659,6 +659,7 @@ public partial class WorkstationPageVM(
         PlayPauseCommand.NotifyCanExecuteChanged();
         StopCommand.NotifyCanExecuteChanged();
         SeekCommand.NotifyCanExecuteChanged();
+        NotifyControlPointNavigation();
         NextGridLineCommand.NotifyCanExecuteChanged();
         PreviousGridLineCommand.NotifyCanExecuteChanged();
         NextWholeBeatCommand.NotifyCanExecuteChanged();

@@ -50,7 +50,8 @@ public sealed class WorkstationOverviewNavigationTests
             workerStarted.TrySetResult();
             return releaseWorker.Task;
         });
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService(), playback, new ImmediateUiScheduler());
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(), playback,
+            new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher));
         var page = new WorkstationPage(vm);
         using var view = new InMemoryView(new Window { Content = page, Width = 950, Height = 780 });
         try

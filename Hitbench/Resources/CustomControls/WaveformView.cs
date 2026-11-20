@@ -46,6 +46,9 @@ public sealed partial class WaveformView : FrameworkElement
         nameof(ControlPointTimestamps), typeof(IReadOnlyList<int>), typeof(WaveformView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty ControlPointBrushProperty = DependencyProperty.Register(
         nameof(ControlPointBrush), typeof(Brush), typeof(WaveformView), new FrameworkPropertyMetadata(SystemColors.WindowTextBrush, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty ControlPointOpacityProperty = DependencyProperty.Register(
+        nameof(ControlPointOpacity), typeof(double), typeof(WaveformView), new FrameworkPropertyMetadata(1d, FrameworkPropertyMetadataOptions.AffectsRender),
+        value => value is double opacity && opacity >= 0 && opacity <= 1);
     public static readonly DependencyProperty TextBrushProperty = DependencyProperty.Register(
         nameof(TextBrush), typeof(Brush), typeof(WaveformView), new FrameworkPropertyMetadata(SystemColors.WindowTextBrush, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty FontFamilyProperty = DependencyProperty.Register(
@@ -64,6 +67,7 @@ public sealed partial class WaveformView : FrameworkElement
     public Brush MarkerBrush { get => (Brush)GetValue(MarkerBrushProperty); set => SetValue(MarkerBrushProperty, value); }
     public IReadOnlyList<int>? ControlPointTimestamps { get => (IReadOnlyList<int>?)GetValue(ControlPointTimestampsProperty); set => SetValue(ControlPointTimestampsProperty, value); }
     public Brush ControlPointBrush { get => (Brush)GetValue(ControlPointBrushProperty); set => SetValue(ControlPointBrushProperty, value); }
+    public double ControlPointOpacity { get => (double)GetValue(ControlPointOpacityProperty); set => SetValue(ControlPointOpacityProperty, value); }
     public Brush TextBrush { get => (Brush)GetValue(TextBrushProperty); set => SetValue(TextBrushProperty, value); }
     public FontFamily? FontFamily { get => (FontFamily?)GetValue(FontFamilyProperty); set => SetValue(FontFamilyProperty, value); }
     public ICommand? SeekCommand { get => (ICommand?)GetValue(SeekCommandProperty); set => SetValue(SeekCommandProperty, value); }
@@ -244,7 +248,10 @@ public sealed partial class WaveformView : FrameworkElement
         }
         if (ControlPointTimestamps is { } timestamps)
         {
-            var pointPen = new Pen(SystemParameters.HighContrast ? SystemColors.WindowTextBrush : ControlPointBrush, 1);
+            var highContrast = SystemParameters.HighContrast;
+            var dimmed = !highContrast && ControlPointOpacity < 1;
+            if (dimmed) drawingContext.PushOpacity(ControlPointOpacity);
+            var pointPen = new Pen(highContrast ? SystemColors.WindowTextBrush : ControlPointBrush, 1);
             foreach (var timestamp in timestamps.Distinct())
             {
                 if (timestamp < 0 || timestamp > data.Duration.TotalMilliseconds) continue;
@@ -252,6 +259,7 @@ public sealed partial class WaveformView : FrameworkElement
                 if (x < offset || x > offset + viewport) continue;
                 drawingContext.DrawLine(pointPen, new Point(x, Math.Min(rulerHeight, height)), new Point(x, height));
             }
+            if (dimmed) drawingContext.Pop();
         }
         drawingContext.Pop();
     }

@@ -16,7 +16,8 @@ using Hitbench.Resources.Messages;
 
 namespace Hitbench.Views.Pages;
 
-public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPlaybackStartingMessage>
+public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPlaybackStartingMessage>,
+    IRecipient<OHsWorkstationControlPointNavigatedMessage>
 {
     public static readonly DependencyProperty TimelineContentWidthProperty = DependencyProperty.Register(nameof(TimelineContentWidth), typeof(double), typeof(WorkstationPage));
     public static readonly DependencyProperty TimelineViewportWidthProperty = DependencyProperty.Register(nameof(TimelineViewportWidth), typeof(double), typeof(WorkstationPage));
@@ -89,12 +90,20 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
         viewModel.PropertyChanging += OnViewModelPropertyChanging;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         playbackMessenger?.Register<OHsWorkstationPlaybackStartingMessage>(this);
+        playbackMessenger?.Register<OHsWorkstationControlPointNavigatedMessage>(this);
     }
 
     public void Receive(OHsWorkstationPlaybackStartingMessage message)
     {
         if (deactivationStarted || !viewModel.CanPlay || message.ContextId != viewModel.PlaybackContextId || message.LoadGeneration != viewModel.LoadGeneration) return;
         Timeline.PreparePlaybackStart(message.Position);
+    }
+
+    public void Receive(OHsWorkstationControlPointNavigatedMessage message)
+    {
+        if (deactivationStarted || !viewModel.CanPlay || message.ContextId != viewModel.PlaybackContextId ||
+            message.LoadGeneration != viewModel.LoadGeneration) return;
+        Timeline.RevealPlaybackPosition();
     }
 
     public Task LoadCompletion { get; private set; } = Task.CompletedTask;
@@ -325,6 +334,14 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
         if (HandleNodeKey(key, modifiers, isRepeat, origin)) return true;
         if (!viewModel.CanPlay) return false;
         if (HandleBeatDivisorKey(key, modifiers, isRepeat, origin)) return true;
+        if (modifiers == ModifierKeys.Control && key is Key.PageUp or Key.PageDown)
+        {
+            if (IsTextInputOrigin(origin)) return false;
+            var navigation = key == Key.PageUp ? viewModel.PreviousControlPointCommand : viewModel.NextControlPointCommand;
+            if (!navigation.CanExecute(null)) return false;
+            if (!isRepeat) PlaybackInputCompletion = navigation.ExecuteAsync(null);
+            return true;
+        }
         if (modifiers == ModifierKeys.Control && key is Key.Z or Key.Y)
         {
             if (IsTextInputOrigin(origin)) return false;

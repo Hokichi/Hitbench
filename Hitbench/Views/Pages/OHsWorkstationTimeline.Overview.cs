@@ -5,6 +5,7 @@ namespace Hitbench.Views.Pages;
 public partial class OHsWorkstationTimeline
 {
     private bool overviewDragging;
+    private bool overviewThumbDragging;
     private bool overviewInspected;
     private TimeSpan overviewInspectionPosition;
     private double overviewInspectionFraction;
@@ -16,17 +17,29 @@ public partial class OHsWorkstationTimeline
     {
         if (deactivationStarted || !viewModel.CanPlay || !double.IsFinite(offset) || TimelineContentWidth <= 0 || TimelineViewportWidth <= 0) return;
         var target = Math.Clamp(offset, MinimumHorizontalOffset, ScrollableWidth);
+        hasPendingZoomAnchor = false;
+        if (overviewThumbDragging && viewModel.IsStaticMarker)
+        {
+            var halfViewport = TimelineViewportWidth / 2;
+            target = Math.Clamp(target, -halfViewport, TimelineContentWidth - halfViewport);
+            overviewInspected = false;
+            inspectingPreservedNotes = false;
+            ScrollToHorizontalOffset(target);
+            SeekViewportPosition(halfViewport, target);
+            return;
+        }
+
         overviewInspected = !viewModel.IsPlaying;
         overviewInspectionPosition = viewModel.Position;
         overviewInspectionFraction = (target + TimelineViewportWidth / 2) / TimelineContentWidth;
-        hasPendingZoomAnchor = false;
         ScrollToHorizontalOffset(target);
     }
 
-    public void BeginOverviewNavigation()
+    public void BeginOverviewNavigation(bool fromViewportThumb = false)
     {
         if (deactivationStarted || !viewModel.CanPlay) return;
         overviewDragging = true;
+        overviewThumbDragging = fromViewportThumb;
         viewModel.ScrollWithMarker = false;
     }
 
@@ -34,7 +47,15 @@ public partial class OHsWorkstationTimeline
     {
         if (!overviewDragging) return;
         overviewDragging = false;
-        if (!deactivationStarted && viewModel.IsPlaying) FollowPlaybackPosition();
+        var staticThumbDrag = overviewThumbDragging && viewModel.IsStaticMarker;
+        overviewThumbDragging = false;
+        if (deactivationStarted) return;
+        if (staticThumbDrag && !overviewInspected)
+        {
+            CenterPlaybackPosition();
+            return;
+        }
+        if (viewModel.IsPlaying) FollowPlaybackPosition();
     }
 
     public void PreparePlaybackStart(TimeSpan position)
@@ -51,6 +72,7 @@ public partial class OHsWorkstationTimeline
     private void ResetOverviewNavigation()
     {
         overviewDragging = false;
+        overviewThumbDragging = false;
         overviewInspected = false;
     }
 

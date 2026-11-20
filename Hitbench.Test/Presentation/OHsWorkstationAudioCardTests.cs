@@ -20,6 +20,52 @@ namespace Hitbench.Test.Presentation;
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class OHsWorkstationAudioCardTests
 {
+    [Test]
+    public void ControlPointButtonsAndShortcutsUseTheSameCommands()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var messenger = new WeakReferenceMessenger();
+        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints = [new() { Timestamp = 0 }, new() { Timestamp = 8000 }] };
+        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", project)) };
+        var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
+            new Hitbench.Services.Ui.UiScheduler(Dispatcher.CurrentDispatcher), messenger: messenger);
+        var page = new WorkstationPage(vm, messenger);
+        using var view = new InMemoryView(new Window { Content = page, Width = 950, Height = 780 });
+        try
+        {
+            UiTestPump.Run(vm.LoadAsync("project.json", default));
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            view.UpdateLayout();
+            var card = (OHsWorkstationAudioCard)page.FindName("AudioCard");
+            var previous = Descendants(card).OfType<BalloonButton>().Single(b => AutomationProperties.GetName(b) == "Previous control point");
+            var next = Descendants(card).OfType<BalloonButton>().Single(b => AutomationProperties.GetName(b) == "Next control point");
+            foreach (var button in new[] { previous, next })
+            {
+                UiControlContract.AssertStyle<BalloonButton>(button, "OHsWorkstationControlPointNavigationStyle");
+                Assert.That(button.Style.BasedOn, Is.SameAs(button.FindResource("OHsBalloonNavInfoActionStyle")));
+                Assert.That(button.IsTabStop, Is.False);
+            }
+            Assert.That(previous.Command, Is.SameAs(vm.PreviousControlPointCommand));
+            Assert.That(next.Command, Is.SameAs(vm.NextControlPointCommand));
+            Assert.That(previous.IsEnabled, Is.False);
+            next.InvokeAction();
+            UiTestPump.Run(vm.NextControlPointCommand.ExecutionTask!);
+            view.UpdateLayout();
+            Assert.That(vm.Position.TotalMilliseconds, Is.EqualTo(8000));
+            Assert.That(page.Timeline.TimelineHorizontalOffset, Is.Positive);
+            Assert.That(next.IsEnabled, Is.False);
+            Assert.That(page.HandlePlaybackKey(System.Windows.Input.Key.PageUp, System.Windows.Input.ModifierKeys.Control, false, new TextBox()), Is.False);
+            Assert.That(page.HandlePlaybackKey(System.Windows.Input.Key.PageUp, System.Windows.Input.ModifierKeys.Control, false, null), Is.True);
+            UiTestPump.Run(page.PlaybackInputCompletion);
+            Assert.That(vm.Position, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(page.HandlePlaybackKey(System.Windows.Input.Key.PageDown, System.Windows.Input.ModifierKeys.Control, false, null), Is.True);
+            UiTestPump.Run(page.PlaybackInputCompletion);
+            Assert.That(vm.Position.TotalMilliseconds, Is.EqualTo(8000));
+        }
+        finally { UiTestPump.Run(page.DeactivateAsync()); }
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void ActionAndOpenMenusContainAuthoritativeCommandsAtEveryWidth(bool compact)

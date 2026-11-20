@@ -168,21 +168,26 @@ public partial class WorkstationPageVM
         pendingPlayCancellation?.Cancel();
         lastGridTarget = null;
         lastGridAudioPosition = null;
+        lastControlPointSeek = null;
         try { await playback.StopAsync(CancellationToken.None); }
         catch (Exception error) { if (!deactivated) ErrorMessage = error.Message; return; }
         RefreshPlayback();
     }
 
     [RelayCommand(CanExecute = nameof(CanUseTransport))]
-    private async Task SeekAsync(TimeSpan position)
+    private async Task SeekAsync(TimeSpan position) => await SeekAndRefreshAsync(position);
+
+    private async Task<bool> SeekAndRefreshAsync(TimeSpan position)
     {
-        if (!CanUseTransport()) return;
+        if (!CanUseTransport()) return false;
         pendingPlayCancellation?.Cancel();
         lastGridTarget = null;
         lastGridAudioPosition = null;
+        lastControlPointSeek = null;
         try { await playback.SeekAsync(position, CancellationToken.None); }
-        catch (Exception error) { if (!deactivated) ErrorMessage = error.Message; return; }
+        catch (Exception error) { if (!deactivated) ErrorMessage = error.Message; return false; }
         RefreshPlayback();
+        return string.IsNullOrEmpty(playback.Latest.Playback.Error);
     }
 
     [RelayCommand(CanExecute = nameof(CanUseTransport))]
@@ -295,7 +300,7 @@ public partial class WorkstationPageVM
     [ObservableProperty] private TimeSpan position;
     [ObservableProperty] private string elapsedText = "00:00.000";
     [ObservableProperty] private bool isPlaying;
-    partial void OnPositionChanged(TimeSpan value) { NotifyControlPointCommands(); OnPropertyChanged(nameof(CurrentBpmText)); if (!IsStaticMarker) OnPropertyChanged(nameof(DisplayPosition)); }
+    partial void OnPositionChanged(TimeSpan value) { NotifyControlPointCommands(); NotifyControlPointNavigation(); OnPropertyChanged(nameof(CurrentBpmText)); if (!IsStaticMarker) OnPropertyChanged(nameof(DisplayPosition)); }
     partial void OnIsPlayingChanged(bool value) => NotifyControlPointCommands();
     private TimeSpan? lastGridTarget;
     private TimeSpan? lastGridAudioPosition;

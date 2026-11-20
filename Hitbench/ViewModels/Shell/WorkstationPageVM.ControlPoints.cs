@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
@@ -23,6 +24,64 @@ public partial class WorkstationPageVM
     public bool CanEditControlPoints => controlPointsContext is not null && CanEditTracks &&
         !instrumentBusy && !folderRenamesActive && !importBusy && !removalBusy && !IsNodeEditBusy;
     public bool CanOpenControlPoints => CanEditControlPoints && ControlPointTimestamp() is not null;
+    private bool navigatingControlPoints;
+    private (TimeSpan Target, TimeSpan Settled)? lastControlPointSeek;
+
+    private TimeSpan? GetAdjacentControlPointTarget(bool forward)
+    {
+        if (!CanPlay || navigatingControlPoints || Waveform is not { Duration: var duration } || duration <= TimeSpan.Zero) return null;
+        var position = Position;
+        if (lastControlPointSeek is { } seek && (position == seek.Settled ||
+            (position > seek.Settled && position < seek.Target) || (position < seek.Settled && position > seek.Target)))
+            position = seek.Target;
+
+        var step = forward ? 1 : -1;
+        for (var index = forward ? 0 : controlPointTimestamps.Count - 1;
+            index >= 0 && index < controlPointTimestamps.Count; index += step)
+        {
+            var candidate = TimeSpan.FromMilliseconds(controlPointTimestamps[index]);
+            if (candidate >= TimeSpan.Zero && candidate <= duration &&
+                (forward ? candidate > position : candidate < position))
+                return candidate;
+        }
+        return null;
+    }
+
+    private bool CanNavigateNextControlPoint() => GetAdjacentControlPointTarget(true) is not null;
+    private bool CanNavigatePreviousControlPoint() => GetAdjacentControlPointTarget(false) is not null;
+
+    [RelayCommand(CanExecute = nameof(CanNavigateNextControlPoint))]
+    private Task NextControlPointAsync() => NavigateControlPointAsync(true);
+
+    [RelayCommand(CanExecute = nameof(CanNavigatePreviousControlPoint))]
+    private Task PreviousControlPointAsync() => NavigateControlPointAsync(false);
+
+    private async Task NavigateControlPointAsync(bool forward)
+    {
+        if (GetAdjacentControlPointTarget(forward) is not { } target) return;
+        var generation = loadGeneration;
+        navigatingControlPoints = true;
+        NotifyControlPointNavigation();
+        try
+        {
+            if (await SeekAndRefreshAsync(target) && !deactivated && loadGeneration == generation)
+            {
+                lastControlPointSeek = (target, Position);
+                messenger?.Send(new OHsWorkstationControlPointNavigatedMessage(PlaybackContextId, generation));
+            }
+        }
+        finally
+        {
+            navigatingControlPoints = false;
+            NotifyControlPointNavigation();
+        }
+    }
+
+    private void NotifyControlPointNavigation()
+    {
+        NextControlPointCommand.NotifyCanExecuteChanged();
+        PreviousControlPointCommand.NotifyCanExecuteChanged();
+    }
 
     private Guid ControlPointId(ControlPoint point)
     {
@@ -73,10 +132,12 @@ public partial class WorkstationPageVM
     private void RefreshControlPointTimestamps()
     {
         OnPropertyChanged(nameof(ControlPointCount));
+        if (Project is null) lastControlPointSeek = null;
         var timestamps = Project?.ControlPoints.Select(p => p.Timestamp).Distinct().Order().ToArray() ?? [];
         if (controlPointTimestamps.SequenceEqual(timestamps)) return;
         controlPointTimestamps = Array.AsReadOnly(timestamps);
         OnPropertyChanged(nameof(ControlPointTimestamps));
+        NotifyControlPointNavigation();
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenControlPoints))]
