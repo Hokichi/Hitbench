@@ -24,6 +24,47 @@ public sealed class OHsMidiImportMapper
     public IReadOnlyList<OHsMidiImportedTrack> Map(OHsMidiImportSource source, IReadOnlyList<UninheritedPoint> points,
         int subdivision, double audioDurationMilliseconds, OHsMidiImportMode mode, IReadOnlyCollection<string> existingNames)
     {
+        var choices = source.Parts.Select(part => part.TrackIndex).Distinct()
+            .ToDictionary(index => index, _ => (NameOverride: (string?)null, Color: (string?)null));
+        return Map(source, points, subdivision, audioDurationMilliseconds,
+            new(mode, ResolveTargets(source, choices, existingNames)));
+    }
+
+    public static string GetDefaultName(OHsMidiImportSource source, OHsMidiPart part, int importablePartIndex) =>
+        string.IsNullOrWhiteSpace(part.Name)
+            ? FormattableString.Invariant($"{Path.GetFileNameWithoutExtension(source.FileName)}_Track{importablePartIndex + 1}")
+            : part.Name.Trim();
+
+    public IReadOnlyList<OHsMidiImportTarget> ResolveTargets(OHsMidiImportSource source,
+        IReadOnlyDictionary<int, (string? NameOverride, string? Color)> choices, IReadOnlyCollection<string> existingNames)
+    {
+        var names = existingNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var targets = new List<OHsMidiImportTarget>();
+        var partIndex = 0;
+        foreach (var part in source.Parts.Where(part => part.Attacks.Count > 0))
+        {
+            var defaultName = GetDefaultName(source, part, partIndex++);
+            if (!choices.TryGetValue(part.TrackIndex, out var choice)) continue;
+            var baseName = choice.NameOverride?.Trim() ?? defaultName;
+            if (baseName.Length == 0) throw new InvalidDataException("MIDI track names cannot be empty.");
+            string? color = null;
+            if (choice.Color is not null)
+            {
+                if (!RgbColor.TryParse(choice.Color, out var rgb)) throw new InvalidDataException("Invalid MIDI track color.");
+                color = rgb.ToHex();
+            }
+            var name = baseName;
+            var suffix = 1;
+            while (!names.Add(name)) name = $"{baseName} ({suffix++})";
+            targets.Add(new(part.TrackIndex, part.Channel, name, color));
+        }
+        return targets.AsReadOnly();
+    }
+
+    public IReadOnlyList<OHsMidiImportedTrack> Map(OHsMidiImportSource source, IReadOnlyList<UninheritedPoint> points,
+        int subdivision, double audioDurationMilliseconds, OHsMidiImportSelection selection, CancellationToken token = default)
+    {
+        var mode = selection.Mode;
         var grid = Prepare(points);
         if (source.TicksPerQuarterNote <= 0 || !Enum.IsDefined(mode) ||
             subdivision is not (1 or 2 or 3 or 4 or 5 or 6 or 8 or 12 or 16) ||
@@ -32,16 +73,22 @@ public sealed class OHsMidiImportMapper
         var beats = new BigInteger[grid.Length];
         for (var i = 1; i < grid.Length; i++)
             beats[i] = beats[i - 1] + ((BigInteger)grid[i].Offset - grid[i - 1].Offset) * grid[i - 1].BPM;
-        var names = existingNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var targets = new Dictionary<(int TrackIndex, int Channel), OHsMidiImportTarget>();
+        foreach (var target in selection.Targets)
+            if (string.IsNullOrWhiteSpace(target.Name) || target.Color is not null && !RgbColor.TryParse(target.Color, out _) ||
+                !targets.TryAdd((target.TrackIndex, target.Channel), target))
+                throw new InvalidDataException("Invalid or duplicate MIDI import target.");
         var result = new List<OHsMidiImportedTrack>();
-        var fileName = Path.GetFileNameWithoutExtension(source.FileName);
         var elapsedDenominator = (BigInteger)source.TicksPerQuarterNote * 1000;
         foreach (var part in source.Parts)
         {
+            token.ThrowIfCancellationRequested();
+            if (part.Attacks.Count == 0 || !targets.Remove((part.TrackIndex, part.Channel), out var target)) continue;
             var notes = new List<OHsMidiImportedNote>();
             var occupied = new HashSet<(string, int)>();
             foreach (var attack in part.Attacks)
             {
+                token.ThrowIfCancellationRequested();
                 if (attack.NoteNumber is < 24 or > 127 || attack.Tick < 0 || attack.ElapsedMicrosecondsNumerator < 0)
                     throw new InvalidDataException("MIDI import contains an invalid note.");
                 var elapsedNumerator = attack.ElapsedMicrosecondsNumerator + grid[0].Offset * elapsedDenominator;
@@ -58,15 +105,9 @@ public sealed class OHsMidiImportMapper
                 var key = InstrumentalKeys.GetName(attack.NoteNumber - 24);
                 if (occupied.Add((key, timestamp))) notes.Add(new(key, timestamp, timestamp < 0 || timestamp >= audioDurationMilliseconds));
             }
-            if (notes.Count == 0) continue;
-            var baseName = string.IsNullOrWhiteSpace(part.Name)
-                ? FormattableString.Invariant($"{fileName}_Track{result.Count + 1}")
-                : part.Name.Trim();
-            var name = baseName;
-            var suffix = 1;
-            while (!names.Add(name)) name = $"{baseName} ({suffix++})";
-            result.Add(new(name, notes));
+            result.Add(new(target.Name, notes, target.Color));
         }
+        if (targets.Count > 0) throw new InvalidDataException("A selected MIDI part is unavailable.");
         if (result.Count == 0) throw new InvalidDataException("The MIDI file contains no importable melodic notes.");
         return Array.AsReadOnly(result.ToArray());
     }

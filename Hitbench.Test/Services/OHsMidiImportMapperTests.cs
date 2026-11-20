@@ -7,6 +7,27 @@ namespace Hitbench.Test.Services;
 
 public class OHsMidiImportMapperTests
 {
+    [Test]
+    public void SelectedTargetsUseEditedNamesAndSharedColorsWithoutMergingChannels()
+    {
+        var source = new OHsMidiImportSource("song.mid", 480, false, [new(0, 500000, 0)],
+            [new(0, 1, "Piano", [new(60, 0, 0)]), new(1, 1, null, [new(60, 0, 0)]),
+             new(1, 2, null, [new(64, 480, 240000000)])], 0, []);
+        var mapper = new OHsMidiImportMapper();
+        var choices = new Dictionary<int, (string?, string?)> { [1] = ("Keys", "#C164A0") };
+        var targets = mapper.ResolveTargets(source, choices, ["keys"]);
+        Assert.That(targets.Select(t => t.Name), Is.EqualTo(new[] { "Keys (1)", "Keys (2)" }));
+        Assert.That(targets.Select(t => t.Channel), Is.EqualTo(new[] { 1, 2 }));
+        var mapped = mapper.Map(source, [new() { BPM = 120 }], 4, 300, new OHsMidiImportSelection(OHsMidiImportMode.AsIs, targets));
+        Assert.That(mapped.Select(t => t.Color), Is.All.EqualTo("#C164A0"));
+        Assert.That(mapped[0].Notes.Single().IsReadOnly, Is.False);
+        Assert.That(mapped[1].Notes.Single().IsReadOnly, Is.True);
+        choices[1] = (null, null);
+        Assert.That(mapper.ResolveTargets(source, choices, []).Select(t => t.Name), Is.EqualTo(new[] { "song_Track2", "song_Track3" }));
+        var invalid = new OHsMidiImportSelection(OHsMidiImportMode.AsIs, [targets[0], targets[0]]);
+        Assert.Throws<InvalidDataException>(() => mapper.Map(source, [new() { BPM = 120 }], 4, 300, invalid));
+    }
+
     private readonly OHsMidiImportMapper mapper = new();
     internal static OHsMidiImportSource Source(long tick = 1920, bool explicitTempo = true) => new("song.mid", 480, explicitTempo,
         [new(0, 500000, 0)], [new(0, 1, "Piano", [new(60, tick, (BigInteger)tick * 500000)])], 0, []);

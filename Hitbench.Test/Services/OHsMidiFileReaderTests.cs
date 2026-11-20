@@ -7,6 +7,24 @@ namespace Hitbench.Test.Services;
 public class OHsMidiFileReaderTests
 {
     [Test]
+    public void SourceTracksRetainUnimportableChunksAndPerTrackExclusions()
+    {
+        using var stream = OHsMidiTestData.File(480,
+            OHsMidiTestData.Track(new SetTempoEvent(500000)),
+            OHsMidiTestData.Track(new SequenceTrackNameEvent("Empty")),
+            OHsMidiTestData.Track(Note(60, 9)),
+            OHsMidiTestData.Track(Note(22)),
+            OHsMidiTestData.Track(Note(23), Note(64)));
+        var source = new OHsMidiFileReader().Read(stream, "song.mid", default);
+        Assert.That(source.Tracks.Select(track => track.TrackIndex), Is.EqualTo(new[] { 0, 1, 2, 3, 4 }));
+        Assert.That(source.Tracks[1].Name, Is.EqualTo("Empty"));
+        Assert.That(source.Tracks[2].HasExcludedPercussion, Is.True);
+        Assert.That(source.Tracks.Select(track => track.ExcludedPitchCount), Is.EqualTo(new[] { 0, 0, 0, 1, 1 }));
+        Assert.That(source.Parts.Single().TrackIndex, Is.EqualTo(4));
+        Assert.That(source.ExcludedPitchCount, Is.EqualTo(2));
+    }
+
+    [Test]
     public void FormatZeroSeparatesChannelsWithoutInventingExplicitTempo()
     {
         using var stream = OHsMidiTestData.File(480, OHsMidiTestData.Track(

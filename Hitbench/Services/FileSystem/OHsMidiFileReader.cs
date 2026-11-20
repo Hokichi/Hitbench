@@ -70,7 +70,7 @@ public sealed class OHsMidiFileReader : IOHsMidiFileReader
         if (!events.Any(e => e.Tick == 0 && e.Event is SetTempoEvent)) tempos.Add(new(0, 500000, 0));
         var parts = new Dictionary<(int Track, int Channel), List<OHsMidiAttack>>();
         var percussion = new HashSet<(int Track, int Channel)>();
-        var excludedPitches = 0;
+        var excludedPitches = new int[tracks.Length];
         var elapsed = BigInteger.Zero;
         long previousTick = 0;
         var tempo = 500000;
@@ -93,7 +93,7 @@ public sealed class OHsMidiFileReader : IOHsMidiFileReader
                 if (item.Event is not NoteOnEvent note || note.Velocity == 0) continue;
                 var channel = (int)note.Channel + 1;
                 if (channel == 10) { percussion.Add((item.Track, channel)); continue; }
-                if (note.NoteNumber < 24) { excludedPitches++; continue; }
+                if (note.NoteNumber < 24) { excludedPitches[item.Track]++; continue; }
                 var key = (item.Track, channel);
                 if (!parts.TryGetValue(key, out var attacks)) parts[key] = attacks = [];
                 attacks.Add(new((int)note.NoteNumber, item.Tick, elapsed));
@@ -103,7 +103,9 @@ public sealed class OHsMidiFileReader : IOHsMidiFileReader
         return new(fileName, division.TicksPerQuarterNote, explicitTempo, tempos,
             parts.OrderBy(p => p.Key.Track).ThenBy(p => p.Key.Channel).Select(p =>
                 new OHsMidiPart(p.Key.Track, p.Key.Channel, names.GetValueOrDefault(p.Key.Track), p.Value)).ToArray(),
-            excludedPitches, percussion.OrderBy(p => p.Track).ThenBy(p => p.Channel)
-                .Select(p => $"{names.GetValueOrDefault(p.Track) ?? "Track " + (p.Track + 1)} (channel {p.Channel})").ToArray());
+            excludedPitches.Sum(), percussion.OrderBy(p => p.Track).ThenBy(p => p.Channel)
+                .Select(p => $"{names.GetValueOrDefault(p.Track) ?? "Track " + (p.Track + 1)} (channel {p.Channel})").ToArray(),
+            Enumerable.Range(0, tracks.Length).Select(index => new OHsMidiSourceTrack(index,
+                names.GetValueOrDefault(index), excludedPitches[index], percussion.Contains((index, 10)))).ToArray());
     }
 }
