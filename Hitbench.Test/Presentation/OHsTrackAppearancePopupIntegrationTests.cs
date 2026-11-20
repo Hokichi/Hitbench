@@ -161,7 +161,7 @@ public class OHsTrackAppearancePopupIntegrationTests
         using var view = new InMemoryView(popup, scheduleLayout: false);
         var slider = (ValueSlider)popup.FindName("HueInput");
         Assert.That(slider, Is.Not.Null);
-        Assert.That(slider.Style, Is.SameAs(popup.FindResource("OHsTrackAppearanceHueStyle")));
+        Assert.That(slider.Style, Is.SameAs(popup.FindResource("OHsTrackHueSliderStyle")));
         Assert.That(slider.Template, Is.SameAs(popup.FindResource("OHsTrackAppearanceHueTemplate")));
         Assert.That(System.Windows.Automation.AutomationProperties.GetName(slider), Is.EqualTo("Hue"));
         using var source = new InMemoryPresentationSource();
@@ -191,7 +191,7 @@ public class OHsTrackAppearancePopupIntegrationTests
     {
         new VolumeWheelTests().SetUp();
         var popup = new OHsTrackAppearancePopup(new(new(null, 0), "#FF0000"), _ => { });
-        var slider = new ValueSlider { Style = (System.Windows.Style)popup.FindResource("OHsTrackAppearanceHueStyle"),
+        var slider = new ValueSlider { Style = (System.Windows.Style)popup.FindResource("OHsTrackHueSliderStyle"),
             Minimum = 0, Maximum = 360, FlowDirection = direction };
         var host = new Border { Child = slider, FlowDirection = System.Windows.FlowDirection.LeftToRight };
         UiTestPump.Layout(host, width, 40);
@@ -232,7 +232,7 @@ public class OHsTrackAppearancePopupIntegrationTests
         UiControlContract.AssertStyle<Border>((Border)popup.FindName("ColorSwatch"), "OHsTrackAppearanceSwatchStyle");
         name.Text = "Edited";
         Assert.That(vm.Name, Is.EqualTo("Edited"));
-        Assert.That(picker.Style,Is.SameAs(popup.FindResource("OHsTrackAppearanceColorPickerStyle")));
+        Assert.That(picker.Style,Is.SameAs(popup.FindResource("OHsTrackColorPickerStyle")));
         picker.SelectedColor="#ABCDEF"; view.UpdateLayout(); Assert.That(vm.Color,Is.EqualTo("#ABCDEF"));
         picker.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, picker, null) { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
         Assert.That(accepted, Is.Null, "Leaving the picker must not commit the popup draft.");
