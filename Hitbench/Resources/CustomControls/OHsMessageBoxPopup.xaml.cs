@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 namespace Hitbench.Resources.CustomControls;
 
 public partial class OHsMessageBoxPopup : BasePopup
@@ -10,6 +12,7 @@ public partial class OHsMessageBoxPopup : BasePopup
     private MessageBoxButton _buttons;
     private BalloonButton? defaultButton;
     private readonly bool destructiveConfirmation;
+    private bool isOffsetResnapConfirmation;
 
     protected override bool ShouldBubbleApplicationClose => false;
 
@@ -42,6 +45,30 @@ public partial class OHsMessageBoxPopup : BasePopup
                 () => SecondaryButton.Focus());
         }
         ConfigureIcon(icon);
+    }
+
+    internal static OHsMessageBoxPopup CreateOffsetResnapConfirmation(int savedOffset, int beatmapOffset)
+    {
+        const string title = "Resnap to new offset?";
+        var message = string.Format(CultureInfo.CurrentCulture,
+            "The beatmap offset changed from {0} ms to {1} ms. Resnap all objects to the new beat grid?",
+            savedOffset, beatmapOffset);
+        var popup = new OHsMessageBoxPopup(message, title, MessageBoxButton.OKCancel, MessageBoxImage.Information,
+            cancelButtonText: "Keep Times")
+        {
+            Title = title,
+            isOffsetResnapConfirmation = true
+        };
+        popup.PrimaryButton.ButtonText = "Resnap";
+        AutomationProperties.SetName(popup.PrimaryButton, "Resnap");
+        popup.PrimaryButton.ButtonIcon = popup.FindResource("ResnapGrid");
+        popup.PrimaryButton.Style = (Style)popup.FindResource("OHsMessageBoxOffsetResnapActionStyle");
+        popup.SecondaryButton.Style = (Style)popup.FindResource("OHsBalloonNeutralActionStyle");
+        popup.IconBadge.Style = (Style)popup.FindResource("OHsMessageBoxOffsetInfoBadgeStyle");
+        popup.defaultButton = popup.SecondaryButton;
+        popup.Loaded += (_, _) => popup.Dispatcher.BeginInvoke(DispatcherPriority.Input,
+            () => popup.SecondaryButton.Focus());
+        return popup;
     }
 
     public MessageBoxResult Result { get; private set; } = MessageBoxResult.None;
@@ -96,6 +123,12 @@ public partial class OHsMessageBoxPopup : BasePopup
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        if (TryHandleOffsetResnapKey(e.Key, Keyboard.Modifiers, Keyboard.FocusedElement))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None &&
             defaultButton is { IsEnabled: true } button)
         {
@@ -106,6 +139,27 @@ public partial class OHsMessageBoxPopup : BasePopup
         }
 
         base.OnPreviewKeyDown(e);
+    }
+
+    internal bool TryHandleOffsetResnapKey(Key key, ModifierKeys modifiers, IInputElement? focusedElement)
+    {
+        if (!isOffsetResnapConfirmation || modifiers != ModifierKeys.None)
+            return false;
+
+        var resnapFocused = ReferenceEquals(focusedElement, PrimaryButton);
+        if (key is Key.Left or Key.Right)
+        {
+            (resnapFocused ? SecondaryButton : PrimaryButton).Focus();
+            return true;
+        }
+
+        if (key != Key.Enter)
+            return false;
+
+        var action = resnapFocused && PrimaryButton.IsEnabled ? PrimaryButton : SecondaryButton;
+        if (action.IsEnabled)
+            SetResultFrom(action);
+        return true;
     }
 
     private void ConfigureIcon(MessageBoxImage icon)

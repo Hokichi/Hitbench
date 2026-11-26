@@ -121,12 +121,16 @@ public partial class WorkstationPageVM
         NotifyControlPointCommands();
     }
 
-    private void PublishControlPointTimeline()
+    private void PublishControlPointTimeline(bool queuePlayback = true)
     {
         audioService.SetControlPoints(Project?.ControlPoints
             .OrderBy(p => p.Timestamp).Select(p => new ControlPointVolumeSnapshot(p.Timestamp, p.Volume, p.IsDisabled, p.IsRamp)).ToArray() ?? []);
         RefreshControlPointTimestamps();
-        if (Project?.Tracks.Any(t => t.UsesDefaultSample) == true) { RefreshDefaultTrackState(); QueuePlaybackUpdate(); }
+        if (Project?.Tracks.Any(t => t.UsesDefaultSample) == true)
+        {
+            RefreshDefaultTrackState();
+            if (queuePlayback) QueuePlaybackUpdate();
+        }
     }
 
     private void RefreshControlPointTimestamps()

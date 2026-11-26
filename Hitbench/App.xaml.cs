@@ -72,6 +72,8 @@ public partial class App : Application
             provider.GetRequiredService<Func<Hitbench.Resources.DataModels.OHsExportRequest, OHsExportPopupVM>>()));
         registrations.AddSingleton<INodePasteDialogService>(_ => new NodePasteDialogService(
             () => Current.MainWindow, Current.Dispatcher));
+        registrations.AddSingleton<IOHsOffsetResnapDialogService>(_ =>
+            new OHsOffsetResnapDialogService(() => Current.MainWindow, Current.Dispatcher));
         registrations.AddSingleton<OHsHitNormalSamples>();
         registrations.AddSingleton<IOHsHitNormalDialogService>(provider => new OHsHitNormalDialogService(
             () => Current.MainWindow, Current.Dispatcher, provider.GetRequiredService<OHsHitNormalSamples>(),
@@ -88,7 +90,8 @@ public partial class App : Application
                 provider.GetRequiredService<IProjectFileService>(), provider.GetRequiredService<IMessenger>(),
                 provider.GetRequiredService<ITrackRemovalDialogService>(),
                 provider.GetRequiredService<PlaybackVolumeSettings>(), nodePasteDialog: provider.GetRequiredService<INodePasteDialogService>(), sampleManagementDialog: provider.GetRequiredService<ISampleManagementDialogService>(), sampleImports: provider.GetRequiredService<SampleImportBatch>(), instrumentDialogs: provider.GetRequiredService<IInstrumentalTrackDialogService>(), directoryLauncher: provider.GetRequiredService<IOHsExportDirectoryLauncher>(), exportDialog: provider.GetRequiredService<IOHsExportDialogService>(), trackAppearanceDialog: provider.GetRequiredService<IOHsTrackAppearanceDialogService>(), sampleDropDialog: provider.GetRequiredService<IOHsSampleDropImportDialogService>(), audioOperationProgress: provider.GetRequiredService<OHsAudioOperationProgress>(), skinDefaults: provider.GetRequiredService<IOHsSkinDefaultsService>(), mapsetImports: provider.GetRequiredService<OHsMapsetSampleImportService>(), hitNormalDialog: provider.GetRequiredService<IOHsHitNormalDialogService>(),
-                midiReader: provider.GetRequiredService<IOHsMidiFileReader>(), midiDialogs: provider.GetRequiredService<IOHsMidiImportDialogService>()), provider.GetRequiredService<IMessenger>()));
+                midiReader: provider.GetRequiredService<IOHsMidiFileReader>(), midiDialogs: provider.GetRequiredService<IOHsMidiImportDialogService>(),
+                offsetResnapDialog: provider.GetRequiredService<IOHsOffsetResnapDialogService>()), provider.GetRequiredService<IMessenger>()));
         registrations.AddSingleton<IHomeFolderService>(provider => new HomeFolderService(AppContext.BaseDirectory, sampleFiles: provider.GetRequiredService<ISampleFileService>()));
         registrations.AddSingleton<IAppSettingsService>(_ => new AppSettingsService(AppContext.BaseDirectory));
         registrations.AddSingleton<IUiScheduler>(_ => uiScheduler ?? new UiScheduler(Current.Dispatcher));

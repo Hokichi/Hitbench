@@ -35,7 +35,8 @@ public partial class WorkstationPageVM(
     IOHsExportDialogService? exportDialog = null,
     IOHsExportDirectoryLauncher? directoryLauncher = null,
     IOHsTrackAppearanceDialogService? trackAppearanceDialog = null, Func<TimeSpan, CancellationToken, Task>? saveDelay = null, IOHsSampleDropImportDialogService? sampleDropDialog = null, OHsAudioOperationProgress? audioOperationProgress = null, IOHsSkinDefaultsService? skinDefaults = null, OHsMapsetSampleImportService? mapsetImports = null, IOHsHitNormalDialogService? hitNormalDialog = null,
-    IOHsMidiFileReader? midiReader = null, IOHsMidiImportDialogService? midiDialogs = null) : ObservableObject
+    IOHsMidiFileReader? midiReader = null, IOHsMidiImportDialogService? midiDialogs = null,
+    IOHsOffsetResnapDialogService? offsetResnapDialog = null) : ObservableObject
 {
     private readonly IWorkstationAudioService audioService = playback.Audio;
     private bool subscribedToPlayback;
@@ -558,12 +559,26 @@ public partial class WorkstationPageVM(
             var skinSnapshot = skinDefaults is null ? new OHsSkinDefaultsSnapshot(source.Project.CurrentSkin, [], false)
                 : await skinDefaults.RefreshAsync(projectPath, source.Project.CurrentSkin, source.Project.AllowDefaults, false, token);
             var skinChanged = source.Project.CurrentSkin != skinSnapshot.SkinName;
-            source.Project.CurrentSkin = skinSnapshot.SkinName;
-            var addedOffsetControlPoint = source.Project.EnsureOffsetControlPoint();
             var waveform = await audioService.AnalyzeAsync(source.AudioPath, token);
             if(source.Project.Tracks.OfType<InstrumentalTrack>().SelectMany(t=>t.Notes).Any(n=>!n.IsReadOnly && n.Timestamp>=waveform.Duration.TotalMilliseconds))
                 throw new InvalidDataException("Instrumental note lies beyond the song duration.");
+            var beatmapOffset = source.Project.UninheritedPoints.FirstOrDefault()?.Offset;
+            var shouldSaveTiming = source.RequiresTimingMigration || beatmapOffset is not null && beatmapOffset != source.SavedTimingOffset;
+            IReadOnlyList<string>? resnapSampleChoices = null;
+            var shouldResnap = false;
+            if (offsetResnapDialog is not null && source.SavedTimingOffset is int savedOffset &&
+                beatmapOffset is int newOffset && savedOffset != newOffset)
+            {
+                if (sampleFiles is not null)
+                    resnapSampleChoices = await sampleFiles.ListAsync(projectPath, token, includeSubfolders: true);
+
+                token.ThrowIfCancellationRequested();
+                shouldResnap = await offsetResnapDialog.ConfirmAsync(savedOffset, newOffset, token);
+            }
             token.ThrowIfCancellationRequested();
+
+            var addedOffsetControlPoint = false;
+            var resnapped = false;
             await CommitAsync(generation, token, () =>
             {
                 audioService.Open(source.AudioPath);
@@ -571,12 +586,12 @@ public partial class WorkstationPageVM(
                 audioService.SetApplicationVolume(ApplicationVolume);
                 audioService.SetSamplesVolume(SamplesVolume);
                 exportBeatmapPath = source.BeatmapPath; exportAudioPath = source.AudioPath;
+                source.Project.CurrentSkin = skinSnapshot.SkinName;
+                addedOffsetControlPoint = source.Project.EnsureOffsetControlPoint();
                 Project = source.Project;
                 skinDefaultFiles = skinSnapshot.Files;
                 instrumentTiming = new(Project.UninheritedPoints);
                 latestRequestedLastChanged = Project.LastChanged;
-                InitializeControlPoints();
-                PublishControlPointTimeline();
                 RestoreZoom(Project.WorkstationZoom);
                 RestoreMarkerMode(Project.IsMarkerStatic);
                 InitializeTrackPresentation(Project);
@@ -588,6 +603,12 @@ public partial class WorkstationPageVM(
                     ErrorMessage = "Playback requires valid BPM timing data. Reload a beatmap with timing points.";
                 Waveform = waveform;
                 InitializeLoadedTracks(source.Project);
+                if (resnapSampleChoices is not null)
+                    RefreshAvailableSamples(resnapSampleChoices);
+                if (shouldResnap)
+                    resnapped = ResnapAllSampleNodesCore(duringLoad: true);
+                InitializeControlPoints();
+                PublishControlPointTimeline(queuePlayback: false);
                 if (messenger is not null)
                 {
                     messenger.UnregisterAll(this);
@@ -603,23 +624,27 @@ public partial class WorkstationPageVM(
 
                 }
             });
+            token.ThrowIfCancellationRequested();
             await playback.ConfigureAsync(markerClock, waveform.Duration, token);
-            if (sampleFiles is not null)
+            if (sampleFiles is not null && resnapSampleChoices is null)
             {
                 var choices = await sampleFiles.ListAsync(projectPath, token, includeSubfolders: true);
-                await CommitAsync(generation, token, () =>
-                {
-                    RefreshAvailableSamples(choices);
-                });
+                await CommitAsync(generation, token, () => RefreshAvailableSamples(choices));
             }
             await UpdatePlaybackAsync(projectPath, generation, token, skinSnapshot.WasReplaced);
             if (audioService.GetSnapshot().Error?.StartsWith("Unable to prepare audio:", StringComparison.Ordinal) == true)
                 await CommitAsync(generation, CancellationToken.None, () => Waveform = null);
-            if (source.RequiresTimingMigration && Waveform is not null && projectFiles is not null)
+            if (shouldSaveTiming && Waveform is not null && projectFiles is not null)
             {
                 token.ThrowIfCancellationRequested();
-                if (generation != loadGeneration || deactivated) return;
-                await projectFiles.SaveAsync(projectPath, ProjectDataSerializer.Serialize(source.Project), token);
+                if (!IsCurrentProject(projectPath, source.Project, generation)) return;
+                var timestamp = resnapped ? GetEditTimestamp() : source.Project.LastChanged;
+                await projectFiles.SaveAsync(projectPath, ProjectDataSerializer.Serialize(source.Project, timestamp), token);
+                await CommitAsync(generation, token, () =>
+                {
+                    source.Project.LastChanged = timestamp;
+                    latestRequestedLastChanged = timestamp;
+                });
             }
             else if (addedOffsetControlPoint || skinChanged)
                 await CommitAsync(generation, token, () => { if (Waveform is not null) QueueSave(isChange: false); });

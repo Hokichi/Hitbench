@@ -22,15 +22,18 @@ public partial class WorkstationPageVM
         if (CanRedo && history.Redo(tracks)) PublishNodeChange();
     }
 
-    private void PublishNodeChange()
+    private void PublishNodeChange(bool queueUpdates = true)
     {
         CancelNodeDrag();
         PruneNodeSelection();
         samplesRevision++;
         OnPropertyChanged(nameof(SamplesRevision));
         NotifyHistoryState();
-        QueuePlaybackUpdate();
-        QueueSave();
+        if (queueUpdates)
+        {
+            QueuePlaybackUpdate();
+            QueueSave();
+        }
     }
 
     private void NotifyHistoryState()

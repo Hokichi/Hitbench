@@ -11,8 +11,36 @@
     ShowInTaskbar="False">
     <customControls:BasePopup.Resources>
 
-        <Style x:Key="OHsMessageBoxBodyTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextStyle}">
+        <Style
+            x:Key="OHsMessageBoxBodyTextStyle"
+            BasedOn="{StaticResource BodyTextStyle}"
+            TargetType="TextBlock">
             <Setter Property="LineHeight" Value="20" />
+        </Style>
+        <Style
+            x:Key="OHsMessageBoxOffsetResnapActionStyle"
+            BasedOn="{StaticResource OHsBalloonConfirmActionStyle}"
+            TargetType="{x:Type customControls:BalloonButton}">
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsPressed, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
+                        <Condition Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="False" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="StrokeBrush" Value="{DynamicResource Brush.Border.Control}" />
+                    <Setter Property="StrokeThickness" Value="1" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="OHsMessageBoxOffsetInfoBadgeStyle"
+            BasedOn="{StaticResource BaseBorderStyle}"
+            TargetType="Border">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
     </customControls:BasePopup.Resources>
     <Grid Margin="24,8,24,24">
@@ -22,29 +50,37 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ScrollViewer x:Name="MessageScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-            AutomationProperties.Name="Message" Focusable="True"
-            h:KeyboardNavigationPolicy.AllowTabNavigation="True" IsTabStop="True"
-            FocusVisualStyle="{StaticResource DefaultFocusVisualStyle}" Style="{StaticResource {x:Type ScrollViewer}}">
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <ScrollViewer
+            x:Name="MessageScroll"
+            h:KeyboardNavigationPolicy.AllowTabNavigation="True"
+            AutomationProperties.Name="Message"
+            FocusVisualStyle="{StaticResource DefaultFocusVisualStyle}"
+            Focusable="True"
+            HorizontalScrollBarVisibility="Disabled"
+            IsTabStop="True"
+            Style="{StaticResource {x:Type ScrollViewer}}"
+            VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-            <Border
-                x:Name="IconBadge"
-                Width="48"
-                Height="48"
-                VerticalAlignment="Top"
-                CornerRadius="24">
-                <customControls:Icon x:Name="MessageIcon" Margin="12" />
-            </Border>
+                <Border
+                    x:Name="IconBadge"
+                    Width="48"
+                    Height="48"
+                    VerticalAlignment="Top"
+                    CornerRadius="24">
+                    <customControls:Icon x:Name="MessageIcon" Margin="12" />
+                </Border>
 
-            <TextBlock x:Name="MessageTextBlock" Grid.Column="2"
-                Style="{StaticResource OHsMessageBoxBodyTextStyle}" />
-        </Grid>
+                <TextBlock
+                    x:Name="MessageTextBlock"
+                    Grid.Column="2"
+                    Style="{StaticResource OHsMessageBoxBodyTextStyle}" />
+            </Grid>
         </ScrollViewer>
 
         <WrapPanel
@@ -53,36 +89,38 @@
             Orientation="Horizontal">
             <customControls:BalloonButton
                 x:Name="TertiaryButton"
-                h:KeyboardNavigationPolicy.AllowTabNavigation="True" IsTabStop="True"
                 Margin="0,0,8,0"
+                h:KeyboardNavigationPolicy.AllowTabNavigation="True"
                 AutomationProperties.Name="Cancel"
                 ButtonIcon="{StaticResource Ban}"
                 ButtonText="Cancel"
                 Click="OnTertiaryButtonClick"
+                IsTabStop="True"
                 ShouldShowText="True"
                 Style="{StaticResource OHsBalloonDestructiveActionStyle}"
                 Visibility="Collapsed" />
             <customControls:BalloonButton
                 x:Name="SecondaryButton"
-                h:KeyboardNavigationPolicy.AllowTabNavigation="True" IsTabStop="True"
                 Margin="0,0,8,0"
+                h:KeyboardNavigationPolicy.AllowTabNavigation="True"
                 AutomationProperties.Name="Cancel"
                 ButtonIcon="{StaticResource Ban}"
                 ButtonText="Cancel"
                 Click="OnSecondaryButtonClick"
+                IsTabStop="True"
                 ShouldShowText="True"
                 Style="{StaticResource OHsBalloonDestructiveActionStyle}"
                 Visibility="Collapsed" />
             <customControls:BalloonButton
                 x:Name="PrimaryButton"
-                h:KeyboardNavigationPolicy.AllowTabNavigation="True" IsTabStop="True"
+                h:KeyboardNavigationPolicy.AllowTabNavigation="True"
                 AutomationProperties.Name="OK"
                 ButtonIcon="{StaticResource Check}"
                 ButtonText="OK"
                 Click="OnPrimaryButtonClick"
+                IsTabStop="True"
                 ShouldShowText="True"
                 Style="{StaticResource OHsBalloonConfirmActionStyle}" />
         </WrapPanel>
     </Grid>
 </customControls:BasePopup>
-

@@ -18,14 +18,16 @@ public partial class WorkstationPageVM
     [RelayCommand]
     private void RetrySave() => QueueSave(false);
 
+    private DateTimeOffset GetEditTimestamp()
+    {
+        var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
+        return now > latestRequestedLastChanged ? now : latestRequestedLastChanged;
+    }
+
     private void QueueSave(bool isChange = true)
     {
         if (projectFiles is null || projectPath is null || Project is null) return;
-        if (isChange)
-        {
-            var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
-            if (now > latestRequestedLastChanged) latestRequestedLastChanged = now;
-        }
+        if (isChange) latestRequestedLastChanged = GetEditTimestamp();
         var project = Project;
         var timestamp = latestRequestedLastChanged;
         snapshotRequest++;

@@ -68,9 +68,13 @@ public sealed class WorkstationSourceService(ISampleFileService? sampleFiles = n
         if (!File.Exists(audioPath))
             throw new FileNotFoundException($"Beatmap audio file was not found: {audioName}", audioPath);
         RejectReparsePoints(songFolder, audioPath);
+        var savedTimingOffset = project.UninheritedPoints.FirstOrDefault()?.Offset;
         BeatmapTimingReader.Populate(project, beatmapPath, token);
         Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(projectPath))!, "Samples"));
-        return new WorkstationSource(beatmapPath, audioPath, project, requiresTimingMigration);
+        return new WorkstationSource(beatmapPath, audioPath, project, requiresTimingMigration)
+        {
+            SavedTimingOffset = savedTimingOffset
+        };
     }
 
     private static void RejectReparsePoints(string root, string path)

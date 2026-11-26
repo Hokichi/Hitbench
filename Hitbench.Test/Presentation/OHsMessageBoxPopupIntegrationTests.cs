@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Input;
+using System.Windows.Documents;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
@@ -171,6 +172,88 @@ public sealed class OHsMessageBoxPopupIntegrationTests
         {
             popup.Close();
         }
+    }
+
+    [SetCulture("en-US")]
+    [TestCase(FlowDirection.LeftToRight)]
+    [TestCase(FlowDirection.RightToLeft)]
+    public void OffsetConfirmationUsesSharedActionsUnderWorkstationTabSuppression(FlowDirection direction)
+    {
+        EnsureResources();
+        var popup = OHsMessageBoxPopup.CreateOffsetResnapConfirmation(-25, 25);
+        var ownerScope = new Grid { FlowDirection = direction };
+        Hitbench.Resources.Helpers.KeyboardNavigationPolicy.SetSuppressTabNavigation(ownerScope, true);
+        popup.FlowDirection = ownerScope.FlowDirection;
+        popup.ApplyTabNavigationOwnerScope(ownerScope);
+        try
+        {
+            var primary = (BalloonButton)popup.FindName("PrimaryButton");
+            var secondary = (BalloonButton)popup.FindName("SecondaryButton");
+            var message = (TextBlock)popup.FindName("MessageTextBlock");
+            Assert.That(popup.PopupTitle, Is.EqualTo("Resnap to new offset?"));
+            Assert.That(new TextRange(message.ContentStart, message.ContentEnd).Text,
+                Is.EqualTo("The beatmap offset changed from -25 ms to 25 ms. Resnap all objects to the new beat grid?"));
+            Assert.That(AutomationProperties.GetName(primary), Is.EqualTo("Resnap"));
+            Assert.That(AutomationProperties.GetName(secondary), Is.EqualTo("Keep Times"));
+            UiControlContract.AssertStyle<BalloonButton>(primary, "OHsMessageBoxOffsetResnapActionStyle");
+            Assert.That(primary.Style.BasedOn, Is.SameAs(popup.FindResource("OHsBalloonConfirmActionStyle")));
+            UiControlContract.AssertStyle<BalloonButton>(secondary, "OHsBalloonNeutralActionStyle");
+            Assert.That(primary.IsTabStop, Is.False);
+            Assert.That(secondary.IsTabStop, Is.False);
+            Assert.That(((ScrollViewer)popup.FindName("MessageScroll")).IsTabStop, Is.False);
+        }
+        finally { popup.Close(); }
+    }
+
+    [TestCase("Enter", MessageBoxResult.Cancel)]
+    [TestCase("Escape", MessageBoxResult.Cancel)]
+    [TestCase("Confirm", MessageBoxResult.OK)]
+    [TestCase("Decline", MessageBoxResult.Cancel)]
+    [TestCase("FocusedEnter", MessageBoxResult.OK)]
+    public void OffsetConfirmationReturnsTheExplicitChoice(string action, MessageBoxResult expected)
+    {
+        EnsureResources();
+        var popup = OHsMessageBoxPopup.CreateOffsetResnapConfirmation(0, 100);
+        try
+        {
+            var primary = (BalloonButton)popup.FindName("PrimaryButton");
+            var secondary = (BalloonButton)popup.FindName("SecondaryButton");
+            using var source = new InMemoryPresentationSource();
+            switch (action)
+            {
+                case "Confirm":
+                case "Decline":
+                    (action == "Confirm" ? primary : secondary).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    break;
+                case "FocusedEnter":
+                    Assert.That(popup.TryHandleOffsetResnapKey(Key.Enter, ModifierKeys.None, primary), Is.True);
+                    break;
+                default:
+                    popup.RaiseEvent(CreateKeyEvent(source, action == "Escape" ? Key.Escape : Key.Enter));
+                    break;
+            }
+            Assert.That(popup.Result, Is.EqualTo(expected));
+        }
+        finally { popup.Close(); }
+    }
+
+    [Test]
+    public void OffsetConfirmationHandlesArrowsWithoutAccepting()
+    {
+        EnsureResources();
+        var popup = OHsMessageBoxPopup.CreateOffsetResnapConfirmation(0, 100);
+        try
+        {
+            using var source = new InMemoryPresentationSource();
+            foreach (var key in new[] { Key.Left, Key.Right })
+            {
+                var keyEvent = CreateKeyEvent(source, key);
+                popup.RaiseEvent(keyEvent);
+                Assert.That(keyEvent.Handled, Is.True);
+                Assert.That(popup.Result, Is.EqualTo(MessageBoxResult.None));
+            }
+        }
+        finally { popup.Close(); }
     }
 
     private static void AssertButtons(

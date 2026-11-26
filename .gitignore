@@ -373,6 +373,7 @@ MigrationBackup/
 .planning/
 docs/superpowers/
 docs/*.md
+docs/ui-audit/*
 .agents/
 AGENTS.md
 

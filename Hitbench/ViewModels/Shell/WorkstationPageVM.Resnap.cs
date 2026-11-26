@@ -27,9 +27,10 @@ public partial class WorkstationPageVM
     }
 
     // Legacy public name retained for callers; the workstation action includes instrumental notes.
-    public bool ResnapAllSampleNodes()
+    public bool ResnapAllSampleNodes() => CanResnapAllSamples() && ResnapAllSampleNodesCore(duringLoad: false);
+
+    private bool ResnapAllSampleNodesCore(bool duringLoad)
     {
-        if (!CanResnapAllSamples()) return false;
         var timing = BeatGridCalculator.PrepareTiming(Project!.UninheritedPoints);
         if (timing is null) { ErrorMessage = "No usable grid beat for resnapping samples."; return false; }
         var entries = new List<NodeHistoryEntry>();
@@ -80,8 +81,9 @@ public partial class WorkstationPageVM
         }
         if (instruments.Count > 0) { instrumentRevision++; PublishInstrumentSnapshot(); }
         foreach (var item in points) item.Point.Timestamp = item.Timestamp;
-        if (points.Count > 0) FinishControlPointMutation(true, entries.Count == 0 && instruments.Count == 0);
-        if (entries.Count > 0 || instruments.Count > 0) PublishNodeChange();
+        var nodesChanged = entries.Count > 0 || instruments.Count > 0;
+        if (points.Count > 0) FinishControlPointMutation(!duringLoad, !duringLoad && !nodesChanged);
+        if (nodesChanged) PublishNodeChange(queueUpdates: !duringLoad);
         return true;
     }
 
