@@ -168,14 +168,6 @@ public partial class SampleLoaderPopup : BasePopup
         });
     }
 
-    private void OnLocationMenuOpened(object sender, RoutedEventArgs e)
-    {
-        if (sender is not ContextMenu menu) return;
-        foreach (var location in menu.Items.OfType<SampleBrowserLocation>())
-            if (menu.ItemContainerGenerator.ContainerFromItem(location) is MenuItem item)
-                item.SetCurrentValue(MenuItem.IsCheckedProperty, ReferenceEquals(location, viewModel.ActiveLocation));
-    }
-
     private void UpdateSize()
     {
         var available = getWorkArea(sizingOwner ?? this);
@@ -300,22 +292,9 @@ public partial class SampleLoaderPopup : BasePopup
         var start = GetFirstVisibleBreadcrumb(widths, width, 36, 16);
         DirectoryBreadcrumbs.ItemsSource = all.Skip(start).ToArray();
         EarlierFolders.Visibility = start > 0 ? Visibility.Visible : Visibility.Collapsed;
-        var menu = EarlierFolders.ContextMenu;
-        menu.Items.Clear();
-        foreach (var item in all.Take(start))
-        {
-            var action = new MenuItem
-            {
-                Header = item.Name,
-                Command = viewModel.NavigateCommand,
-                CommandParameter = item.FullPath,
-                Style = (Style)FindResource("OHsActionMenuItemStyle"),
-                IsTabStop = false
-            };
-            KeyboardNavigationPolicy.SetAllowTabNavigation(action, false);
-            System.Windows.Automation.AutomationProperties.SetName(action, item.Name);
-            menu.Items.Add(action);
-        }
+        var hidden = all.Take(start).ToArray();
+        if (EarlierFolders.OptionsSource is not IEnumerable<SampleBrowserBreadcrumb> previous || !previous.SequenceEqual(hidden))
+            EarlierFolders.OptionsSource = hidden;
     }
 
     private async void OnContentsSelectionChanged(object sender, SelectionChangedEventArgs e)

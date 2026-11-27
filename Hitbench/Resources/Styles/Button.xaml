@@ -384,12 +384,17 @@
                             <ItemsControl
                                 x:Name="PART_MenuItems"
                                 VerticalAlignment="Top"
-                                Style="{StaticResource BalloonMenuItemsStyle}" />
+                                Style="{StaticResource BalloonMenuVirtualizedItemsStyle}" />
                         </Border>
                     </AdornerDecorator>
                 </Grid>
             </Popup>
         </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="OptionsSource" Value="{x:Null}">
+                <Setter TargetName="PART_MenuItems" Property="Style" Value="{StaticResource BalloonMenuItemsStyle}" />
+            </Trigger>
+        </ControlTemplate.Triggers>
     </ControlTemplate>
     <Style
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

@@ -13,7 +13,7 @@ public sealed class BalloonMenuAutomationPeer(BalloonMenu owner) : FrameworkElem
     public override object? GetPattern(PatternInterface patternInterface) =>
         patternInterface is PatternInterface.Invoke or PatternInterface.ExpandCollapse ? this : base.GetPattern(patternInterface);
     protected override List<AutomationPeer>? GetChildrenCore() => owner.IsExpanded ?
-        owner.Options.Select(option => (AutomationPeer)UIElementAutomationPeer.CreatePeerForElement(option)).ToList() : null;
+        owner.PresentedOptions.Select(option => (AutomationPeer)UIElementAutomationPeer.CreatePeerForElement(option)).ToList() : null;
 
     public void Invoke() => Queue(expand: null);
     public void Expand() => Queue(expand: true);

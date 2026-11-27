@@ -1,6 +1,7 @@
 <c:BasePopup
     x:Class="Hitbench.Views.Popups.SampleLoaderPopup"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:converters="clr-namespace:Hitbench.Resources.Converters"
     xmlns:pane="clr-namespace:Hitbench.Resources.DataModels"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:c="clr-namespace:Hitbench.Resources.CustomControls"
@@ -68,7 +69,6 @@
             <Setter Property="FontFamily" Value="{DynamicResource Regular}" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource OHsSampleManagerKeyboardFocusStyle}" />
-            <Setter Property="ButtonIcon" Value="{x:Null}" />
             <Setter Property="Padding" Value="12,2" />
             <Setter Property="MaxWidth" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" />
             <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="False" />
@@ -351,8 +351,8 @@
         </Style>
         <Style
             x:Key="OHsSampleLoaderEarlierFoldersStyle"
-            BasedOn="{StaticResource BaseBalloonComboBoxStyle}"
-            TargetType="c:BalloonComboBox">
+            BasedOn="{StaticResource BaseBalloonMenuStyle}"
+            TargetType="c:BalloonMenu">
             <Setter Property="Padding" Value="12,2" />
             <Setter Property="ButtonIcon" Value="{x:Null}" />
             <Setter Property="IsTabStop" Value="False" />
@@ -522,8 +522,8 @@
         </Style>
         <Style
             x:Key="OHsSampleLoaderCompactSelectorStyle"
-            BasedOn="{StaticResource BaseBalloonComboBoxStyle}"
-            TargetType="c:BalloonComboBox">
+            BasedOn="{StaticResource BaseBalloonMenuStyle}"
+            TargetType="c:BalloonMenu">
             <Setter Property="ShouldShowText" Value="False" />
             <Setter Property="ButtonIcon" Value="{StaticResource AngleDown}" />
             <Setter Property="Visibility" Value="Collapsed" />
@@ -535,55 +535,42 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <ControlTemplate x:Key="OHsSampleLoaderCompactLocationItemTemplate" TargetType="MenuItem">
-            <Border
-                Padding="{TemplateBinding Padding}"
-                Background="{TemplateBinding Background}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                CornerRadius="{StaticResource Radius.Control}"
-                Style="{StaticResource BaseBorderStyle}">
-                <Grid Style="{StaticResource BaseGridStyle}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="24" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <c:Icon
-                        x:Name="CheckedLocation"
-                        Width="12"
-                        Height="12"
-                        IsHitTestVisible="False"
-                        Path="{StaticResource Check}"
-                        Visibility="Collapsed"
-                        Color="{TemplateBinding Foreground}" />
-                    <ContentPresenter
-                        Grid.Column="1"
-                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                        ContentSource="Header"
-                        RecognizesAccessKey="True" />
-                </Grid>
-            </Border>
-            <ControlTemplate.Triggers>
-                <Trigger Property="IsChecked" Value="True">
-                    <Setter TargetName="CheckedLocation" Property="Visibility" Value="Visible" />
-                </Trigger>
-            </ControlTemplate.Triggers>
-        </ControlTemplate>
-        <Style
-            x:Key="OHsSampleLoaderCompactLocationItemStyle"
-            BasedOn="{StaticResource OHsActionMenuItemStyle}"
-            TargetType="MenuItem">
-            <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}" />
-            <Setter Property="CommandParameter" Value="{Binding Mode=OneWay}" />
-            <Setter Property="Command" Value="{Binding DataContext.NavigateLocationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}, Mode=OneWay}" />
-            <Setter Property="IsCheckable" Value="True" />
-            <Setter Property="IsEnabled" Value="{Binding IsAvailable, Mode=OneWay}" />
-            <Setter Property="Header" Value="{Binding Name, Mode=OneWay}" />
-            <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="False" />
-            <Setter Property="IsTabStop" Value="False" />
-            <Setter Property="Template" Value="{StaticResource OHsSampleLoaderCompactLocationItemTemplate}" />
-        </Style>
+        <converters:OHsActiveSampleLocationConverter x:Key="OHsActiveSampleLocationConverter" />
+        <DataTemplate x:Key="OHsSampleLoaderLocationOptionTemplate">
+            <c:BalloonMenuOption
+                x:Name="LocationOption"
+                ButtonIcon="{StaticResource Folder}"
+                ButtonText="{Binding Name, Mode=OneWay}"
+                Command="{Binding DataContext.NavigateLocationCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
+                CommandParameter="{Binding Mode=OneWay}"
+                IsEnabled="{Binding IsAvailable, Mode=OneWay}"
+                h:KeyboardNavigationPolicy.AllowTabNavigation="False"
+                IsTabStop="False" />
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Section, Mode=OneWay}" Value="Drives">
+                    <Setter TargetName="LocationOption" Property="ButtonIcon" Value="{StaticResource HardDriveRegular}" />
+                </DataTrigger>
+                <DataTrigger Value="True">
+                    <DataTrigger.Binding>
+                        <MultiBinding Converter="{StaticResource OHsActiveSampleLocationConverter}" Mode="OneWay">
+                            <Binding Mode="OneWay" />
+                            <Binding Path="DataContext.ActiveLocation" RelativeSource="{RelativeSource AncestorType=ItemsControl}" Mode="OneWay" />
+                        </MultiBinding>
+                    </DataTrigger.Binding>
+                    <Setter TargetName="LocationOption" Property="ButtonIcon" Value="{StaticResource Check}" />
+                    <Setter TargetName="LocationOption" Property="AutomationProperties.ItemStatus" Value="Current location" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <DataTemplate x:Key="OHsSampleLoaderBreadcrumbOptionTemplate">
+            <c:BalloonMenuOption
+                ButtonIcon="{StaticResource Folder}"
+                ButtonText="{Binding Name, Mode=OneWay}"
+                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
+                CommandParameter="{Binding FullPath, Mode=OneWay}"
+                h:KeyboardNavigationPolicy.AllowTabNavigation="False"
+                IsTabStop="False" />
+        </DataTemplate>
         <Style
             x:Key="OHsSampleLoaderSearchPlaceholderStyle"
             BasedOn="{StaticResource BodyTextStyle}"
@@ -847,7 +834,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" MaxWidth="200" />
                     </Grid.ColumnDefinitions>
-                    <c:BalloonComboBox
+                    <c:BalloonMenu
                         x:Name="CompactLocationSelector"
                         Grid.Column="0"
                         Margin="0,0,8,0"
@@ -855,15 +842,9 @@
                         AutomationProperties.Name="Sample locations"
                         ButtonText="{Binding ActiveLocation.Name, Mode=OneWay, TargetNullValue=Drives}"
                         IsEnabled="{Binding CanNavigate, Mode=OneWay}"
-                        Style="{StaticResource OHsSampleLoaderCompactSelectorStyle}">
-                        <c:BalloonComboBox.ContextMenu>
-                            <ContextMenu
-                                ItemContainerStyle="{StaticResource OHsSampleLoaderCompactLocationItemStyle}"
-                                ItemsSource="{Binding Locations, Mode=OneWay}"
-                                Opened="OnLocationMenuOpened"
-                                Style="{StaticResource OHsActionContextMenuStyle}" />
-                        </c:BalloonComboBox.ContextMenu>
-                    </c:BalloonComboBox>
+                        OptionTemplate="{StaticResource OHsSampleLoaderLocationOptionTemplate}"
+                        OptionsSource="{Binding Locations, Mode=OneWay}"
+                        Style="{StaticResource OHsSampleLoaderCompactSelectorStyle}" />
                     <Grid
                         Grid.Column="2"
                         Margin="0">
@@ -889,7 +870,7 @@
                     </Grid>
                     <Grid Grid.Column="1" SizeChanged="OnBreadcrumbWidthChanged">
                         <DockPanel LastChildFill="True">
-                            <c:BalloonComboBox
+                            <c:BalloonMenu
                                 x:Name="EarlierFolders"
                                 Height="28"
                                 MinHeight="28"
@@ -899,11 +880,9 @@
                                 ShouldShowText="False"
                                 Style="{StaticResource OHsSampleLoaderEarlierFoldersStyle}"
                                 ToolTip="Earlier folders"
-                                Visibility="Collapsed">
-                                <c:BalloonComboBox.ContextMenu>
-                                    <ContextMenu Style="{StaticResource OHsActionContextMenuStyle}" />
-                                </c:BalloonComboBox.ContextMenu>
-                            </c:BalloonComboBox>
+                                ButtonSize="28"
+                                OptionTemplate="{StaticResource OHsSampleLoaderBreadcrumbOptionTemplate}"
+                                Visibility="Collapsed" />
                             <ItemsControl
                                 x:Name="DirectoryBreadcrumbs"
                                 AlternationCount="2147483647"

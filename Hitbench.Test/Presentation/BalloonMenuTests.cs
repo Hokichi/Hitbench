@@ -58,6 +58,45 @@ public sealed class BalloonMenuTests
     }
 
     [Test]
+    public void ObservableSourceChangesRejectStaleOptionInvocation()
+    {
+        var menu = BalloonMenuPresentationTests.Create(0);
+        var source = new System.Collections.ObjectModel.ObservableCollection<string> { "A" };
+        var commands = new List<string>();
+        var row = new FrameworkElementFactory(typeof(BalloonMenuOption));
+        row.SetBinding(BalloonButton.ButtonTextProperty, new System.Windows.Data.Binding { Mode = System.Windows.Data.BindingMode.OneWay });
+        row.SetBinding(System.Windows.Controls.Primitives.ButtonBase.CommandParameterProperty, new System.Windows.Data.Binding { Mode = System.Windows.Data.BindingMode.OneWay });
+        row.SetValue(BalloonButton.ButtonIconProperty, Application.Current.FindResource("Folder"));
+        row.SetValue(System.Windows.Controls.Primitives.ButtonBase.CommandProperty, new RelayCommand<string>(item => commands.Add(item!)));
+        menu.OptionTemplate = new DataTemplate { VisualTree = row };
+        menu.OptionsSource = source;
+        try
+        {
+            UiTestPump.Layout(menu.PresentationRoot!, 240, 160);
+            Assert.That(menu.OpenMenu(false), Is.True);
+            InvokeProvider(menu.PresentedOptions.Single()).Invoke();
+            source[0] = "B";
+            BalloonMenuPresentationTests.Drain();
+            Assert.That(commands, Is.Empty);
+            Assert.That(menu.IsExpanded, Is.False);
+
+            UiTestPump.Layout(menu.PresentationRoot!, 240, 160);
+            Assert.That(menu.OpenMenu(false), Is.True);
+            InvokeProvider(menu.PresentedOptions.Single()).Invoke();
+            BalloonMenuPresentationTests.Drain();
+            Assert.That(commands, Is.EqualTo(new[] { "B" }));
+
+            for (var index = 0; index < 30; index++) source.Add($"Item {index}");
+            UiTestPump.Layout(menu.PresentationRoot!, 240, 160);
+            Assert.That(menu.OpenMenu(true), Is.True);
+            Assert.That(menu.ActiveOption?.ButtonText, Is.EqualTo("B"));
+            menu.PressKey(Key.End, menu.ActiveOption);
+            Assert.That(menu.ActiveOption?.ButtonText, Is.EqualTo("Item 29"));
+        }
+        finally { BalloonMenuPresentationTests.Unload(menu); }
+    }
+
+    [Test]
     public void KeyboardSessionSurvivesPointerDepartureAndEscapeRestoresEligibleLauncher()
     {
         var menu = BalloonMenuPresentationTests.Create();

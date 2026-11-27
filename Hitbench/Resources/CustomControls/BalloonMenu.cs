@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Specialized;
 using System.Collections.ObjectModel;
 using System.Windows.Automation.Peers;
 using System.Windows;
@@ -38,6 +40,29 @@ public class BalloonMenu : BalloonButton
     }
 
     public ObservableCollection<BalloonMenuOption> Options { get; } = [];
+    public static readonly DependencyProperty OptionsSourceProperty = DependencyProperty.Register(
+        nameof(OptionsSource), typeof(IEnumerable), typeof(BalloonMenu),
+        new PropertyMetadata(null, (owner, args) => ((BalloonMenu)owner).RefreshOptions(args.OldValue as INotifyCollectionChanged)));
+
+    public static readonly DependencyProperty OptionTemplateProperty = DependencyProperty.Register(
+        nameof(OptionTemplate), typeof(DataTemplate), typeof(BalloonMenu),
+        new PropertyMetadata(null, (owner, _) => ((BalloonMenu)owner).RefreshOptions()));
+
+    public IEnumerable? OptionsSource
+    {
+        get => (IEnumerable?)GetValue(OptionsSourceProperty);
+        set => SetValue(OptionsSourceProperty, value);
+    }
+
+    public DataTemplate? OptionTemplate
+    {
+        get => (DataTemplate?)GetValue(OptionTemplateProperty);
+        set => SetValue(OptionTemplateProperty, value);
+    }
+
+    internal IReadOnlyList<BalloonMenuOption> PresentedOptions =>
+        OptionsSource is null ? adoptedOptions : FindDescendants<BalloonMenuOption>(items).ToArray();
+
     public bool IsExpanded => (bool)GetValue(IsExpandedProperty);
     public event EventHandler? Expanded;
     public event EventHandler? Collapsed;
@@ -53,8 +78,21 @@ public class BalloonMenu : BalloonButton
     public BalloonMenu()
     {
         Options.CollectionChanged += (_, _) => { CloseMenu(); ReleaseOptions(); };
-        Loaded += (_, _) => { attached = true; AdoptOptions(); };
-        Unloaded += (_, _) => { attached = false; CloseMenu(); ReleaseOptions(); };
+        Loaded += (_, _) =>
+        {
+            if (attached) return;
+            attached = true;
+            ObserveSource();
+            AdoptOptions();
+        };
+        Unloaded += (_, _) =>
+        {
+            attached = false;
+            if (OptionsSource is INotifyCollectionChanged source)
+                CollectionChangedEventManager.RemoveHandler(source, OnSourceCollectionChanged);
+            CloseMenu();
+            ReleaseOptions();
+        };
         IsEnabledChanged += (_, _) => { if (!IsEnabled) CloseMenu(); };
         DataContextChanged += (_, _) => CloseMenu();
     }
@@ -111,6 +149,13 @@ public class BalloonMenu : BalloonButton
     private void AdoptOptions()
     {
         if (items is null || !attached) return;
+        if (OptionsSource is { } source)
+        {
+            items.SetValue(BalloonMenuOption.MenuOwnerProperty, this);
+            items.ItemTemplate = OptionTemplate;
+            items.ItemsSource = source;
+            return;
+        }
         if (Options.Distinct().Count() != Options.Count || Options.Any(option => option.MenuOwner is { } owner && owner != this))
             throw new InvalidOperationException("A balloon menu option may belong to only one active menu.");
         foreach (var option in Options)
@@ -127,21 +172,55 @@ public class BalloonMenu : BalloonButton
 
     private void ReleaseOptions()
     {
-        if (items is not null) items.ItemsSource = null;
+        if (items is not null)
+        {
+            items.ClearValue(BalloonMenuOption.MenuOwnerProperty);
+            items.ItemsSource = null;
+            items.ItemTemplate = null;
+        }
         foreach (var option in adoptedOptions)
             if (ReferenceEquals(option.MenuOwner, this)) option.MenuOwner = null;
         adoptedOptions = [];
     }
 
+    private void RefreshOptions(INotifyCollectionChanged? previous = null)
+    {
+        if (previous is not null) CollectionChangedEventManager.RemoveHandler(previous, OnSourceCollectionChanged);
+        CloseMenu();
+        ReleaseOptions();
+        ObserveSource();
+        AdoptOptions();
+    }
+
+    private void ObserveSource()
+    {
+        if (!attached || OptionsSource is not INotifyCollectionChanged source) return;
+        CollectionChangedEventManager.RemoveHandler(source, OnSourceCollectionChanged);
+        CollectionChangedEventManager.AddHandler(source, OnSourceCollectionChanged);
+    }
+
+    private void OnSourceCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => CloseMenu();
+
+    private static IEnumerable<T> FindDescendants<T>(DependencyObject? parent) where T : DependencyObject
+    {
+        if (parent is null) yield break;
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is T match) yield return match;
+            else foreach (var descendant in FindDescendants<T>(child)) yield return descendant;
+        }
+    }
+
     internal bool OpenMenu(bool keyboardOwned)
     {
-        if (!attached || !IsEnabled || Options.Count == 0 || items is null || popup is null || surface is null) return false;
+        if (!attached || !IsEnabled || items is null || (OptionsSource is null ? Options.Count : items.Items.Count) == 0 || popup is null || surface is null) return false;
         if (IsExpanded)
         {
             if (keyboardOwned)
             {
                 this.keyboardOwned = true;
-                FocusOption(Options.FirstOrDefault(option => option.IsEnabled));
+                FocusFirstOption();
             }
             return true;
         }
@@ -155,7 +234,7 @@ public class BalloonMenu : BalloonButton
             if (!IsExpanded || !attached || !IsEnabled) return false;
             AttachPresentationEvents();
             RequestPopupState(true);
-            if (keyboardOwned) FocusOption(Options.FirstOrDefault(option => option.IsEnabled));
+            if (keyboardOwned) FocusFirstOption();
             return IsExpanded;
         }
         catch
@@ -166,7 +245,7 @@ public class BalloonMenu : BalloonButton
     }
 
     internal bool IsOptionAvailable(BalloonMenuOption option) =>
-        attached && IsEnabled && IsExpanded && ReferenceEquals(option.MenuOwner, this) && Options.Contains(option);
+        attached && IsEnabled && IsExpanded && ReferenceEquals(option.MenuOwner, this) && (OptionsSource is not null || Options.Contains(option));
 
     protected virtual bool IsPointerWithinMenu() => IsMouseOver || PresentationRoot?.IsMouseOver == true;
     private void OnPopupLostFocus(object sender, KeyboardFocusChangedEventArgs e) => QueueFocusCheck();
@@ -228,6 +307,20 @@ public class BalloonMenu : BalloonButton
         if (key == Key.Escape) { CloseMenu(true); return true; }
         if (key is not (Key.Up or Key.Down or Key.Home or Key.End)) return false;
         keyboardOwned = true;
+        if (OptionsSource is not null)
+        {
+            var container = ItemsControl.ContainerFromElement(items!, option);
+            var position = container is null ? -1 : items!.ItemContainerGenerator.IndexFromContainer(container);
+            var upward = key is Key.Up or Key.End;
+            var from = key switch
+            {
+                Key.Home => 0,
+                Key.End => items!.Items.Count - 1,
+                _ => position + (upward ? -1 : 1)
+            };
+            FocusGeneratedOption(from, upward ? -1 : 1);
+            return true;
+        }
         var eligible = Options.Where(candidate => candidate.IsEnabled).ToArray();
         if (eligible.Length == 0) { FocusOption(null); return true; }
         var index = Array.IndexOf(eligible, option);
@@ -236,6 +329,47 @@ public class BalloonMenu : BalloonButton
             (Math.Max(0, index) + (forward ? 1 : -1) + eligible.Length) % eligible.Length;
         FocusOption(eligible[next]);
         return true;
+    }
+
+    private void FocusFirstOption()
+    {
+        if (OptionsSource is null) FocusOption(Options.FirstOrDefault(option => option.IsEnabled));
+        else if (FindDescendants<VirtualizingPanel>(items).Any()) FocusGeneratedOption(0, 1);
+        else
+        {
+            var generation = PresentationGeneration;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+            {
+                if (IsExpanded && generation == PresentationGeneration && keyboardOwned) FocusGeneratedOption(0, 1);
+            });
+        }
+    }
+
+    private void FocusGeneratedOption(int from, int step)
+    {
+        var host = items!;
+        var count = host.Items.Count;
+        var panel = FindDescendants<VirtualizingPanel>(host).FirstOrDefault();
+        for (var offset = 0; offset < count; offset++)
+        {
+            var index = (from + step * offset + count) % count;
+            var container = host.ItemContainerGenerator.ContainerFromIndex(index);
+            if (container is null && panel is not null)
+            {
+                panel.BringIndexIntoViewPublic(index);
+                host.UpdateLayout();
+                container = host.ItemContainerGenerator.ContainerFromIndex(index);
+            }
+
+            if (container is FrameworkElement element) element.ApplyTemplate();
+            if (FindDescendants<BalloonMenuOption>(container).FirstOrDefault() is { IsEnabled: true } option)
+            {
+                FocusOption(option);
+                return;
+            }
+        }
+
+        FocusOption(null);
     }
 
     private void FocusOption(BalloonMenuOption? option)
@@ -338,7 +472,7 @@ public class BalloonMenu : BalloonButton
     {
         if (IsExpanded == expanded) return;
         SetValue(IsExpandedPropertyKey, expanded);
-        foreach (var option in adoptedOptions)
+        foreach (var option in PresentedOptions)
         {
             option.CoerceValue(IsHitTestVisibleProperty);
             option.CoerceValue(FocusableProperty);

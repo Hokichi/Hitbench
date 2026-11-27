@@ -49,4 +49,9 @@
         <Setter Property="ItemsPanel" Value="{StaticResource VerticalStackItemsPanelTemplate}" />
         <Setter Property="ItemTemplate" Value="{x:Null}" />
     </Style>
+    <Style x:Key="BalloonMenuVirtualizedItemsStyle"
+           BasedOn="{StaticResource OHsVirtualizedDrawerItemsStyle}"
+           TargetType="ItemsControl">
+        <Setter Property="MaxHeight" Value="360" />
+    </Style>
 </ResourceDictionary>

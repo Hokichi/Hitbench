@@ -6,13 +6,24 @@ namespace Hitbench.Resources.CustomControls;
 
 public class BalloonMenuOption : BalloonButton
 {
-    private BalloonMenu? menuOwner;
+    internal static readonly DependencyProperty MenuOwnerProperty = DependencyProperty.RegisterAttached(
+        nameof(MenuOwner), typeof(BalloonMenu), typeof(BalloonMenuOption),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits, (element, _) =>
+        {
+            if (element is BalloonMenuOption option)
+            {
+                option.CoerceValue(IsHitTestVisibleProperty);
+                option.CoerceValue(FocusableProperty);
+            }
+        }));
+
     private bool spacePressed;
     internal BalloonMenu? MenuOwner
     {
-        get => menuOwner;
-        set { menuOwner = value; CoerceValue(IsHitTestVisibleProperty); CoerceValue(FocusableProperty); }
+        get => (BalloonMenu?)GetValue(MenuOwnerProperty);
+        set => SetValue(MenuOwnerProperty, value);
     }
+
     static BalloonMenuOption()
     {
         DefaultStyleKeyProperty.OverrideMetadata(typeof(BalloonMenuOption), new FrameworkPropertyMetadata(typeof(BalloonMenuOption)));

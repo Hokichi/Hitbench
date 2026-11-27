@@ -39,7 +39,8 @@ public sealed class SampleLoaderPopupIntegrationTests
             Assert.That(import.IsTabStop, Is.True);
             Assert.That(Hitbench.Resources.Helpers.KeyboardNavigationPolicy.GetAllowTabNavigation(import), Is.True);
             Assert.That(((ListBox)dialog.FindName("SelectedSamplesList")).Items.Cast<SampleBrowserEntry>(), Does.Contain(entry));
-            var selector = (BalloonComboBox)dialog.FindName("CompactLocationSelector");
+            var selector = (BalloonMenu)dialog.FindName("CompactLocationSelector");
+            Assert.That(selector.Style, Is.SameAs(dialog.FindResource("OHsSampleLoaderCompactSelectorStyle")));
             Assert.That(selector.Visibility, Is.EqualTo(compact ? Visibility.Visible : Visibility.Collapsed));
             Assert.That(model.NavigateLocationCommand.CanExecute(model.Locations.Single(location => location.Name == "Saved Samples")), Is.True);
         }
@@ -215,11 +216,20 @@ public sealed class SampleLoaderPopupIntegrationTests
     [Test]
     public void CompactLocationsDelegateTabWhileStandaloneCheckboxRemainsReachable()
     {
-        var item = new MenuItem { Style = (Style)popup.FindResource("OHsSampleLoaderCompactLocationItemStyle") };
-        item.ApplyTemplate();
-        Assert.That(item.Template, Is.SameAs(popup.FindResource("OHsSampleLoaderCompactLocationItemTemplate")));
-        Assert.That(item.IsCheckable, Is.True);
-        Assert.That(item.IsTabStop, Is.False);
+        var menu = (BalloonMenu)popup.FindName("CompactLocationSelector");
+        WorkstationActionMenus.Prepare(menu);
+        UiTestPump.Layout(menu.PresentationRoot!, 300, 240);
+        Assert.That(menu.PresentedOptions, Is.Not.Empty);
+        foreach (var item in menu.PresentedOptions)
+        {
+            Assert.That(item.IsTabStop, Is.False);
+            Assert.That(item.Command, Is.SameAs(vm.NavigateLocationCommand));
+            var location = (SampleBrowserLocation)item.CommandParameter;
+            Assert.That(item.ButtonText, Is.EqualTo(location.Name));
+            if (!location.IsAvailable) Assert.That(item.IsEnabled, Is.False);
+            if (ReferenceEquals(location, vm.ActiveLocation))
+                Assert.That(System.Windows.Automation.AutomationProperties.GetItemStatus(item), Is.EqualTo("Current location"));
+        }
         foreach (var control in Descendants(view.Root).OfType<Control>())
             Assert.That(control.IsTabStop, Is.EqualTo(control.Name is "AutoPlayCheckBox" or "ImportButton" or "ClearSelectedButton"), control.GetType().Name);
     }
@@ -289,8 +299,11 @@ public sealed class SampleLoaderPopupIntegrationTests
     public void BreadcrumbClickListsDrivesWithoutImporting()
     {
         var node = Descendants(view.Root).OfType<BalloonButton>().FirstOrDefault(button => button.DataContext is SampleBrowserBreadcrumb { FullPath: null });
-        var overflow = (BalloonComboBox)popup.FindName("EarlierFolders");
-        var earlier = overflow.ContextMenu.Items.OfType<MenuItem>().FirstOrDefault(item => item.CommandParameter is null);
+        var overflow = (BalloonMenu)popup.FindName("EarlierFolders");
+        Assert.That(overflow.Style, Is.SameAs(popup.FindResource("OHsSampleLoaderEarlierFoldersStyle")));
+        WorkstationActionMenus.Prepare(overflow);
+        if (overflow.PresentationRoot is { } menuContent) UiTestPump.Layout(menuContent, 300, 240);
+        var earlier = overflow.PresentedOptions.FirstOrDefault(item => item.CommandParameter is null);
         var command = node?.Command ?? earlier?.Command;
         Assert.That(command, Is.SameAs(vm.NavigateCommand));
         command!.Execute(node?.CommandParameter ?? earlier?.CommandParameter);

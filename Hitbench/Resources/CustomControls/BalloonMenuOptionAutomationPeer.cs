@@ -17,10 +17,12 @@ public sealed class BalloonMenuOptionAutomationPeer(BalloonMenuOption owner) : F
         if (!IsEnabled()) throw new ElementNotEnabledException();
         var menu = owner.MenuOwner;
         if (menu is null || !menu.CanInvokeOption(owner)) return;
+        var data = owner.DataContext;
         var generation = menu.PresentationGeneration;
         owner.Dispatcher.BeginInvoke(() =>
         {
-            if (ReferenceEquals(owner.MenuOwner, menu) && generation == menu.PresentationGeneration && menu.CanInvokeOption(owner))
+            if (ReferenceEquals(owner.MenuOwner, menu) && generation == menu.PresentationGeneration &&
+                ReferenceEquals(owner.DataContext, data) && menu.CanInvokeOption(owner))
                 owner.InvokeAction();
         });
     }
