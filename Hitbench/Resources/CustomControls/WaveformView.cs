@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using Hitbench.Core.Constants;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 
@@ -165,7 +166,8 @@ public sealed partial class WaveformView : FrameworkElement
     protected override Size MeasureOverride(Size availableSize)
     {
         var viewport = IsPositiveFinite(ViewportWidth) ? ViewportWidth : 0;
-        var zoom = IsPositiveFinite(ZoomFactor) ? Math.Clamp(ZoomFactor, 8, 128) : 8;
+        var zoom = IsPositiveFinite(ZoomFactor) ? Math.Clamp(ZoomFactor, WorkstationZoomLimits.Minimum, WorkstationZoomLimits.Maximum)
+            : WorkstationZoomLimits.Minimum;
         var height = double.IsFinite(availableSize.Height) ? Math.Max(0, availableSize.Height) : 160;
         return new Size(viewport * zoom, height);
     }

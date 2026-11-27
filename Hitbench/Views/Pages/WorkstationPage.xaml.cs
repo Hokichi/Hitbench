@@ -390,6 +390,20 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
 
     private bool HandleWorkstationShortcut(Key key, ModifierKeys modifiers, bool isRepeat, DependencyObject? origin)
     {
+        ICommand? zoom = (key, modifiers) switch
+        {
+            (Key.OemPlus, ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift)) or
+            (Key.Add, ModifierKeys.Control) => viewModel.ZoomInCommand,
+            (Key.OemMinus or Key.Subtract, ModifierKeys.Control) => viewModel.ZoomOutCommand,
+            _ => null
+        };
+        if (zoom is not null)
+        {
+            if (IsTextInputOrigin(origin) || !zoom.CanExecute(null)) return false;
+            if (!isRepeat) zoom.Execute(null);
+            return true;
+        }
+
         if (modifiers == ModifierKeys.None && key is Key.D1 or Key.NumPad1 or Key.D2 or Key.NumPad2)
         {
             if (!viewModel.CanPlaceSamples || IsTextInputOrigin(origin)) return false;

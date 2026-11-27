@@ -175,6 +175,14 @@ public partial class OHsWorkstationTimeline : UserControl
 
         var offset = Math.Clamp(zoomAnchorFraction * extent - viewport / 2, MinimumHorizontalOffset, ScrollableWidth);
         hasPendingZoomAnchor = false;
+        if (hasPendingOverviewZoomAnchor)
+        {
+            hasPendingOverviewZoomAnchor = false;
+            overviewInspected = !viewModel.IsPlaying;
+            overviewInspectionPosition = viewModel.Position;
+            overviewInspectionFraction = (offset + viewport / 2) / extent;
+            inspectingPreservedNotes = false;
+        }
         ScrollToHorizontalOffset(offset);
     }
 
@@ -214,7 +222,7 @@ public partial class OHsWorkstationTimeline : UserControl
 
     public void FollowPlaybackPosition()
     {
-        if (overviewDragging || IsOverviewInspectionActive) return;
+        if (overviewDragging || hasPendingOverviewZoomAnchor || IsOverviewInspectionActive) return;
         if (viewModel.IsStaticMarker) { if (!navigating) requestedOffset = null; CenterPlaybackPosition(); return; }
         if (!viewModel.ScrollWithMarker || deactivationStarted) return;
         var duration = viewModel.Waveform?.Duration.TotalSeconds ?? 0;

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using Hitbench.Core.Constants;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Helpers;
 
@@ -15,7 +16,7 @@ public sealed class OHsWaveformOverview : Slider
     public static readonly DependencyProperty DataProperty = DependencyProperty.Register(nameof(Data), typeof(WaveformData), typeof(OHsWaveformOverview), new PropertyMetadata(null, OnGeometryChanged));
     public static readonly DependencyProperty ControlPointTimestampsProperty = DependencyProperty.Register(nameof(ControlPointTimestamps), typeof(IReadOnlyList<int>), typeof(OHsWaveformOverview));
     public static readonly DependencyProperty PositionProperty = DependencyProperty.Register(nameof(Position), typeof(TimeSpan), typeof(OHsWaveformOverview), new PropertyMetadata(TimeSpan.Zero));
-    public static readonly DependencyProperty TimelineContentWidthProperty = DependencyProperty.Register(nameof(TimelineContentWidth), typeof(double), typeof(OHsWaveformOverview), new PropertyMetadata(0d, OnGeometryChanged));
+    public static readonly DependencyProperty TimelineContentWidthProperty = DependencyProperty.Register(nameof(TimelineContentWidth), typeof(double), typeof(OHsWaveformOverview), new PropertyMetadata(0d, (d, _) => ((OHsWaveformOverview)d).RefreshTimelineExtent()));
     public static readonly DependencyProperty TimelineViewportWidthProperty = DependencyProperty.Register(nameof(TimelineViewportWidth), typeof(double), typeof(OHsWaveformOverview), new PropertyMetadata(0d, OnGeometryChanged));
     public static readonly DependencyProperty HorizontalOffsetProperty = DependencyProperty.Register(nameof(HorizontalOffset), typeof(double), typeof(OHsWaveformOverview), new PropertyMetadata(0d, (d, _) => ((OHsWaveformOverview)d).Refresh(false)));
     private static readonly DependencyPropertyKey VisibleRegionLeftPropertyKey = DependencyProperty.RegisterReadOnly(nameof(VisibleRegionLeft), typeof(double), typeof(OHsWaveformOverview), new PropertyMetadata(0d));
@@ -36,6 +37,8 @@ public sealed class OHsWaveformOverview : Slider
     public double VisibleRegionWidth => (double)GetValue(VisibleRegionWidthProperty);
     public bool IsOverviewDragging => (bool)GetValue(IsOverviewDraggingProperty);
     internal bool IsViewportThumbDragging { get; private set; }
+    internal bool IsViewportResizing => resize is not null;
+    internal event EventHandler<(int ZoomFactor, double ViewportStartFraction)>? ViewportResizeRequested;
     public bool CanNavigate => (bool)GetValue(CanNavigateProperty);
     public event RoutedPropertyChangedEventHandler<double>? ViewportOffsetRequested;
     public event EventHandler? NavigationStarted;
@@ -44,9 +47,12 @@ public sealed class OHsWaveformOverview : Slider
     private Thumb? thumb;
     private bool synchronizing;
     private double initialPointer, initialOffset;
+    private (bool Left, double Anchor, double VisibleShare, int MinimumZoom, int InitialZoom)? resize;
+    private int lastRequestedZoom;
 
     public OHsWaveformOverview()
     {
+        AddHandler(Mouse.QueryCursorEvent, new QueryCursorEventHandler(OnOverviewQueryCursor), handledEventsToo: true);
         Unloaded += (_, _) => CancelNavigation();
         IsEnabledChanged += (_, _) => { if (!IsEnabled) CancelNavigation(); };
     }
@@ -54,6 +60,8 @@ public sealed class OHsWaveformOverview : Slider
     protected override bool IsEnabledCore => base.IsEnabledCore && CanNavigate;
 
     private static void OnGeometryChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((OHsWaveformOverview)d).Refresh(true);
+
+    private void RefreshTimelineExtent() => Refresh(!IsViewportResizing);
 
     private void Refresh(bool geometryChanged)
     {
@@ -63,6 +71,7 @@ public sealed class OHsWaveformOverview : Slider
             double.IsFinite(HorizontalOffset) && double.IsFinite(width) && width > 0 &&
             double.IsFinite(TimelineContentWidth) && TimelineContentWidth > 0 &&
             double.IsFinite(TimelineViewportWidth) && TimelineViewportWidth > 0;
+        if (!valid && IsViewportResizing) CancelNavigation();
         var bounds = valid ? OHsTimelineViewport.GetOverviewBounds(HorizontalOffset, TimelineViewportWidth, TimelineContentWidth, width) : (0d, 0d);
         SetValue(VisibleRegionLeftPropertyKey, bounds.Item1);
         SetValue(VisibleRegionWidthPropertyKey, bounds.Item2);
@@ -90,14 +99,14 @@ public sealed class OHsWaveformOverview : Slider
         synchronizing = true;
         try { base.OnMinimumChanged(oldMinimum, newMinimum); }
         finally { synchronizing = false; }
-        Refresh(true);
+        RefreshTimelineExtent();
     }
     protected override void OnMaximumChanged(double oldMaximum, double newMaximum)
     {
         synchronizing = true;
         try { base.OnMaximumChanged(oldMaximum, newMaximum); }
         finally { synchronizing = false; }
-        Refresh(true);
+        RefreshTimelineExtent();
     }
 
     public override void OnApplyTemplate()
@@ -123,6 +132,47 @@ public sealed class OHsWaveformOverview : Slider
     private double Pointer(MouseEventArgs e) => surface is null ? double.NaN : e.GetPosition(surface).X;
     private bool Contains(double x) => VisibleRegionWidth > 0 && x >= VisibleRegionLeft && x <= VisibleRegionLeft + VisibleRegionWidth;
 
+    private (bool Left, double Anchor, double VisibleShare, int MinimumZoom, int InitialZoom)? FindResizeEdge(double x)
+    {
+        const double tolerance = 1e-9;
+        if (!IsEnabled || !CanNavigate || !double.IsFinite(x) || surface is null || VisibleRegionWidth <= 0)
+            return null;
+
+        var width = surface.ActualWidth;
+        var left = VisibleRegionLeft;
+        var right = left + VisibleRegionWidth;
+        var band = Math.Min(6, VisibleRegionWidth / 4);
+        if (x < left - tolerance || x > right + tolerance) return null;
+        var resizeLeft = x <= left + band;
+        if (resizeLeft ? left / width <= tolerance : x < right - band || right / width >= 1 - tolerance)
+            return null;
+
+        var viewportShare = TimelineViewportWidth / TimelineContentWidth;
+        var nearestZoom = Math.Round(1 / viewportShare);
+        if (nearestZoom < WorkstationZoomLimits.Minimum || nearestZoom > WorkstationZoomLimits.Maximum ||
+            Math.Abs(TimelineContentWidth - nearestZoom * TimelineViewportWidth) > 1)
+            return null;
+
+        var zoom = (int)nearestZoom;
+        var anchor = (resizeLeft ? right : left) / width;
+        var visibleShare = Math.Clamp(VisibleRegionWidth / width / viewportShare, 0, 1);
+        var available = resizeLeft ? anchor : 1 - anchor;
+        var minimumZoom = Math.Max(WorkstationZoomLimits.Minimum, (int)Math.Ceiling(visibleShare / available - tolerance));
+        return minimumZoom <= zoom && minimumZoom < WorkstationZoomLimits.Maximum
+            ? (resizeLeft, anchor, visibleShare, minimumZoom, zoom)
+            : null;
+    }
+
+    internal Cursor? GetResizeCursor(double overviewX) =>
+        IsViewportResizing || FindResizeEdge(overviewX) is not null ? Cursors.SizeWE : null;
+
+    private void OnOverviewQueryCursor(object sender, QueryCursorEventArgs e)
+    {
+        if (GetResizeCursor(Pointer(e)) is not { } cursor) return;
+        e.Cursor = cursor;
+        e.Handled = true;
+    }
+
     internal bool NavigateTo(double overviewX)
     {
         if (!IsEnabled || !CanNavigate || !double.IsFinite(overviewX)) return false;
@@ -137,7 +187,9 @@ public sealed class OHsWaveformOverview : Slider
     {
         if (!IsEnabled || !CanNavigate || !double.IsFinite(overviewX)) return false;
         if (IsOverviewDragging) return true;
-        IsViewportThumbDragging = fromViewportThumb;
+        resize = fromViewportThumb ? FindResizeEdge(overviewX) : null;
+        if (resize is { } edge) lastRequestedZoom = edge.InitialZoom;
+        IsViewportThumbDragging = fromViewportThumb && !IsViewportResizing;
         SetValue(IsOverviewDraggingPropertyKey, true);
         NavigationStarted?.Invoke(this, EventArgs.Empty);
         if (!fromViewportThumb) NavigateTo(overviewX);
@@ -149,6 +201,18 @@ public sealed class OHsWaveformOverview : Slider
     {
         if (!IsOverviewDragging) return;
         if (!IsEnabled || !double.IsFinite(overviewX)) { CancelNavigation(); return; }
+        if (resize is { } edge)
+        {
+            var delta = (overviewX - initialPointer) / surface!.ActualWidth;
+            var span = Math.Clamp(edge.VisibleShare / edge.InitialZoom + (edge.Left ? -delta : delta),
+                edge.VisibleShare / WorkstationZoomLimits.Maximum, edge.VisibleShare / edge.MinimumZoom);
+            var zoom = Math.Clamp((int)Math.Round(edge.VisibleShare / span), edge.MinimumZoom, WorkstationZoomLimits.Maximum);
+            if (zoom == lastRequestedZoom) return;
+            lastRequestedZoom = zoom;
+            var start = edge.Anchor - (edge.Left ? edge.VisibleShare : 1 - edge.VisibleShare) / zoom;
+            ViewportResizeRequested?.Invoke(this, (zoom, start));
+            return;
+        }
         if (OHsTimelineViewport.GetOverviewDragOffset(initialOffset, overviewX - initialPointer, surface!.ActualWidth, TimelineContentWidth, Minimum, Maximum) is { } offset)
             SetCurrentValue(ValueProperty, offset);
     }
@@ -156,6 +220,7 @@ public sealed class OHsWaveformOverview : Slider
     internal void EndNavigation()
     {
         if (!IsOverviewDragging) return;
+        resize = null;
         IsViewportThumbDragging = false;
         SetValue(IsOverviewDraggingPropertyKey, false);
         NavigationCompleted?.Invoke(this, EventArgs.Empty);
@@ -209,6 +274,12 @@ public sealed class OHsWaveformOverview : Slider
         e.Handled = true;
     }
 
+    protected override void OnPreviewMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseLeftButtonUp(e);
+        if (IsViewportResizing && thumb?.IsMouseCaptured == true) UpdateNavigation(Pointer(e));
+    }
+
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
@@ -224,5 +295,9 @@ public sealed class OHsWaveformOverview : Slider
 
     private void OnDragStarted(object sender, DragStartedEventArgs e) { BeginNavigation(surface is null ? double.NaN : Mouse.GetPosition(surface).X, fromViewportThumb: true); e.Handled = true; }
     private void OnDragDelta(object sender, DragDeltaEventArgs e) { UpdateNavigation(surface is null ? double.NaN : Mouse.GetPosition(surface).X); e.Handled = true; }
-    private void OnDragCompleted(object sender, DragCompletedEventArgs e) { EndNavigation(); e.Handled = true; }
+    private void OnDragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        EndNavigation();
+        e.Handled = true;
+    }
 }

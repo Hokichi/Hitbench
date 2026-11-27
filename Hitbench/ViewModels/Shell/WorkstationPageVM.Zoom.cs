@@ -1,3 +1,4 @@
+using Hitbench.Core.Constants;
 using Hitbench.Core.Entities;
 
 namespace Hitbench.ViewModels.Shell;
@@ -9,27 +10,28 @@ public partial class WorkstationPageVM
     private Task zoomSave = Task.CompletedTask;
     private readonly Func<TimeSpan, CancellationToken, Task> waitForZoom = zoomDelay ?? Task.Delay;
 
-    private bool CanZoomIn() => CanZoom && ZoomFactor < 128;
-    private bool CanZoomOut() => CanZoom && ZoomFactor > 8;
+    private bool CanZoomIn() => CanZoom && ZoomFactor < WorkstationZoomLimits.Maximum;
+    private bool CanZoomOut() => CanZoom && ZoomFactor > WorkstationZoomLimits.Minimum;
 
     private void RestoreZoom(int value)
     {
-        zoomFactor = Math.Clamp(value, 8, 128);
+        zoomFactor = Math.Clamp(value, WorkstationZoomLimits.Minimum, WorkstationZoomLimits.Maximum);
         Project!.WorkstationZoom = (int)zoomFactor;
         OnPropertyChanged(nameof(ZoomFactor));
     }
 
-    private void SetZoom(int value)
+    internal bool SetZoom(int value)
     {
-        if (!CanZoom) return;
-        var next = Math.Clamp(value, 8, 128);
-        if (zoomFactor == next) return;
+        if (!CanZoom) return false;
+        var next = Math.Clamp(value, WorkstationZoomLimits.Minimum, WorkstationZoomLimits.Maximum);
+        if (zoomFactor == next) return false;
         OnPropertyChanging(nameof(ZoomFactor));
         zoomFactor = next;
         OnPropertyChanged(nameof(ZoomFactor));
         ScheduleZoomSave();
         NotifyCommandState();
         PublishInstrumentTimeline();
+        return true;
     }
 
     private void ScheduleZoomSave()

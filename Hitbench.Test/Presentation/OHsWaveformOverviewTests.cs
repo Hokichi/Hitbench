@@ -45,6 +45,82 @@ public sealed class OHsWaveformOverviewTests
             $"Hit: {hit?.GetType().Name ?? "none"}; overview visible: {control.IsVisible}; thumb visible: {thumb.IsVisible}");
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ResizeCursorAndDragRespectSongBoundsAndZoomLimits(bool left)
+    {
+        var control = Create();
+        control.TimelineContentWidth = 6400;
+        control.Maximum = 6200;
+        control.HorizontalOffset = 1600;
+        var width = SurfaceWidth(control);
+        var start = control.VisibleRegionLeft;
+        var span = control.VisibleRegionWidth;
+        var edge = left ? start : start + span;
+        var anchor = (left ? start + span : start) / width;
+        Assert.That(control.GetResizeCursor(edge), Is.SameAs(Cursors.SizeWE));
+        Assert.That(control.GetResizeCursor(start + span / 2), Is.Null);
+        var requests = new List<(int ZoomFactor, double ViewportStartFraction)>();
+        control.ViewportResizeRequested += (_, request) => requests.Add(request);
+        control.ViewportOffsetRequested += (_, _) => Assert.Fail("Resize requested pan.");
+        Assert.That(control.BeginNavigation(edge, fromViewportThumb: true), Is.True);
+        control.UpdateNavigation(edge + (left ? -width : width));
+        control.TimelineContentWidth = 1600;
+        control.UpdateNavigation(edge + (left ? width : -width));
+        control.UpdateNavigation(edge);
+        control.EndNavigation();
+        Assert.That(requests.Select(request => request.ZoomFactor), Is.EqualTo(new[] { 8, 128, 32 }));
+        foreach (var request in requests)
+            Assert.That(request.ViewportStartFraction + (left ? 1d / request.ZoomFactor : 0), Is.EqualTo(anchor).Within(1e-9));
+
+        control.TimelineContentWidth = 6400;
+        control.HorizontalOffset = 0;
+        Assert.That(control.GetResizeCursor(0), Is.Null);
+        Assert.That(control.GetResizeCursor(control.VisibleRegionWidth), Is.SameAs(Cursors.SizeWE));
+        control.HorizontalOffset = 6200;
+        Assert.That(control.GetResizeCursor(width), Is.Null);
+        Assert.That(control.GetResizeCursor(control.VisibleRegionLeft), Is.SameAs(Cursors.SizeWE));
+        control.IsEnabled = false;
+        Assert.That(control.GetResizeCursor(control.VisibleRegionLeft), Is.Null);
+    }
+
+    [Test]
+    public void ResizeCursorOnlyAppearsWhenAnIntegerZoomStepCanMoveTheEdge()
+    {
+        var control = Create();
+        control.TimelineContentWidth = 25600;
+        control.Maximum = 25400;
+        control.HorizontalOffset = 201;
+        var edge = control.VisibleRegionLeft;
+        Assert.That(control.GetResizeCursor(edge), Is.SameAs(Cursors.SizeWE));
+        control.HorizontalOffset = 1;
+        Assert.That(control.GetResizeCursor(control.VisibleRegionLeft), Is.Null);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ResizeKeepsAnOppositeClippedEdgeAtTheSongBoundary(bool atEnd)
+    {
+        var control = Create();
+        control.TimelineContentWidth = 6400;
+        control.Minimum = -100;
+        control.Maximum = 6300;
+        control.HorizontalOffset = atEnd ? 6300 : -100;
+        var width = SurfaceWidth(control);
+        var edge = atEnd ? control.VisibleRegionLeft : control.VisibleRegionWidth;
+        Assert.That(control.GetResizeCursor(edge), Is.SameAs(Cursors.SizeWE));
+        Assert.That(control.GetResizeCursor(atEnd ? width : 0), Is.Null);
+        (int ZoomFactor, double ViewportStartFraction)? request = null;
+        control.ViewportResizeRequested += (_, next) => request = next;
+        control.BeginNavigation(edge, fromViewportThumb: true);
+        control.UpdateNavigation(edge + (atEnd ? -width : width));
+        Assert.That(request.HasValue, Is.True);
+        Assert.That(request!.Value.ZoomFactor, Is.EqualTo(8));
+        Assert.That(request.Value.ViewportStartFraction, Is.EqualTo(atEnd ? 1 - 1d / 16 : -1d / 16).Within(1e-9));
+        control.CancelNavigation();
+        Assert.That(control.IsOverviewDragging, Is.False);
+    }
+
     [Test]
     public void BoundsAndPresentationChangesDoNotRequestNavigation()
     {

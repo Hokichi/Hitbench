@@ -1,3 +1,4 @@
+using Hitbench.Core.Constants;
 using Hitbench.Resources.Helpers;
 
 namespace Hitbench.Views.Pages;
@@ -6,6 +7,8 @@ public partial class OHsWorkstationTimeline
 {
     private bool overviewDragging;
     private bool overviewThumbDragging;
+    private bool overviewResizing;
+    private bool hasPendingOverviewZoomAnchor;
     private bool overviewInspected;
     private TimeSpan overviewInspectionPosition;
     private double overviewInspectionFraction;
@@ -18,6 +21,7 @@ public partial class OHsWorkstationTimeline
         if (deactivationStarted || !viewModel.CanPlay || !double.IsFinite(offset) || TimelineContentWidth <= 0 || TimelineViewportWidth <= 0) return;
         var target = Math.Clamp(offset, MinimumHorizontalOffset, ScrollableWidth);
         hasPendingZoomAnchor = false;
+        hasPendingOverviewZoomAnchor = false;
         if (overviewThumbDragging && viewModel.IsStaticMarker)
         {
             var halfViewport = TimelineViewportWidth / 2;
@@ -35,12 +39,26 @@ public partial class OHsWorkstationTimeline
         ScrollToHorizontalOffset(target);
     }
 
-    public void BeginOverviewNavigation(bool fromViewportThumb = false)
+    internal void ResizeOverviewTo(int zoomFactor, double viewportStartFraction)
+    {
+        if (!overviewResizing || deactivationStarted || !viewModel.CanZoom || !double.IsFinite(viewportStartFraction) ||
+            zoomFactor < WorkstationZoomLimits.Minimum ||
+            zoomFactor > WorkstationZoomLimits.Maximum || zoomFactor == viewModel.ZoomFactor)
+            return;
+
+        zoomAnchorFraction = viewportStartFraction + .5 / zoomFactor;
+        hasPendingZoomAnchor = true;
+        hasPendingOverviewZoomAnchor = true;
+        viewModel.SetZoom(zoomFactor);
+    }
+
+    public void BeginOverviewNavigation(bool fromViewportThumb = false, bool resizing = false)
     {
         if (deactivationStarted || !viewModel.CanPlay) return;
         overviewDragging = true;
         overviewThumbDragging = fromViewportThumb;
-        viewModel.ScrollWithMarker = false;
+        overviewResizing = resizing;
+        if (!resizing) viewModel.ScrollWithMarker = false;
     }
 
     public void EndOverviewNavigation()
@@ -49,7 +67,9 @@ public partial class OHsWorkstationTimeline
         overviewDragging = false;
         var staticThumbDrag = overviewThumbDragging && viewModel.IsStaticMarker;
         overviewThumbDragging = false;
-        if (deactivationStarted) return;
+        var resized = overviewResizing;
+        overviewResizing = false;
+        if (deactivationStarted || resized) return;
         if (staticThumbDrag && !overviewInspected)
         {
             CenterPlaybackPosition();
@@ -60,6 +80,7 @@ public partial class OHsWorkstationTimeline
 
     public void PreparePlaybackStart(TimeSpan position)
     {
+        if (overviewResizing || hasPendingOverviewZoomAnchor) return;
         ResetOverviewNavigation();
         if (deactivationStarted || !viewModel.CanPlay || viewModel.Waveform is not { Duration: var duration } || duration <= TimeSpan.Zero) return;
         if (viewModel.IsStaticMarker)
@@ -69,10 +90,13 @@ public partial class OHsWorkstationTimeline
         UpdateLayout();
     }
 
-    private void ResetOverviewNavigation()
+    internal void ResetOverviewNavigation()
     {
         overviewDragging = false;
         overviewThumbDragging = false;
+        overviewResizing = false;
+        if (hasPendingOverviewZoomAnchor) hasPendingZoomAnchor = false;
+        hasPendingOverviewZoomAnchor = false;
         overviewInspected = false;
     }
 

@@ -222,6 +222,24 @@ public class WorkstationZoomTests
     }
 
     [Test]
+    public async Task DirectZoomResizePersistsLatestValue()
+    {
+        var idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (vm, saves) = Create((_, _) => idle.Task);
+        await Load(vm);
+        Assert.That(vm.SetZoom(4), Is.True);
+        Assert.That(vm.ZoomFactor, Is.EqualTo(8));
+        Assert.That(vm.SetZoom(200), Is.True);
+        Assert.That(vm.SetZoom(128), Is.False);
+        Assert.That(saves.Writes, Is.Zero);
+        idle.SetResult();
+        await StubWorkstationAudioService.WaitUntilAsync(() => saves.Writes == 1);
+        await vm.FlushSavesAsync();
+        Assert.That(ProjectDataSerializer.Deserialize(saves.LatestJson!).WorkstationZoom, Is.EqualTo(128));
+        await vm.DeactivateAsync();
+    }
+
+    [Test]
     public async Task ZoomCommandsClampAt8And128()
     {
         var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), saveDelay: (_, _) => Task.CompletedTask);

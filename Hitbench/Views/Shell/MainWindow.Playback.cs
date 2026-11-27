@@ -14,7 +14,7 @@ public partial class MainWindow
         var previous = headerPlaybackPage;
         headerPlaybackPage = null;
         ShellHeader.CancelOverviewNavigation();
-        previous?.Timeline.EndOverviewNavigation();
+        previous?.Timeline.ResetOverviewNavigation();
         foreach (var property in new[] { OHsShellHeader.DataProperty, OHsShellHeader.PositionProperty, OHsShellHeader.ControlPointTimestampsProperty,
             OHsShellHeader.CanNavigateOverviewProperty, OHsShellHeader.TimelineContentWidthProperty,
             OHsShellHeader.TimelineViewportWidthProperty, OHsShellHeader.HorizontalOffsetProperty,
@@ -40,8 +40,11 @@ public partial class MainWindow
         Bind(OHsShellHeader.CanNavigateOverviewProperty, vm, nameof(WorkstationPageVM.CanPlay));
     }
 
+    private void OnHeaderOverviewResize(object? sender, (int ZoomFactor, double ViewportStartFraction) request) =>
+        headerPlaybackPage?.Timeline.ResizeOverviewTo(request.ZoomFactor, request.ViewportStartFraction);
+
     private void OnHeaderOverviewOffset(object sender, RoutedPropertyChangedEventArgs<double> e) => headerPlaybackPage?.Timeline.PanOverviewTo(e.NewValue);
     private void OnHeaderOverviewNavigationStarted(object? sender, EventArgs e) =>
-        headerPlaybackPage?.Timeline.BeginOverviewNavigation(ShellHeader.IsViewportThumbDragging);
+        headerPlaybackPage?.Timeline.BeginOverviewNavigation(ShellHeader.IsViewportThumbDragging, ShellHeader.IsViewportResizing);
     private void OnHeaderOverviewNavigationCompleted(object? sender, EventArgs e) => headerPlaybackPage?.Timeline.EndOverviewNavigation();
 }

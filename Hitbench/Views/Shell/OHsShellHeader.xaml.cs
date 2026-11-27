@@ -12,6 +12,7 @@ public partial class OHsShellHeader : UserControl
     public OHsShellHeader()
     {
         InitializeComponent(); UpdateState();
+        PlaybackOverview.ViewportResizeRequested += (_, e) => OverviewResizeRequested?.Invoke(this, e);
         PlaybackOverview.ViewportOffsetRequested += (_, e) => OverviewOffsetRequested?.Invoke(this, e);
         PlaybackOverview.NavigationStarted += (_, e) => OverviewNavigationStarted?.Invoke(this, e);
         PlaybackOverview.NavigationCompleted += (_, e) => OverviewNavigationCompleted?.Invoke(this, e);

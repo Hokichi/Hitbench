@@ -25,6 +25,8 @@ public partial class OHsShellHeader
     public double HorizontalOffset { get => (double)GetValue(HorizontalOffsetProperty); set => SetValue(HorizontalOffsetProperty, value); }
     public double MinimumOverviewOffset { get => (double)GetValue(MinimumOverviewOffsetProperty); set => SetValue(MinimumOverviewOffsetProperty, value); }
     public double MaximumOverviewOffset { get => (double)GetValue(MaximumOverviewOffsetProperty); set => SetValue(MaximumOverviewOffsetProperty, value); }
+    internal event EventHandler<(int ZoomFactor, double ViewportStartFraction)>? OverviewResizeRequested;
+    internal bool IsViewportResizing => PlaybackOverview.IsViewportResizing;
     public event RoutedPropertyChangedEventHandler<double>? OverviewOffsetRequested;
     public event EventHandler? OverviewNavigationStarted;
     public event EventHandler? OverviewNavigationCompleted;

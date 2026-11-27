@@ -56,7 +56,7 @@ public partial class WorkstationPageVM
                     message.ZoomFactor is { } zoom && !double.IsFinite(zoom) ||
                     message.SelectedSubdivisionIndex is < 0 or > 8) return;
                 instrumentTimelineRequestSequence = message.Sequence;
-                if (message.ZoomFactor is { } value) SetZoom((int)Math.Clamp(value, 8, 128));
+                if (message.ZoomFactor is { } value) SetZoom((int)Math.Clamp(value, WorkstationZoomLimits.Minimum, WorkstationZoomLimits.Maximum));
                 if (message.SelectedSubdivisionIndex is { } index) SelectedSubdivisionIndex = index;
                 if (message.ScrollWithMarker is { } follow && !IsStaticMarker) ScrollWithMarker = follow;
                 if (message.IsAdditionMode is { } mode) IsAdditionMode = mode;

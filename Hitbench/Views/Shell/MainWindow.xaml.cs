@@ -167,6 +167,7 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         this.getWorkArea = getWorkArea ?? WindowWorkArea.GetClientSize;
         ThemeService = themeService ?? new OHsThemeService(Application.Current?.Resources ?? new ResourceDictionary(), settings, new UiScheduler(Dispatcher));
         InitializeComponent();
+        ShellHeader.OverviewResizeRequested += OnHeaderOverviewResize;
         ShellHeader.OverviewOffsetRequested += OnHeaderOverviewOffset;
         ShellHeader.OverviewNavigationStarted += OnHeaderOverviewNavigationStarted;
         ShellHeader.OverviewNavigationCompleted += OnHeaderOverviewNavigationCompleted;

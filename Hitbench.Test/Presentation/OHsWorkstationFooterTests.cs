@@ -26,7 +26,7 @@ public sealed class OHsWorkstationFooterTests
                 Assert.That(vm.SelectedSubdivisionIndex, Is.EqualTo(2));
                 Assert.That(audio.ContainsInputOrigin(slider), Is.False);
                 Assert.That(Descendants(footer).OfType<Hitbench.Resources.CustomControls.BalloonButton>().Select(button => button.Command),
-                    Is.EquivalentTo(new System.Windows.Input.ICommand[] { vm.ZoomOutCommand, vm.ZoomInCommand }));
+                    Has.None.SameAs(vm.ZoomOutCommand).And.None.SameAs(vm.ZoomInCommand));
             }
         }
         finally { UiTestPump.Run(page.DeactivateAsync()); }

@@ -996,7 +996,7 @@ public class WorkstationPageIntegrationTests
     }
 
     [Test]
-    public void ZoomButtonsAndSelectorSynchronize()
+    public void ZoomKeysAndSelectorSynchronize()
     {
         var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), (duration, token) => Task.Delay(duration, token)), new ImmediateUiScheduler());
         var page = new WorkstationPage(vm);
@@ -1006,17 +1006,25 @@ public class WorkstationPageIntegrationTests
         UiTestPump.Run(page.LoadCompletion);
         view.UpdateLayout();
 
-        var controls = (StackPanel)((Hitbench.Views.Pages.OHsWorkstationFooter)page.Footer).FindName("ZoomControls");
-        var selector = (ValueSlider)((Hitbench.Views.Pages.OHsWorkstationFooter)page.Footer).FindName("SubdivisionSelector");
-        var buttons = controls.Children.OfType<BalloonButton>().ToArray();
-        Assert.That(buttons.Length, Is.EqualTo(2));
-        Assert.That(AutomationProperties.GetName(buttons[0]), Is.EqualTo("Zoom waveform out"));
-        Assert.That(AutomationProperties.GetName(buttons[1]), Is.EqualTo("Zoom waveform in"));
-        Assert.That(buttons[0].IsEnabled, Is.True);
-        buttons[1].Command.Execute(null);
-        view.UpdateLayout();
-        Assert.That(vm.ZoomFactor, Is.EqualTo(33));
-        Assert.That(buttons[0].IsEnabled, Is.True);
+        var selector = (ValueSlider)page.Footer.FindName("SubdivisionSelector");
+        var subdivision = vm.SelectedSubdivisionIndex;
+        var position = vm.Position;
+        foreach (var (key, modifiers) in new[]
+        {
+            (Key.OemPlus, ModifierKeys.Control), (Key.OemPlus, ModifierKeys.Control | ModifierKeys.Shift),
+            (Key.Add, ModifierKeys.Control)
+        })
+        {
+            Assert.That(page.HandlePlaybackKey(key, modifiers, false, selector), Is.True);
+            Assert.That(vm.ZoomFactor, Is.EqualTo(33));
+            Assert.That(page.HandlePlaybackKey(key == Key.Add ? Key.Subtract : Key.OemMinus, ModifierKeys.Control, false, selector), Is.True);
+            Assert.That(vm.ZoomFactor, Is.EqualTo(32));
+        }
+        Assert.That(page.HandlePlaybackKey(Key.OemPlus, ModifierKeys.Control, false, new TextBox()), Is.False);
+        Assert.That(page.HandlePlaybackKey(Key.Add, ModifierKeys.Alt, false, selector), Is.False);
+        Assert.That(vm.ZoomFactor, Is.EqualTo(32));
+        Assert.That(vm.SelectedSubdivisionIndex, Is.EqualTo(subdivision));
+        Assert.That(vm.Position, Is.EqualTo(position));
 
         selector.Value = 8;
         selector.GetBindingExpression(RangeBase.ValueProperty)!.UpdateSource();
@@ -1438,7 +1446,7 @@ public class WorkstationPageIntegrationTests
     [TestCase(640, 480, FlowDirection.RightToLeft, "Light")]
     [TestCase(900, 600, FlowDirection.LeftToRight, "Light")]
     [TestCase(900, 600, FlowDirection.RightToLeft, "Light")]
-    public void ZoomButtonsKeepResourceAndAutomationContractsAcrossLayouts(
+    public void FooterKeepsSubdivisionResourceAndAutomationContractsAcrossLayouts(
         double width, double height, FlowDirection flowDirection, string theme)
     {
         EnsureResources(theme);
@@ -1459,19 +1467,12 @@ public class WorkstationPageIntegrationTests
 
             var selector = (ValueSlider)((Hitbench.Views.Pages.OHsWorkstationFooter)page.Footer).FindName("SubdivisionSelector");
             Assert.That(page.FindName("WaveformScrollBar"), Is.Null);
-            var zoomControls = (StackPanel)((Hitbench.Views.Pages.OHsWorkstationFooter)page.Footer).FindName("ZoomControls");
-            var buttons = zoomControls.Children.OfType<BalloonButton>().ToArray();
             listener.Flush();
             Assert.Multiple(() =>
             {
-                Assert.That(buttons.Length, Is.EqualTo(2));
+                UiControlContract.AssertStyle<ValueSlider>(selector, "OHsFooterSubdivisionStyle");
+                Assert.That(selector.Style.BasedOn, Is.SameAs(selector.FindResource("BaseValueSliderStyle")));
                 Assert.That(AutomationProperties.GetName(selector), Is.EqualTo("Beat subdivision"));
-                foreach (var button in buttons)
-                {
-                    UiControlContract.AssertStyle<BalloonButton>(button, "OHsFooterZoomStyle");
-                    Assert.That(button.Style.BasedOn, Is.SameAs(button.FindResource("OHsBalloonNeutralActionStyle")));
-                    Assert.That(AutomationProperties.GetName(button), Is.Not.Empty);
-                }
 
                 Assert.That(trace.ToString(), Is.Empty);
             });
@@ -1483,7 +1484,7 @@ public class WorkstationPageIntegrationTests
     }
 
     [Test]
-    public void ZoomButtonsAreDisabledWhileWaveformLoads()
+    public void ZoomKeysAreDisabledWhileWaveformLoadsAndAfterDeactivation()
     {
         var completion = new TaskCompletionSource<WorkstationSource>();
         var source = new StubWorkstationSourceService { Load = (_, _) => completion.Task };
@@ -1494,19 +1495,23 @@ public class WorkstationPageIntegrationTests
         using var view = new InMemoryView(window);
         view.UpdateLayout();
 
-        var buttons = ((StackPanel)((Hitbench.Views.Pages.OHsWorkstationFooter)page.Footer).FindName("ZoomControls")).Children.OfType<BalloonButton>().ToArray();
+        var selector = (ValueSlider)page.Footer.FindName("SubdivisionSelector");
         Assert.That(page.FindName("WaveformScrollBar"), Is.Null);
         Assert.Multiple(() =>
         {
             Assert.That(vm.IsLoading, Is.True);
-            Assert.That(buttons.All(button => !button.IsEnabled), Is.True);
+            Assert.That(page.HandlePlaybackKey(Key.Add, ModifierKeys.Control, false, selector), Is.False);
             Assert.That(vm.CanPlay, Is.False);
         });
 
         completion.SetResult(new WorkstationSource("map.osu", "audio.wav", new ProjectData()));
         UiTestPump.Run(page.LoadCompletion);
         view.UpdateLayout();
-        Assert.That(buttons.Single(button => ReferenceEquals(button.Command, vm.ZoomInCommand)).IsEnabled, Is.True);
+        Assert.That(page.HandlePlaybackKey(Key.Add, ModifierKeys.Control, false, selector), Is.True);
+        Assert.That(vm.ZoomFactor, Is.EqualTo(33));
+        UiTestPump.Run(page.DeactivateAsync());
+        Assert.That(page.HandlePlaybackKey(Key.Subtract, ModifierKeys.Control, false, selector), Is.False);
+        Assert.That(vm.ZoomFactor, Is.EqualTo(33));
     }
 
     [TestCase(640, 480, FlowDirection.LeftToRight)]

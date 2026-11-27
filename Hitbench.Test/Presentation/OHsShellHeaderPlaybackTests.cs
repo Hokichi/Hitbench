@@ -92,6 +92,41 @@ public sealed class OHsShellHeaderPlaybackTests
         view?.Dispose(); shell?.Close();
     }
 
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public void HeaderResizeAnchorsViewportWithoutSeeking(bool staticMarker, bool playing)
+    {
+        vm.SetMarkerMode(staticMarker);
+        vm.ScrollWithMarker = !staticMarker;
+        UiTestPump.Run(vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(5)));
+        if (playing) UiTestPump.Run(vm.PlayPauseCommand.ExecuteAsync(null));
+        view.UpdateLayout();
+        page.Timeline.PanOverviewTo(page.TimelineContentWidth * .5);
+        view.UpdateLayout();
+        var before = vm.Position;
+        var seeks = audio.SeekCalls;
+        var follow = vm.ScrollWithMarker;
+        var width = SurfaceWidth;
+        var left = Overview.VisibleRegionLeft / width;
+        var edge = Overview.VisibleRegionLeft + Overview.VisibleRegionWidth;
+        Assert.That(Overview.BeginNavigation(edge, fromViewportThumb: true), Is.True);
+        Overview.UpdateNavigation(edge + width / 32);
+        view.UpdateLayout();
+        Assert.That(vm.ZoomFactor, Is.EqualTo(16));
+        Assert.That(Overview.IsOverviewDragging, Is.True);
+        Overview.UpdateNavigation(edge + width / 64);
+        Overview.EndNavigation();
+        view.UpdateLayout();
+        Assert.That(vm.ZoomFactor, Is.EqualTo(21));
+        if (!playing) Assert.That(Overview.VisibleRegionLeft / width, Is.EqualTo(left).Within(.001));
+        Assert.That(vm.ScrollWithMarker, Is.EqualTo(follow));
+        Assert.That(vm.IsPlaying, Is.EqualTo(playing));
+        Assert.That(audio.SeekCalls, Is.EqualTo(seeks));
+        if (!playing) Assert.That(vm.Position, Is.EqualTo(before));
+    }
+
     [Test]
     public void HeaderDragTurnsOffFollowWithoutSeeking()
     {
@@ -223,6 +258,25 @@ public sealed class OHsShellHeaderPlaybackTests
         Assert.That(audio.Snapshot.Position, Is.EqualTo(position));
         Assert.That(audio.SeekCalls, Is.EqualTo(seeks));
         Assert.That(vm.ScrollWithMarker, Is.False);
+    }
+
+    [Test]
+    public void ReplacingProjectClearsPendingOverviewResize()
+    {
+        var control = Overview;
+        var width = SurfaceWidth;
+        var edge = control.VisibleRegionLeft + control.VisibleRegionWidth;
+        Assert.That(control.BeginNavigation(edge, fromViewportThumb: true), Is.True);
+        control.UpdateNavigation(edge + width / 32);
+        Assert.That(vm.ZoomFactor, Is.EqualTo(16));
+        UiTestPump.Run(shell.ReturnHomeAsync());
+        Open("second.json");
+        var offset = page.TimelineHorizontalOffset;
+        control.UpdateNavigation(edge + width / 16);
+        view.UpdateLayout();
+        Assert.That(control.IsOverviewDragging, Is.False);
+        Assert.That(page.TimelineHorizontalOffset, Is.EqualTo(offset));
+        Assert.That(vm.ZoomFactor, Is.EqualTo(32));
     }
 
     [Test]
