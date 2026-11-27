@@ -18,12 +18,12 @@ public class BalloonMenuOption : BalloonButton
         DefaultStyleKeyProperty.OverrideMetadata(typeof(BalloonMenuOption), new FrameworkPropertyMetadata(typeof(BalloonMenuOption)));
         ShouldShowTextProperty.OverrideMetadata(typeof(BalloonMenuOption), new FrameworkPropertyMetadata(true));
         FocusableProperty.OverrideMetadata(typeof(BalloonMenuOption), new FrameworkPropertyMetadata(true, null,
-            (d, value) => (bool)value && ((BalloonMenuOption)d).MenuOwner?.IsOptionRevealed((BalloonMenuOption)d) == true));
+            (d, value) => (bool)value && ((BalloonMenuOption)d).MenuOwner?.IsOptionAvailable((BalloonMenuOption)d) == true));
         IsHitTestVisibleProperty.OverrideMetadata(typeof(BalloonMenuOption), new UIPropertyMetadata(true, null,
-            (d, value) => (bool)value && ((BalloonMenuOption)d).MenuOwner?.IsOptionRevealed((BalloonMenuOption)d) == true));
+            (d, value) => (bool)value && ((BalloonMenuOption)d).MenuOwner?.IsOptionAvailable((BalloonMenuOption)d) == true));
     }
 
-    public BalloonMenuOption() => Unloaded += (_, _) => { MenuOwner = null; spacePressed = false; };
+    public BalloonMenuOption() => Unloaded += (_, _) => spacePressed = false;
     protected override AutomationPeer OnCreateAutomationPeer() => new BalloonMenuOptionAutomationPeer(this);
 
     protected override void OnClick()

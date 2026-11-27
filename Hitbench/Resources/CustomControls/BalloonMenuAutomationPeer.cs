@@ -15,18 +15,19 @@ public sealed class BalloonMenuAutomationPeer(BalloonMenu owner) : FrameworkElem
     protected override List<AutomationPeer>? GetChildrenCore() => owner.IsExpanded ?
         owner.Options.Select(option => (AutomationPeer)UIElementAutomationPeer.CreatePeerForElement(option)).ToList() : null;
 
-    public void Invoke() => Expand();
+    public void Invoke() => Queue(expand: null);
     public void Expand() => Queue(expand: true);
     public void Collapse() => Queue(expand: false);
-    private void Queue(bool expand)
+    private void Queue(bool? expand)
     {
         if (!IsEnabled()) throw new ElementNotEnabledException();
         var generation = owner.PresentationGeneration;
         owner.Dispatcher.BeginInvoke(() =>
         {
             if (generation != owner.PresentationGeneration || !owner.IsEnabled) return;
-            if (expand) owner.OpenMenu(true);
-            else owner.CloseMenu(true);
+            if (expand == true) owner.OpenMenu(true);
+            else if (expand == false) owner.CloseMenu(true);
+            else owner.ToggleMenu();
         });
     }
 

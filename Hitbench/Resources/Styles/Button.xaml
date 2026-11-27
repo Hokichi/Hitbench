@@ -380,11 +380,7 @@
                         <Border
                             x:Name="PART_MenuSurface"
                             ClipToBounds="True"
-                            RenderTransformOrigin="1,0"
                             Style="{StaticResource BalloonMenuPopupBorderStyle}">
-                            <Border.RenderTransform>
-                                <ScaleTransform />
-                            </Border.RenderTransform>
                             <ItemsControl
                                 x:Name="PART_MenuItems"
                                 VerticalAlignment="Top"

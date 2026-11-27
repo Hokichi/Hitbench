@@ -27,7 +27,6 @@ internal static class WorkstationActionMenus
     {
         Prepare(menu);
         menu.OpenMenu(false);
-        menu.ApplyRevealProgress(1, menu.PresentationGeneration);
     }
 
     internal static void Invoke(BalloonMenuOption option)

@@ -35,7 +35,7 @@ public sealed class BalloonMenuPresentationTests
     [TestCase(FlowDirection.RightToLeft, 64, 12, 1.5, 3)]
     [TestCase(FlowDirection.LeftToRight, 80, 6, 1, .75)]
     [TestCase(FlowDirection.RightToLeft, 80, 6, 1, .75)]
-    public void PopupPlacementKeepsSurfaceTopRightOverLauncher(FlowDirection direction, double cell, double inset, double scale, double widthFactor)
+    public void PopupPlacementAlignsRightEdgesBelowLauncher(FlowDirection direction, double cell, double inset, double scale, double widthFactor)
     {
         var menu = Create();
         try
@@ -46,11 +46,39 @@ public sealed class BalloonMenuPresentationTests
             Assert.That(popup.CustomPopupPlacementCallback, Is.Not.Null);
             var popupSize = new Size((widthFactor * cell + 2 * inset) * scale, (4 * cell + 2 * inset) * scale);
             var placement = popup.CustomPopupPlacementCallback!(popupSize,
-                new Size(cell * scale, cell * scale), new Point(-inset * scale, -inset * scale)).Single();
+                new Size(cell * scale, cell * scale), new Point(-inset * scale, -inset * scale))[0];
             // WPF transforms the target's offset before adding the callback's point.
             var anchorX = direction == FlowDirection.LeftToRight ? -inset * scale : (cell + inset) * scale;
             Assert.That(anchorX + placement.Point.X + popupSize.Width - inset * scale, Is.EqualTo(cell * scale).Within(.001));
-            Assert.That(-inset * scale + placement.Point.Y + inset * scale, Is.EqualTo(0).Within(.001));
+            Assert.That(-inset * scale + placement.Point.Y + inset * scale, Is.EqualTo(cell * scale).Within(.001));
+        }
+        finally { Unload(menu); }
+    }
+
+    [Test]
+    public void HoverDoesNotChangePopupState()
+    {
+        var menu = Create();
+        try
+        {
+            menu.Enter();
+            menu.Leave();
+            Drain();
+            Assert.That(menu.PopupRequests, Is.Empty);
+        }
+        finally { Unload(menu); }
+    }
+
+    [Test]
+    public void RepeatedActivationTogglesPopup()
+    {
+        var menu = Create();
+        try
+        {
+            menu.Activate();
+            Assert.That(menu.CanInvokeOption(menu.Options[0]), Is.True);
+            menu.Activate();
+            Assert.That(menu.PopupRequests, Is.EqualTo(new[] { true, false }));
         }
         finally { Unload(menu); }
     }
@@ -137,66 +165,6 @@ public sealed class BalloonMenuPresentationTests
         finally { Unload(menu); }
     }
 
-    [Test]
-    public void HoverOwnershipIncludesOptionRegion()
-    {
-        var menu = Create();
-        try
-        {
-            menu.Enter();
-            Assert.That(menu.IsExpanded, Is.True);
-            menu.PointerInside = true;
-            menu.Leave(); Drain();
-            Assert.That(menu.IsExpanded, Is.True);
-            menu.PointerInside = false;
-            menu.Leave(); Drain();
-            Assert.That(menu.IsExpanded, Is.False);
-            Assert.That(menu.PresentationRequests, Is.EqualTo(new[] { true, false }));
-        }
-        finally { Unload(menu); }
-    }
-
-    [Test]
-    public void ReentryContinuesCurrentProgressAndRejectsOldUpdates()
-    {
-        var menu = Create();
-        try
-        {
-            menu.Animate = true;
-            menu.Enter();
-            menu.ApplyRevealProgress(.4, menu.PresentationGeneration);
-            menu.Leave(); Drain();
-            var old = menu.PresentationGeneration;
-            var progress = menu.RevealProgress;
-            menu.Enter();
-            Assert.That(menu.RevealProgress, Is.EqualTo(progress).Within(.02));
-            menu.ApplyRevealProgress(0, old);
-            Assert.That(menu.IsExpanded, Is.True);
-            Assert.That(menu.RevealProgress, Is.GreaterThan(0));
-        }
-        finally { Unload(menu); }
-    }
-
-    [TestCase(0)] [TestCase(.1)] [TestCase(.5)] [TestCase(.9)]
-    public void OptionsStayInactiveUntilRevealCompletes(double progress)
-    {
-        var menu = Create();
-        try
-        {
-            menu.Animate = true; menu.Enter();
-            menu.ApplyRevealProgress(progress, menu.PresentationGeneration);
-            foreach (var option in menu.Options)
-            {
-                Assert.That(option.IsHitTestVisible, Is.False);
-                Assert.That(option.Focusable, Is.False);
-                Assert.That(menu.CanInvokeOption(option), Is.False);
-            }
-            menu.ApplyRevealProgress(1, menu.PresentationGeneration);
-            Assert.That(menu.Options.All(menu.CanInvokeOption), Is.True);
-        }
-        finally { Unload(menu); }
-    }
-
     [TestCase(1, 48)] [TestCase(4, 48)] [TestCase(4, 32)]
     public void PopupLeavesFollowingControlInPlace(int count, double size)
     {
@@ -213,21 +181,6 @@ public sealed class BalloonMenuPresentationTests
         menu.CloseMenu(); UiTestPump.Layout(host, 800, 800);
         Assert.That(next.TranslatePoint(new Point(), host).Y, Is.EqualTo(before).Within(.01));
         Unload(menu);
-    }
-
-    [Test]
-    public void RepeatedOpenDoesNotRestartActiveTransition()
-    {
-        var menu = Create();
-        try
-        {
-            menu.Animate = true; menu.Enter(); menu.ApplyRevealProgress(.5, menu.PresentationGeneration);
-            var generation = menu.PresentationGeneration;
-            menu.Enter();
-            Assert.That(menu.PresentationGeneration, Is.EqualTo(generation));
-            Assert.That(menu.RevealProgress, Is.EqualTo(.5));
-        }
-        finally { Unload(menu); }
     }
 
     [Test]
@@ -266,18 +219,12 @@ public sealed class BalloonMenuPresentationTests
         var menu = Create();
         try
         {
-            menu.Animate = true;
-            menu.Enter();
-            menu.ApplyRevealProgress(0, menu.PresentationGeneration);
-            Assert.That(menu.IsOptionRevealed(menu.Options[0]), Is.False, "The collapsed endpoint has no visible options.");
-            Assert.That(menu.IsOptionRevealed(menu.Options[^1]), Is.False);
-            Assert.That(menu.Options[^1].IsHitTestVisible, Is.False);
-            Assert.That(menu.IsHitTestVisible, Is.True);
-            menu.ApplyRevealProgress(1, menu.PresentationGeneration);
-            Assert.That(menu.IsOptionRevealed(menu.Options[^1]), Is.True);
-            Assert.That(menu.Options[^1].IsHitTestVisible, Is.True);
+            Assert.That(menu.Options[0].IsHitTestVisible, Is.False);
+            Assert.That(menu.Options[0].Focusable, Is.False);
+            menu.OpenMenu(false);
+            Assert.That(menu.Options[0].IsHitTestVisible, Is.True);
             menu.CloseMenu();
-            Assert.That(menu.IsHitTestVisible, Is.True);
+            Assert.That(menu.Options[0].IsHitTestVisible, Is.False);
         }
         finally { Unload(menu); }
     }
@@ -316,18 +263,6 @@ public sealed class BalloonMenuPresentationTests
     }
 
     [Test]
-    public void OldLeaveCannotCloseNewSession()
-    {
-        var menu = Create();
-        try
-        {
-            menu.Enter(); menu.Leave(); menu.CloseMenu(); menu.Enter(); Drain();
-            Assert.That(menu.IsExpanded, Is.True);
-        }
-        finally { Unload(menu); }
-    }
-
-    [Test]
     public void PresentationFailureRestoresLauncher()
     {
         var menu = Create();
@@ -358,24 +293,4 @@ public sealed class BalloonMenuPresentationTests
         finally { Unload(menu); }
     }
 
-    [Test]
-    public void ReducedMotionSettlesAndSettingChangesReleaseClocks()
-    {
-        var menu = Create();
-        try
-        {
-            menu.Enter();
-            Assert.That(menu.RevealProgress, Is.EqualTo(1));
-            menu.CloseMenu();
-            menu.Animate = true; menu.Enter();
-            menu.ApplyRevealProgress(.3, menu.PresentationGeneration);
-            menu.Animate = false;
-            menu.RefreshMotionSettings();
-            Assert.That(menu.RevealProgress, Is.EqualTo(1));
-            menu.CloseMenu(); Drain();
-            Assert.That(menu.IsExpanded, Is.False);
-            Assert.That(menu.HasAnimatedProperties, Is.False);
-        }
-        finally { Unload(menu); }
-    }
 }
