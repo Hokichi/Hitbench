@@ -5,14 +5,14 @@
     ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
         <ResourceDictionary>
-            <!-- Family roles share a composite; consumers select the real weight/style. Display uses Bold. -->
-            <FontFamily x:Key="Display">pack://application:,,,/Hitbench;component/Resources/Fonts/#Hitbench Noto Sans</FontFamily>
-            <FontFamily x:Key="Regular">pack://application:,,,/Hitbench;component/Resources/Fonts/#Hitbench Noto Sans</FontFamily>
-            <FontFamily x:Key="Italic">pack://application:,,,/Hitbench;component/Resources/Fonts/#Hitbench Noto Sans</FontFamily>
-            <FontFamily x:Key="Bold">pack://application:,,,/Hitbench;component/Resources/Fonts/#Hitbench Noto Sans</FontFamily>
-            <FontFamily x:Key="BoldItalic">pack://application:,,,/Hitbench;component/Resources/Fonts/#Hitbench Noto Sans</FontFamily>
-            <FontFamily x:Key="Light">pack://application:,,,/Hitbench;component/Resources/Fonts/#Hitbench Noto Sans</FontFamily>
-            <FontFamily x:Key="LightItalic">pack://application:,,,/Hitbench;component/Resources/Fonts/#Hitbench Noto Sans</FontFamily>
+            <!-- Consumers select weight and style. WPF supplies fallback glyphs. Display uses Bold. -->
+            <FontFamily x:Key="Display">/Hitbench;component/Resources/Fonts/#Readex Pro</FontFamily>
+            <FontFamily x:Key="Regular">/Hitbench;component/Resources/Fonts/#Readex Pro</FontFamily>
+            <FontFamily x:Key="Italic">/Hitbench;component/Resources/Fonts/#Readex Pro</FontFamily>
+            <FontFamily x:Key="Bold">/Hitbench;component/Resources/Fonts/#Readex Pro</FontFamily>
+            <FontFamily x:Key="BoldItalic">/Hitbench;component/Resources/Fonts/#Readex Pro</FontFamily>
+            <FontFamily x:Key="Light">/Hitbench;component/Resources/Fonts/#Readex Pro</FontFamily>
+            <FontFamily x:Key="LightItalic">/Hitbench;component/Resources/Fonts/#Readex Pro</FontFamily>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Resources/Themes/Dark.xaml" />
                 <ResourceDictionary Source="Resources/Themes/Tokens.xaml" />

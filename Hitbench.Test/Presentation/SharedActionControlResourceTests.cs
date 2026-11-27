@@ -6,7 +6,6 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
@@ -30,20 +29,16 @@ public sealed class SharedActionControlResourceTests
 
     private static void LoadResources(string theme, bool deferFonts = false)
     {
-        var resources = Application.Current.Resources;
-        void Fonts()
-        {
-            foreach (var key in new[] { "Display", "Regular", "Italic", "Bold", "BoldItalic", "Light", "LightItalic" })
-                resources[key] = new FontFamily(new Uri("pack://application:,,,/Hitbench;component/Resources/Fonts/"), "./#Hitbench Noto Sans");
-        }
-        if (!deferFonts) Fonts();
+        var app = Application.Current;
+        var resources = app.Resources;
+        if (!deferFonts) UiTestPump.EnsureFontResources(app);
         foreach (var path in new[] { $"Themes/{theme}.xaml", "Themes/Tokens.xaml", "Converters/Converters.xaml", "Icons.xaml",
             "Styles/Grid.xaml", "Styles/StackPanel.xaml", "Styles/TextBlock.xaml", "Styles/ItemsControl.xaml",
             "Styles/Border.xaml", "Styles/ContentPresenter.xaml", "Styles/Button.xaml", "Styles/ScrollViewer.xaml",
             "Styles/MenuItem.xaml", "Styles/ContextMenu.xaml", "Styles/BalloonComboBox.xaml", "Styles/SegmentedToggleGroup.xaml", "Styles/SegmentedToggleOption.xaml" })
             resources.MergedDictionaries.Add(new ResourceDictionary
                 { Source = new Uri($"/Hitbench;component/Resources/{path}", UriKind.Relative) });
-        if (deferFonts) Fonts();
+        if (deferFonts) UiTestPump.EnsureFontResources(app);
     }
 
     [TestCase("Dark", false)]

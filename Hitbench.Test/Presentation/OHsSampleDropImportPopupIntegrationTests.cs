@@ -238,8 +238,6 @@ public sealed class OHsSampleDropImportPopupIntegrationTests
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var app = Application.Current;
         var dictionaries = app.Resources.MergedDictionaries.ToArray();
-        var fonts = new[] { "Display", "Regular", "Italic", "Bold", "BoldItalic", "Light", "LightItalic" };
-        var previousFonts = fonts.ToDictionary(key => key, key => app.Resources[key]);
         var vm = new OHsSampleDropImportPopupVM(new[] { "C:/a.wav" }, new StubSampleBrowserService(), new StubSamplePreviewService(), new ImmediateUiScheduler());
         OHsSampleDropImportPopup? popup = null;
         using var diagnostics = new StringWriter();
@@ -250,8 +248,6 @@ public sealed class OHsSampleDropImportPopupIntegrationTests
         source.Switch.Level = System.Diagnostics.SourceLevels.Error;
         try
         {
-            foreach (var key in fonts)
-                app.Resources[key] = new System.Windows.Media.FontFamily("pack://application:,,,/Hitbench;component/Resources/Fonts/#Hitbench Noto Sans");
             app.Resources.MergedDictionaries[0] = new ResourceDictionary
             {
                 Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative)
@@ -294,7 +290,6 @@ public sealed class OHsSampleDropImportPopupIntegrationTests
             popup?.Close();
             app.Resources.MergedDictionaries.Clear();
             foreach (var dictionary in dictionaries) app.Resources.MergedDictionaries.Add(dictionary);
-            foreach (var key in fonts) app.Resources[key] = previousFonts[key];
         }
     }
 
