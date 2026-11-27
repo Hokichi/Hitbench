@@ -53,6 +53,7 @@ public partial class OHsShellHeader : UserControl
     private void UpdateState()
     {
         if (!IsInitialized) return;
+        HitbenchBrand.Visibility = IsWorkstationVisible ? Visibility.Collapsed : Visibility.Visible;
         WorkstationActions.Visibility = IsWorkstationVisible ? Visibility.Visible : Visibility.Collapsed;
         UpdateActions.Visibility = IsUpdateAvailable ? Visibility.Visible : Visibility.Collapsed;
         var label = IsMaximized ? "Restore" : "Maximize";

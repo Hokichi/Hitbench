@@ -102,13 +102,39 @@ public sealed class OHsShellHeaderTests
         var home = (BalloonButton)header.FindName("GoBackButton");
         var actions = (FrameworkElement)header.FindName("WorkstationActions");
         Assert.That(AutomationProperties.GetName(home), Is.EqualTo("Return to projects"));
-        Assert.That(home.ButtonIcon, Is.SameAs(home.FindResource("AngleLeft")));
+        Assert.That(home.ButtonIcon, Is.SameAs(home.FindResource("Home")));
         Assert.That(home.FocusVisualStyle, Is.SameAs(home.FindResource("OHsSampleManagerKeyboardFocusStyle")));
         UiControlContract.AssertStyle<BalloonButton>(home, "OHsMainWindowGoBackStyle");
         header.CanGoBack = false;
         Assert.That(home.IsEnabled, Is.False);
         Assert.That(actions.Visibility, Is.EqualTo(Visibility.Visible));
         header.IsWorkstationVisible = false;
+        Assert.That(actions.Visibility, Is.EqualTo(Visibility.Collapsed));
+    }
+
+    [Test]
+    public void ProjectIdentityReplacesBrandAndFollowsLiveTitle()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var header = new OHsShellHeader();
+        var brand = (FrameworkElement)header.FindName("HitbenchBrand");
+        var actions = (FrameworkElement)header.FindName("WorkstationActions");
+        Assert.That(brand.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(actions.Visibility, Is.EqualTo(Visibility.Collapsed));
+
+        header.IsWorkstationVisible = true;
+        Assert.That(brand.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(actions.Visibility, Is.EqualTo(Visibility.Visible));
+        header.ProjectName = "First project";
+        UiTestPump.Layout(header, 640, 100);
+        var title = (System.Windows.Controls.TextBlock)header.FindName("ProjectTitle");
+        Assert.That(title.Text, Is.EqualTo("First project"));
+        header.ProjectName = "Updated project";
+        Assert.That(title.Text, Is.EqualTo("Updated project"));
+        Assert.That(title.ToolTip, Is.EqualTo("Updated project"));
+
+        header.IsWorkstationVisible = false;
+        Assert.That(brand.Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That(actions.Visibility, Is.EqualTo(Visibility.Collapsed));
     }
 

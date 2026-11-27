@@ -49,7 +49,7 @@
                         Color="{TemplateBinding Foreground}" />
                     <Border
                         x:Name="IconSpacing"
-                        Width="8"
+                        Width="{StaticResource Space.2}"
                         Style="{StaticResource BaseBorderStyle}" />
                     <ContentPresenter
                         x:Name="OptionContent"
@@ -62,15 +62,6 @@
                         Style="{StaticResource BaseContentPresenterStyle}" />
                 </StackPanel>
             </Border>
-            <Border
-                x:Name="SelectedMarker"
-                Height="3"
-                Margin="8,0,8,0"
-                VerticalAlignment="Bottom"
-                Background="{TemplateBinding Foreground}"
-                IsHitTestVisible="False"
-                Style="{StaticResource BaseBorderStyle}"
-                Visibility="Collapsed" />
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="Icon" Value="{x:Null}">
@@ -80,9 +71,6 @@
             <Trigger Property="Content" Value="{x:Null}">
                 <Setter TargetName="OptionContent" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="IconSpacing" Property="Visibility" Value="Collapsed" />
-            </Trigger>
-            <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="SelectedMarker" Property="Visibility" Value="Visible" />
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
@@ -110,7 +98,7 @@
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource Brush.Navy.Tint}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Navy}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Navy.Text}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Navy.Text}" />
             </Trigger>

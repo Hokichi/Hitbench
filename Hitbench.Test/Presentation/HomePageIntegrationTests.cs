@@ -282,7 +282,7 @@ public class HomePageIntegrationTests
                 Assert.That(AutomationProperties.GetName(maximize), Is.EqualTo("Maximize"));
                 Assert.That(close.ButtonText, Is.EqualTo("Close"));
                 Assert.That(AutomationProperties.GetName(close), Is.EqualTo("Close"));
-                Assert.That(close.Style, Is.SameAs(window.FindResource("OHsBalloonDestructiveActionStyle")));
+                Assert.That(close.Style, Is.SameAs(close.FindResource("OHsShellCloseButtonStyle")));
             });
 
             window.ApplySettings(new AppSettings { IsMaximized = true });

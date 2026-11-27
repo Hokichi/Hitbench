@@ -43,7 +43,7 @@ public sealed class OHsWorkstationAudioCardTests
             foreach (var button in new[] { previous, next })
             {
                 UiControlContract.AssertStyle<BalloonButton>(button, "OHsWorkstationControlPointNavigationStyle");
-                Assert.That(button.Style.BasedOn, Is.SameAs(button.FindResource("OHsBalloonNavInfoActionStyle")));
+                Assert.That(button.Style.BasedOn, Is.SameAs(button.FindResource("OHsBalloonNeutralActionStyle")));
                 Assert.That(button.IsTabStop, Is.False);
             }
             Assert.That(previous.Command, Is.SameAs(vm.PreviousControlPointCommand));

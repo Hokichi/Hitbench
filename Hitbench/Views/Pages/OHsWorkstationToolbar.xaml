@@ -264,18 +264,6 @@
                     Style="{StaticResource OHsWorkstationTransportButtonStyle}"
                     ToolTip="Redo (Ctrl+Y)" />
                 <Border Style="{StaticResource OHsWorkstationCompactSeparatorStyle}" />
-                <customControls:BalloonCheckBox
-                    x:Name="ScrollWithMarkerCheckBox"
-                    AutomationProperties.HelpText="Follow the current playback marker. Selecting a node turns this off."
-                    AutomationProperties.Name="Scroll with marker"
-                    ButtonIcon="{StaticResource AlignArrowRightFill}"
-                    ButtonText="Scroll with marker"
-                    CheckedIcon="{StaticResource AlignArrowRightFill}"
-                    IsChecked="{Binding ScrollWithMarker, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    IsEnabled="{Binding CanToggleScrollWithMarker, Mode=OneWay}"
-                    Style="{StaticResource OHsWorkstationScrollWithMarkerStyle}"
-                    ToolTip="Follow the current playback marker (F). Selecting a node turns this off." />
-                <Border Style="{StaticResource OHsWorkstationCompactSeparatorStyle}" />
                 <customControls:SegmentedToggleGroup
                     x:Name="EditingModeGroup"
                     Margin="0"
@@ -305,32 +293,47 @@
                     </customControls:SegmentedToggleOption>
                 </customControls:SegmentedToggleGroup>
                 <Border Style="{StaticResource OHsWorkstationCompactSeparatorStyle}" />
-                <customControls:SegmentedToggleGroup
-                    x:Name="MarkerModeGroup"
-                    AutomationProperties.Name="Playback marker mode"
-                    IsEnabled="{Binding CanPlay, Mode=OneWay}"
-                    OptionSelected="OnMarkerModeSelected"
-                    SelectedValue="{Binding IsStaticMarker, Mode=OneWay}"
-                    Style="{StaticResource OHsWorkstationMarkerModeStyle}">
-                    <customControls:SegmentedToggleOption
-                        AutomationProperties.Name="Static playback marker"
-                        Icon="{StaticResource MarkerStatic}"
-                        Style="{StaticResource OHsWorkstationMarkerOptionStyle}"
-                        ToolTip="Keep playback marker centered and move tracks (F8)">
-                        <customControls:SegmentedToggleOption.Value>
-                            <sys:Boolean>True</sys:Boolean>
-                        </customControls:SegmentedToggleOption.Value>
-                    </customControls:SegmentedToggleOption>
-                    <customControls:SegmentedToggleOption
-                        AutomationProperties.Name="Dynamic playback marker"
-                        Icon="{StaticResource MarkerDynamic}"
-                        Style="{StaticResource OHsWorkstationMarkerOptionStyle}"
-                        ToolTip="Move playback marker across tracks (F8)">
-                        <customControls:SegmentedToggleOption.Value>
-                            <sys:Boolean>False</sys:Boolean>
-                        </customControls:SegmentedToggleOption.Value>
-                    </customControls:SegmentedToggleOption>
-                </customControls:SegmentedToggleGroup>
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource BaseStackPanelStyle}">
+                    <customControls:SegmentedToggleGroup
+                        x:Name="MarkerModeGroup"
+                        AutomationProperties.Name="Playback marker mode"
+                        IsEnabled="{Binding CanPlay, Mode=OneWay}"
+                        OptionSelected="OnMarkerModeSelected"
+                        SelectedValue="{Binding IsStaticMarker, Mode=OneWay}"
+                        Style="{StaticResource OHsWorkstationMarkerModeStyle}">
+                        <customControls:SegmentedToggleOption
+                            AutomationProperties.Name="Static playback marker"
+                            Icon="{StaticResource MarkerStatic}"
+                            Style="{StaticResource OHsWorkstationMarkerOptionStyle}"
+                            ToolTip="Keep playback marker centered and move tracks (F8)">
+                            <customControls:SegmentedToggleOption.Value>
+                                <sys:Boolean>True</sys:Boolean>
+                            </customControls:SegmentedToggleOption.Value>
+                        </customControls:SegmentedToggleOption>
+                        <customControls:SegmentedToggleOption
+                            AutomationProperties.Name="Dynamic playback marker"
+                            Icon="{StaticResource MarkerDynamic}"
+                            Style="{StaticResource OHsWorkstationMarkerOptionStyle}"
+                            ToolTip="Move playback marker across tracks (F8)">
+                            <customControls:SegmentedToggleOption.Value>
+                                <sys:Boolean>False</sys:Boolean>
+                            </customControls:SegmentedToggleOption.Value>
+                        </customControls:SegmentedToggleOption>
+                    </customControls:SegmentedToggleGroup>
+                    <customControls:BalloonCheckBox
+                        x:Name="ScrollWithMarkerCheckBox"
+                        AutomationProperties.HelpText="Follow the current playback marker. Selecting a node turns this off."
+                        AutomationProperties.Name="Scroll with marker"
+                        ButtonIcon="{StaticResource AlignArrowRightFill}"
+                        ButtonText="Scroll with marker"
+                        CheckedIcon="{StaticResource AlignArrowRightFill}"
+                        IsChecked="{Binding ScrollWithMarker, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        IsEnabled="{Binding CanToggleScrollWithMarker, Mode=OneWay}"
+                        Style="{StaticResource OHsWorkstationScrollWithMarkerStyle}"
+                        ToolTip="Follow the current playback marker (F). Selecting a node turns this off." />
+                </StackPanel>
             </WrapPanel>
             <WrapPanel
                 x:Name="ActionGroup"

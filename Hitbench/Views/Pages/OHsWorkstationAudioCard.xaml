@@ -70,10 +70,8 @@
         </Style>
         <Style
             x:Key="OHsWorkstationControlPointNavigationStyle"
-            BasedOn="{StaticResource OHsBalloonNavInfoActionStyle}"
-            TargetType="customControls:BalloonButton">
-            <Setter Property="StrokeBrush" Value="{DynamicResource Brush.Border.Control}" />
-        </Style>
+            BasedOn="{StaticResource OHsBalloonNeutralActionStyle}"
+            TargetType="customControls:BalloonButton" />
         <Style
             x:Key="OHsWorkstationControlPointLabelStyle"
             BasedOn="{StaticResource BodyTextStyle}"
