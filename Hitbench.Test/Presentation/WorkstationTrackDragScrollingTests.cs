@@ -98,10 +98,11 @@ public sealed class WorkstationTrackDragScrollingTests
     {
         using var context = new WorkstationTrackDragTestContext(theme: theme, direction: direction);
         var row = context.Row(0); var track = row.Track!;
-        var trigger = WorkstationTrackDragTestContext.Descendants<BalloonComboBox>(row).Single();
-        var menu = trigger.ContextMenu!;
-        var up = menu.Items.OfType<MenuItem>().Single(item => (string)item.Header == "Move Up");
-        var down = menu.Items.OfType<MenuItem>().Single(item => (string)item.Header == "Move Down");
+        var trigger = WorkstationTrackDragTestContext.Descendants<BalloonMenu>(row).Single();
+        var menu = trigger;
+        WorkstationActionMenus.Prepare(menu);
+        var up = menu.Options.Single(item => item.ButtonText == "Move Up");
+        var down = menu.Options.Single(item => item.ButtonText == "Move Down");
         Assert.That(up.CommandParameter, Is.SameAs(track));
         Assert.That(up.Command!.CanExecute(track), Is.False);
         Assert.That(down.Command!.CanExecute(track), Is.True);
@@ -109,6 +110,6 @@ public sealed class WorkstationTrackDragScrollingTests
         Assert.That(context.Vm.Tracks[1], Is.SameAs(track));
         up.Command.Execute(track);
         Assert.That(context.Vm.Tracks[0], Is.SameAs(track));
-        Assert.That(menu.IsOpen, Is.False);
+        Assert.That(menu.IsExpanded, Is.False);
     }
 }

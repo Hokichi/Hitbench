@@ -247,9 +247,9 @@ public class WorkstationTrackCollapseTests
             {
                 var actions = Descendants<BalloonButton>(row).ToArray();
                 var arrangement = actions.Single(x => AutomationProperties.GetName(x) == "View Arrangement");
-                var mapping = Descendants<BalloonComboBox>(row).Single().ContextMenu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Keys Mapping"));
+                var mapping = Descendants<BalloonMenu>(row).Single().Options.Single(item => Equals(item.ButtonText, "Keys Mapping"));
                 UiControlContract.AssertStyle<BalloonButton>(arrangement, "OHsWorkstationInstrumentMutedActionStyle");
-                UiControlContract.AssertStyle<MenuItem>(mapping, "OHsWorkstationKeysMappingMenuItemStyle");
+                UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.BalloonMenuOption>(mapping, "OHsWorkstationKeysMappingMenuItemStyle");
                 Assert.That(arrangement.Command, Is.SameAs(vm.ViewArrangementCommand));
                 Assert.That(mapping.Command, Is.SameAs(vm.KeysMappingCommand));
                 continue;
@@ -493,14 +493,6 @@ public class WorkstationTrackCollapseTests
     }
 
     private static void InvokeMenuItem(BalloonMenuOption item) => WorkstationActionMenus.Invoke(item);
-
-    private static void InvokeMenuItem(MenuItem item)
-    {
-        var provider = (System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.MenuItemAutomationPeer(item)
-            .GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke);
-        provider.Invoke();
-        UiTestPump.Run(item.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task);
-    }
 
     private static void PressEnter(UIElement action)
     {

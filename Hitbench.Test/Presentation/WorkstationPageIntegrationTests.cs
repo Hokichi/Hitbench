@@ -323,7 +323,7 @@ public class WorkstationPageIntegrationTests
         Assert.That(mute.IsChecked, Is.True); Assert.That(solo.IsChecked, Is.True);
         var remove = FindRemovalAction(page, a);
         Assert.That(remove.Style, Is.SameAs(FindVisualChildren<OHsWorkstationTrackRow>(page).Single(row => ReferenceEquals(row.Track, a)).FindResource("OHsWorkstationTrackDeleteMenuItemStyle")));
-        Assert.That(remove.Style.BasedOn, Is.SameAs(page.FindResource("OHsDestructiveIconActionMenuItemStyle")));
+        Assert.That(remove.Style.BasedOn, Is.SameAs(page.FindResource("OHsDestructiveBalloonMenuOptionStyle")));
         Assert.That(remove.CommandParameter, Is.SameAs(a));
         var updates = audio.SampleUpdates.Count;
         mute.DataContext = b; solo.DataContext = b;
@@ -544,8 +544,8 @@ public class WorkstationPageIntegrationTests
         var button = FindRemovalAction(page, track);
         Assert.That(button.CommandParameter, Is.SameAs(track));
         Assert.That(button.Style, Is.SameAs(FindVisualChildren<OHsWorkstationTrackRow>(page).Single(row => ReferenceEquals(row.Track, track)).FindResource("OHsWorkstationTrackDeleteMenuItemStyle")));
-        Assert.That(button.Style.BasedOn, Is.SameAs(page.FindResource("OHsDestructiveIconActionMenuItemStyle")));
-        Assert.That(button.Header, Is.EqualTo("Delete Track"));
+        Assert.That(button.Style.BasedOn, Is.SameAs(page.FindResource("OHsDestructiveBalloonMenuOptionStyle")));
+        Assert.That(button.ButtonText, Is.EqualTo("Delete Track"));
         UiTestPump.Run(vm.RemoveTrackCommand.ExecuteAsync(button.CommandParameter));
         view.UpdateLayout();
         var list = (ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList");
@@ -598,7 +598,7 @@ public class WorkstationPageIntegrationTests
         UiTestPump.Run(vm.RemoveTrackCommand.ExecuteAsync(first));
         view.UpdateLayout();
         var next = page.FindRemovalFocusTarget(0);
-        Assert.That(next, Is.TypeOf<BalloonComboBox>());
+        Assert.That(next, Is.TypeOf<BalloonMenu>());
         Assert.That(((FrameworkElement)next).DataContext, Is.SameAs(second));
         UiTestPump.Run(vm.RemoveTrackCommand.ExecuteAsync(second));
         view.UpdateLayout();
@@ -1623,10 +1623,11 @@ public class WorkstationPageIntegrationTests
             });
     }
 
-    private static MenuItem FindRemovalAction(DependencyObject root, Track track)
+    private static BalloonMenuOption FindRemovalAction(DependencyObject root, Track track)
     {
-        var trigger = FindVisualChildren<BalloonComboBox>(root).Single(control => ReferenceEquals(control.DataContext, track));
-        return trigger.ContextMenu!.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Delete Track"));
+        var trigger = FindVisualChildren<BalloonMenu>(root).Single(control => ReferenceEquals(control.DataContext, track));
+        WorkstationActionMenus.Prepare(trigger);
+        return trigger.Options.Single(item => Equals(item.ButtonText, "Delete Track"));
     }
 
 }

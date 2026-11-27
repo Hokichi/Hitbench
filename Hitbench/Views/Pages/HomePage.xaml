@@ -225,7 +225,6 @@
             x:Key="HomePageSongCardButtonStyle"
             BasedOn="{StaticResource FolderActionButtonStyle}"
             TargetType="Button">
-            <Setter Property="ToolTip" Value="{Binding Creator, Mode=OneWay, StringFormat='Mapped by: {0}'}" />
             <Setter Property="ToolTipService.ShowsToolTipOnKeyboardFocus" Value="True" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="VerticalContentAlignment" Value="Stretch" />
@@ -270,32 +269,6 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style
-            x:Key="OHsHomeMapperPillStyle"
-            BasedOn="{StaticResource CardBorderStyle}"
-            TargetType="Border">
-            <Setter Property="Padding" Value="8,0" />
-            <Setter Property="Margin" Value="8" />
-            <Setter Property="Height" Value="{StaticResource Size.Control.Dense}" />
-            <Setter Property="CornerRadius" Value="14" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="VerticalAlignment" Value="Top" />
-            <Setter Property="MaxWidth" Value="{Binding ActualWidth, ElementName=SongArtworkViewport, Mode=OneWay}" />
-            <Setter Property="IsHitTestVisible" Value="False" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Creator, Mode=OneWay}" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style
-            x:Key="OHsHomeMapperTextStyle"
-            BasedOn="{StaticResource HomePageBodyStyle}"
-            TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
         <Style x:Key="OHsHomeMapsetTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource HomePageSongArtistStyle}"><Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}"/></Style>
     <DataTemplate x:Key="HomePageSongTemplate">
             <Button
@@ -318,10 +291,6 @@
                         Loaded="OnSongImageLoaded"
                         Style="{StaticResource HomePageSongBackgroundStyle}"
                         Unloaded="OnSongImageUnloaded" />
-                    <Border Style="{StaticResource OHsHomeMapperPillStyle}">
-                        <TextBlock Style="{StaticResource OHsHomeMapperTextStyle}"
-                                   Text="{Binding Creator, Mode=OneWay, StringFormat='Mapped by {0}'}" />
-                    </Border>
                     <Border Grid.Row="1" Style="{StaticResource OHsHomePageSongCaptionStyle}">
                         <StackPanel HorizontalAlignment="Stretch" IsHitTestVisible="False">
                             <TextBlock
@@ -393,8 +362,8 @@
         </Style>
         <Style
             x:Key="OHsHomePageMenuTriggerStyle"
-            BasedOn="{StaticResource BaseBalloonComboBoxStyle}"
-            TargetType="customControls:BalloonComboBox">
+            BasedOn="{StaticResource BaseBalloonMenuStyle}"
+            TargetType="customControls:BalloonMenu">
             <Setter Property="DefaultBackground" Value="{DynamicResource Brush.BalloonButton.Background.Neutral}" />
             <Setter Property="HoveredBackground" Value="{DynamicResource Brush.BalloonButton.Background.Neutral.Hovered}" />
             <Setter Property="StrokeThickness" Value="0" />
@@ -440,29 +409,17 @@
         </Style>
         <Style
             x:Key="OHsHomePagePinMenuItemStyle"
-            BasedOn="{StaticResource OHsActionMenuItemStyle}"
-            TargetType="MenuItem">
-            <Setter Property="Header" Value="Pin" />
+            BasedOn="{StaticResource BaseBalloonMenuOptionStyle}"
+            TargetType="customControls:BalloonMenuOption">
+            <Setter Property="ButtonText" Value="Pin" />
+            <Setter Property="ButtonIcon" Value="{StaticResource PlusSolid}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsPinned, Mode=OneWay}" Value="True">
-                    <Setter Property="Header" Value="Unpin" />
+                    <Setter Property="ButtonText" Value="Unpin" />
+                    <Setter Property="ButtonIcon" Value="{StaticResource Minus}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <ContextMenu
-            x:Key="OHsHomePageProjectMenu"
-            x:Shared="False"
-            Style="{StaticResource OHsActionContextMenuStyle}">
-            <MenuItem
-                Command="{Binding DataContext.ToggleProjectPinCommand, Source={StaticResource OHsHomePageSource}, Mode=OneWay}"
-                CommandParameter="{Binding Mode=OneWay}"
-                Style="{StaticResource OHsHomePagePinMenuItemStyle}" />
-            <MenuItem
-                Command="{Binding DataContext.DeleteProjectCommand, Source={StaticResource OHsHomePageSource}, Mode=OneWay}"
-                CommandParameter="{Binding Mode=OneWay}"
-                Header="Delete"
-                Style="{StaticResource OHsDestructiveActionMenuItemStyle}" />
-        </ContextMenu>
         <DataTemplate x:Key="OHsHomePageProjectHeadingTemplate">
             <TextBlock
                 Margin="0,12,0,8"
@@ -537,16 +494,26 @@
                             </StackPanel>
                         </Grid>
                     </Button>
-                    <customControls:BalloonComboBox
+                    <customControls:BalloonMenu
                         Grid.Column="1"
                         Margin="4,0,0,0"
                         VerticalAlignment="Center"
                         AutomationProperties.Name="Project actions"
                         ButtonIcon="{StaticResource DotsThreeOutlineVerticalFill}"
-                        ContextMenu="{StaticResource OHsHomePageProjectMenu}"
                         IsEnabled="{Binding DataContext.CanInteract, Source={StaticResource OHsHomePageSource}, Mode=OneWay}"
                         Style="{StaticResource OHsHomePageMenuTriggerStyle}"
-                        ToolTip="Project actions" />
+                        ToolTip="Project actions">
+                        <customControls:BalloonMenuOption
+                            Command="{Binding DataContext.ToggleProjectPinCommand, Source={StaticResource OHsHomePageSource}, Mode=OneWay}"
+                            CommandParameter="{Binding Mode=OneWay}"
+                            Style="{StaticResource OHsHomePagePinMenuItemStyle}" />
+                        <customControls:BalloonMenuOption
+                            Command="{Binding DataContext.DeleteProjectCommand, Source={StaticResource OHsHomePageSource}, Mode=OneWay}"
+                            CommandParameter="{Binding Mode=OneWay}"
+                            ButtonText="Delete"
+                            ButtonIcon="{StaticResource Delete}"
+                            Style="{StaticResource OHsDestructiveBalloonMenuOptionStyle}" />
+                    </customControls:BalloonMenu>
                 </Grid>
             </Border>
         </DataTemplate>

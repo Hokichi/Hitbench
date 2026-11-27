@@ -73,7 +73,7 @@ public sealed class OHsWorkstationTrackRowTests
         vm.AcknowledgePresentationReady(vm.LoadGeneration);
         vm.AddPianoTrackCommand.Execute(null);
         vm.AddPianoTrackCommand.Execute(null);
-        var requests = new List<Hitbench.Resources.CustomControls.BalloonComboBox>();
+        var requests = new List<Hitbench.Resources.CustomControls.BalloonMenu>();
         var row = new OHsWorkstationTrackRow(requests.Add) { Track = vm.Tracks[0], ViewModel = vm };
         using var view = new InMemoryView(new Window { Content = row, Width = 900, Height = 300 });
         using var source = new InMemoryPresentationSource();
@@ -85,17 +85,18 @@ public sealed class OHsWorkstationTrackRowTests
             var pointer = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right) { RoutedEvent = UIElement.PreviewMouseRightButtonUpEvent };
             row.RaiseEvent(pointer);
             Assert.That(pointer.Handled, Is.True);
-            Assert.That(requests.Last().ContextMenu.DataContext, Is.SameAs(vm.Tracks[0]));
-            var old = requests.Last().ContextMenu;
+            WorkstationActionMenus.Open(requests.Last());
+            Assert.That(requests.Last().Options[0].CommandParameter, Is.SameAs(vm.Tracks[0]));
+            var old = requests.Last();
             row.Track = vm.Tracks[1]; view.UpdateLayout();
             row.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Apps) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
             Assert.That(requests.Count, Is.EqualTo(2));
-            Assert.That(requests.Last().ContextMenu.DataContext, Is.SameAs(vm.Tracks[1]));
-            Assert.That(old.IsEnabled, Is.False);
+            Assert.That(requests.Last().Options[0].CommandParameter, Is.SameAs(vm.Tracks[1]));
+            Assert.That(old.IsExpanded, Is.False);
             var input = FindNameText(row)!;
             input.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Apps) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
             Assert.That(requests.Count, Is.EqualTo(3));
-            Assert.That(requests.Last().ContextMenu.IsOpen, Is.False);
+            Assert.That(requests.Last().IsExpanded, Is.False);
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
@@ -120,8 +121,8 @@ public sealed class OHsWorkstationTrackRowTests
         using var view = new InMemoryView(new Window { Content = row, Width = 900, Height = 300 });
         try
         {
-            var trigger = (Hitbench.Resources.CustomControls.BalloonComboBox)row.GetRemovalFocusTarget()!;
-            Assert.That(trigger.ContextMenu!.Items.OfType<MenuItem>().Any(item => Equals(item.Header, "Change Color") || Equals(item.Header, "Rename")), Is.False);
+            var trigger = (Hitbench.Resources.CustomControls.BalloonMenu)row.GetRemovalFocusTarget()!;
+            Assert.That(trigger.Options.Any(item => Equals(item.ButtonText, "Change Color") || Equals(item.ButtonText, "Rename")), Is.False);
             UiTestPump.Run(row.EditTrackAppearanceAsync());
             Assert.That(track.Name, Is.EqualTo("Original"));
             result = new("#123456");
@@ -196,15 +197,17 @@ public sealed class OHsWorkstationTrackRowTests
         var a = vm.Tracks[0]; var b = vm.Tracks[1];
         var row = new OHsWorkstationTrackRow { Track = a, ViewModel = vm };
         using var view = new InMemoryView(new Window { Content = row, Width = 900, Height = 300 });
-        var trigger = (Hitbench.Resources.CustomControls.BalloonComboBox)row.GetRemovalFocusTarget()!;
-        UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.BalloonComboBox>(trigger, "OHsWorkstationTrackActionsStyle");
-        var old = trigger.ContextMenu!;
-        Assert.That(old.DataContext, Is.SameAs(a));
-        Assert.That(((MenuItem)old.Items[0]).CommandParameter, Is.SameAs(a));
+        var trigger = (Hitbench.Resources.CustomControls.BalloonMenu)row.GetRemovalFocusTarget()!;
+        UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.BalloonMenu>(trigger, "OHsWorkstationTrackActionsStyle");
+        WorkstationActionMenus.Open(trigger);
+        Assert.That(trigger.IsExpanded, Is.True);
+        Assert.That(trigger.Options[0].CommandParameter, Is.SameAs(a));
         Assert.That(vm.MoveTrackUpCommand.CanExecute(a), Is.False);
         row.Track = b; view.UpdateLayout();
-        Assert.That(trigger.ContextMenu, Is.Not.SameAs(old)); Assert.That(old.IsEnabled, Is.False);
-        Assert.That(trigger.ContextMenu!.DataContext, Is.SameAs(b));
+        Assert.That(trigger.IsExpanded, Is.False);
+        WorkstationActionMenus.Open(trigger);
+        Assert.That(trigger.Options[0].CommandParameter, Is.SameAs(b));
+        trigger.CloseMenu();
         Assert.That(vm.MoveTrackUpCommand.CanExecute(b), Is.True);
         UiTestPump.Run(vm.DeactivateAsync());
     }

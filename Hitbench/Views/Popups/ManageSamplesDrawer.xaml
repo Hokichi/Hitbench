@@ -145,8 +145,8 @@
 
         <Style
             x:Key="OHsManageSamplesMenuStyle"
-            BasedOn="{StaticResource BaseBalloonComboBoxStyle}"
-            TargetType="c:BalloonComboBox">
+            BasedOn="{StaticResource BaseBalloonMenuStyle}"
+            TargetType="c:BalloonMenu">
             <Setter Property="ButtonIcon" Value="{StaticResource BarsSolid}" />
             <Setter Property="ButtonText" Value="Actions" />
             <Setter Property="ShouldShowText" Value="False" />
@@ -179,51 +179,6 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <DataTemplate x:Key="OHsManageSamplesCreateTrackHeader">
-            <StackPanel Orientation="Horizontal" Style="{StaticResource BaseStackPanelStyle}">
-                <c:Icon
-                    Width="16"
-                    Height="16"
-                    Path="{StaticResource PlusSolid}"
-                    Color="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}, Mode=OneWay}" />
-                <TextBlock
-                    Margin="8,0,0,0"
-                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}, Mode=OneWay}"
-                    Style="{StaticResource BodyTextStyle}"
-                    Text="{Binding Mode=OneWay}" />
-            </StackPanel>
-        </DataTemplate>
-        <ContextMenu
-            x:Key="OHsManageSamplesRowMenu"
-            x:Shared="False"
-            Style="{StaticResource OHsActionContextMenuStyle}">
-            <MenuItem
-                AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Edit {0}}"
-                Click="OnEditActionClick"
-                Command="{Binding DataContext.EditCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
-                CommandParameter="{Binding Mode=OneWay}"
-                Header="Edit"
-                Style="{StaticResource OHsActionMenuItemStyle}" />
-            <MenuItem
-                AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Delete {0}}"
-                Command="{Binding DataContext.DeleteCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
-                CommandParameter="{Binding Mode=OneWay}"
-                Header="Delete"
-                Style="{StaticResource OHsDestructiveActionMenuItemStyle}" />
-            <MenuItem
-                AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Save {0}}"
-                Command="{Binding DataContext.SaveCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
-                CommandParameter="{Binding Mode=OneWay}"
-                Header="Save"
-                Style="{StaticResource OHsActionMenuItemStyle}" />
-            <MenuItem
-                AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Create track with {0}}"
-                Command="{Binding DataContext.CreateTrackCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
-                CommandParameter="{Binding Mode=OneWay}"
-                Header="Create track"
-                HeaderTemplate="{StaticResource OHsManageSamplesCreateTrackHeader}"
-                Style="{StaticResource OHsActionMenuItemStyle}" />
-        </ContextMenu>
         <DataTemplate x:Key="OHsManageSamplesEditorTemplate">
             <Grid
                 Grid.ColumnSpan="3"
@@ -254,7 +209,34 @@
                 Grid.Column="2"
                 Margin="4,0,0,0"
                 Style="{StaticResource BaseGridStyle}">
-                <c:BalloonComboBox ContextMenu="{StaticResource OHsManageSamplesRowMenu}" Style="{StaticResource OHsManageSamplesMenuStyle}" />
+                <c:BalloonMenu Style="{StaticResource OHsManageSamplesMenuStyle}">
+                    <c:BalloonMenuOption
+                        AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Edit {0}}"
+                        Click="OnEditActionClick"
+                        Command="{Binding DataContext.EditCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
+                        CommandParameter="{Binding Mode=OneWay}"
+                        ButtonIcon="{StaticResource Pen}"
+                        ButtonText="Edit" />
+                    <c:BalloonMenuOption
+                        AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Delete {0}}"
+                        Command="{Binding DataContext.DeleteCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
+                        CommandParameter="{Binding Mode=OneWay}"
+                        ButtonIcon="{StaticResource Delete}"
+                        ButtonText="Delete"
+                        Style="{StaticResource OHsDestructiveBalloonMenuOptionStyle}" />
+                    <c:BalloonMenuOption
+                        AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Save {0}}"
+                        Command="{Binding DataContext.SaveCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
+                        CommandParameter="{Binding Mode=OneWay}"
+                        ButtonIcon="{StaticResource Check}"
+                        ButtonText="Save" />
+                    <c:BalloonMenuOption
+                        AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Create track with {0}}"
+                        Command="{Binding DataContext.CreateTrackCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
+                        CommandParameter="{Binding Mode=OneWay}"
+                        ButtonIcon="{StaticResource PlusSolid}"
+                        ButtonText="Create track" />
+                </c:BalloonMenu>
                 <c:BalloonButton Command="{Binding DataContext.CommitRenameCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" Style="{StaticResource OHsManageSamplesConfirmRenameStyle}" />
             </Grid>
         </DataTemplate>

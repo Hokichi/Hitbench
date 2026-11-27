@@ -33,10 +33,10 @@ public class InstrumentalTrackCompositionTests
         var arrangement = Children(row).OfType<Hitbench.Resources.CustomControls.BalloonButton>().Single(b => b.ButtonText == "View Arrangement");
         UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.BalloonButton>(arrangement, "OHsWorkstationInstrumentMutedActionStyle");
         Assert.That(arrangement.Style.BasedOn, Is.SameAs(arrangement.FindResource("OHsBalloonSurfaceActionStyle")));
-        var trigger = Children(row).OfType<Hitbench.Resources.CustomControls.BalloonComboBox>().Single();
-        trigger.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-        var mapping = trigger.ContextMenu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Keys Mapping"));
-        UiControlContract.AssertStyle<MenuItem>(mapping, "OHsWorkstationKeysMappingMenuItemStyle");
+        var trigger = Children(row).OfType<Hitbench.Resources.CustomControls.BalloonMenu>().Single();
+        WorkstationActionMenus.Prepare(trigger);
+        var mapping = trigger.Options.Single(item => Equals(item.ButtonText, "Keys Mapping"));
+        UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.BalloonMenuOption>(mapping, "OHsWorkstationKeysMappingMenuItemStyle");
         Assert.That(Children(row).OfType<Hitbench.Resources.CustomControls.BeatGridView>(), Is.Empty);
         UiTestPump.Run(page.DeactivateAsync());
     }

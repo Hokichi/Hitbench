@@ -52,20 +52,11 @@ public sealed class HomeProjectBrowserIntegrationTests
             input.Text = "match"; UiTestPump.Run(vm.SearchProjectsCommand.ExecutionTask!); view.UpdateLayout();
             Assert.That(vm.ProjectItems.All(item => !item.IsHeading), Is.True);
             var list = (ItemsControl)page.FindName("ProjectsList");
-            var trigger = Children<BalloonComboBox>(list).Single();
-            UiControlContract.AssertStyle<BalloonComboBox>(trigger, "OHsHomePageMenuTriggerStyle");
-            Assert.That(trigger.ContextMenu.Style, Is.SameAs(trigger.FindResource("OHsActionContextMenuStyle")));
-            var pin = (MenuItem)trigger.ContextMenu.Items[0];
-            Assert.That(trigger.ContextMenu.PlacementTarget, Is.SameAs(trigger));
-            Assert.That(trigger.ContextMenu.DataContext, Is.SameAs(row));
-            // Closed native menus have no presented logical item tree. Supply that inheritance
-            // boundary explicitly while verifying the owner's real placement/DataContext bindings above.
-            foreach (MenuItem item in trigger.ContextMenu.Items) item.DataContext = trigger.ContextMenu.DataContext;
-            trigger.ContextMenu.Items.Remove(pin);
-            using var itemView = new InMemoryView(new Window { Content = pin, Width = 240, Height = 80 });
-            pin.GetBindingExpression(MenuItem.CommandParameterProperty)!.UpdateTarget();
-            pin.GetBindingExpression(MenuItem.CommandProperty)!.UpdateTarget();
-            Assert.That(pin.Header, Is.EqualTo("Pin"));
+            var trigger = Children<BalloonMenu>(list).Single();
+            UiControlContract.AssertStyle<BalloonMenu>(trigger, "OHsHomePageMenuTriggerStyle");
+            WorkstationActionMenus.Prepare(trigger);
+            var pin = trigger.Options[0];
+            Assert.That(pin.ButtonText, Is.EqualTo("Pin"));
             Assert.That(pin.CommandParameter, Is.SameAs(row));
             Assert.That(pin.Command, Is.SameAs(vm.ToggleProjectPinCommand));
             Assert.That(Children<Button>(list).Any(button => button.Command == vm.OpenProjectCommand), Is.True);

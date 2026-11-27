@@ -70,8 +70,7 @@ public partial class ManageSamplesDrawer : UserControl,IOHsShellDrawer
     { if (sender is FrameworkElement { IsLoaded: true }) OnWaveformRowLoaded(sender, new RoutedEventArgs()); }
     private void OnEditActionClick(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuItem item && ItemsControl.ItemsControlFromItemContainer(item) is ContextMenu menu)
-            editAction = menu.PlacementTarget as BalloonButton;
+        if (sender is BalloonMenuOption option) editAction = option.MenuOwner;
     }
 
     private void OnDrawerLoaded(object sender, RoutedEventArgs e)
@@ -107,7 +106,7 @@ public partial class ManageSamplesDrawer : UserControl,IOHsShellDrawer
     {
         if (!IsLoaded || !viewModel.CanClose) return;
         var action = editAction is { IsEnabled: true } && ReferenceEquals(editAction.DataContext, row)
-            ? editAction : Descendants(this).OfType<BalloonComboBox>().FirstOrDefault(button => ReferenceEquals(button.DataContext, row));
+            ? editAction : Descendants(this).OfType<BalloonMenu>().FirstOrDefault(button => ReferenceEquals(button.DataContext, row));
         action?.Focus();
     }
 
@@ -168,7 +167,7 @@ public partial class ManageSamplesDrawer : UserControl,IOHsShellDrawer
         list.UpdateLayout();
         if (list.ItemContainerGenerator.ContainerFromIndex(index) is not DependencyObject container) return false;
         return Descendants(container).OfType<OHsSampleRow>().FirstOrDefault()?.FocusPreview() == true ||
-            Descendants(container).OfType<BalloonComboBox>().FirstOrDefault()?.Focus() == true;
+            Descendants(container).OfType<BalloonMenu>().FirstOrDefault()?.Focus() == true;
     }
 
     private async void OnEditorKeyDown(object sender, KeyEventArgs e)

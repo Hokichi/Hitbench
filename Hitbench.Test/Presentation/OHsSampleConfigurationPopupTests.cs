@@ -72,8 +72,8 @@ public sealed class OHsSampleConfigurationPopupTests
         var (vm, row, view) = Create(instrumental ? new InstrumentalTrack() : new Track());
         using (view) try
         {
-            var menu = Descendants(row).OfType<Hitbench.Resources.CustomControls.BalloonComboBox>().Single().ContextMenu;
-            Assert.That(menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Config Samples")).Visibility == Visibility.Visible, Is.EqualTo(!instrumental));
+            var menu = Descendants(row).OfType<Hitbench.Resources.CustomControls.BalloonMenu>().Single();
+            Assert.That(menu.Options.Single(item => Equals(item.ButtonText, "Config Samples")).Visibility == Visibility.Visible, Is.EqualTo(!instrumental));
             var action = Descendants(row).OfType<Hitbench.Resources.CustomControls.BalloonButton>().Single(button => button.ButtonText == "Config Samples");
             Assert.That(action.Visibility == Visibility.Visible, Is.EqualTo(!instrumental));
         }
@@ -114,7 +114,7 @@ public sealed class OHsSampleConfigurationPopupTests
         var track = new Track(); var (vm, row, view) = Create(track);
         using (view) try
         {
-            var menu = Descendants(row).OfType<Hitbench.Resources.CustomControls.BalloonComboBox>().Single().ContextMenu;
+            var menu = Descendants(row).OfType<Hitbench.Resources.CustomControls.BalloonMenu>().Single();
             var config = Descendants(row).OfType<Hitbench.Resources.CustomControls.BalloonButton>().Single(button => button.ButtonText == "Config Samples");
             config.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, config));
             Assert.That(row.IsSampleConfigurationOpen, Is.False, "Native menu must finish closing before popup presentation.");

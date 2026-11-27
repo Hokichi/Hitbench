@@ -679,12 +679,11 @@ public class HomePageIntegrationTests
             var border = (Border)VisualTreeHelper.GetChild(presenter, 0);
             UiControlContract.AssertStyle<Border>(border, "OHsHomePageProjectCardBorderStyle");
             Assert.That(Descendants<BalloonButton>(projects).Count(value => value.Command == vm.OpenProjectCommand), Is.Zero);
-            var trigger = Descendants<BalloonComboBox>(projects).Single();
-            UiControlContract.AssertStyle<BalloonComboBox>(trigger, "OHsHomePageMenuTriggerStyle");
-            var menu = trigger.ContextMenu;
-            menu.DataContext = row;
-            var pin = (MenuItem)menu.Items[0];
-            var delete = (MenuItem)menu.Items[1];
+            var trigger = Descendants<BalloonMenu>(projects).Single();
+            UiControlContract.AssertStyle<BalloonMenu>(trigger, "OHsHomePageMenuTriggerStyle");
+            WorkstationActionMenus.Prepare(trigger);
+            var pin = trigger.Options[0];
+            var delete = trigger.Options[1];
             Assert.That(pin.Command, Is.SameAs(vm.ToggleProjectPinCommand));
             Assert.That(delete.Command, Is.SameAs(vm.DeleteProjectCommand));
             Assert.That(pin.CommandParameter, Is.SameAs(row));

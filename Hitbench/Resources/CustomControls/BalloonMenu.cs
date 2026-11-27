@@ -245,7 +245,7 @@ public class BalloonMenu : BalloonButton
     }
 
     internal bool IsOptionAvailable(BalloonMenuOption option) =>
-        attached && IsEnabled && IsExpanded && ReferenceEquals(option.MenuOwner, this) && (OptionsSource is not null || Options.Contains(option));
+        attached && IsEnabled && IsExpanded && option.Visibility == Visibility.Visible && ReferenceEquals(option.MenuOwner, this) && (OptionsSource is not null || Options.Contains(option));
 
     protected virtual bool IsPointerWithinMenu() => IsMouseOver || PresentationRoot?.IsMouseOver == true;
     private void OnPopupLostFocus(object sender, KeyboardFocusChangedEventArgs e) => QueueFocusCheck();
@@ -321,7 +321,7 @@ public class BalloonMenu : BalloonButton
             FocusGeneratedOption(from, upward ? -1 : 1);
             return true;
         }
-        var eligible = Options.Where(candidate => candidate.IsEnabled).ToArray();
+        var eligible = Options.Where(candidate => candidate.IsEnabled && candidate.Visibility == Visibility.Visible).ToArray();
         if (eligible.Length == 0) { FocusOption(null); return true; }
         var index = Array.IndexOf(eligible, option);
         var forward = key == Key.Down;
@@ -333,7 +333,7 @@ public class BalloonMenu : BalloonButton
 
     private void FocusFirstOption()
     {
-        if (OptionsSource is null) FocusOption(Options.FirstOrDefault(option => option.IsEnabled));
+        if (OptionsSource is null) FocusOption(Options.FirstOrDefault(option => option.IsEnabled && option.Visibility == Visibility.Visible));
         else if (FindDescendants<VirtualizingPanel>(items).Any()) FocusGeneratedOption(0, 1);
         else
         {
@@ -362,7 +362,7 @@ public class BalloonMenu : BalloonButton
             }
 
             if (container is FrameworkElement element) element.ApplyTemplate();
-            if (FindDescendants<BalloonMenuOption>(container).FirstOrDefault() is { IsEnabled: true } option)
+            if (FindDescendants<BalloonMenuOption>(container).FirstOrDefault() is { IsEnabled: true, Visibility: Visibility.Visible } option)
             {
                 FocusOption(option);
                 return;

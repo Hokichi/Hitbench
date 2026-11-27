@@ -801,6 +801,14 @@
         <Setter Property="IsTabStop" Value="True" />
     </Style>
     <Style BasedOn="{StaticResource BaseBalloonMenuOptionStyle}" TargetType="c:BalloonMenuOption" />
+    <Style x:Key="OHsDestructiveBalloonMenuOptionStyle"
+           BasedOn="{StaticResource BaseBalloonMenuOptionStyle}"
+           TargetType="c:BalloonMenuOption">
+        <Setter Property="DefaultBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive}" />
+        <Setter Property="HoveredBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive.Hovered}" />
+        <Setter Property="PressedBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive.Pressed}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.BalloonButton.Foreground.Destructive}" />
+    </Style>
     <ControlTemplate x:Key="OHsTrackAppearanceHueTrackButtonTemplate" TargetType="RepeatButton">
         <Border Background="{TemplateBinding Background}" Style="{StaticResource BaseBorderStyle}" />
     </ControlTemplate>

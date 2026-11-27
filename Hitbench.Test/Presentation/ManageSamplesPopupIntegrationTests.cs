@@ -19,23 +19,22 @@ public sealed class ManageSamplesPopupIntegrationTests
         try
         {
             UiTestPump.Run(vm.InitializeAsync(default)); using var view = new InMemoryView(host, scheduleLayout: false);
-            var triggers = Descendants(view.Root).OfType<BalloonComboBox>().ToArray();
+            var triggers = Descendants(view.Root).OfType<BalloonMenu>().ToArray();
             Assert.That(triggers.Length, Is.EqualTo(2));
             Assert.That(triggers[0].Style, Is.SameAs(drawer.FindResource("OHsManageSamplesMenuStyle")));
-            Assert.That(triggers[0].ContextMenu, Is.Not.SameAs(triggers[1].ContextMenu));
+            Assert.That(triggers[0].Options[0], Is.Not.SameAs(triggers[1].Options[0]));
             foreach (var trigger in triggers)
             {
-                Assert.That(trigger.ContextMenu.Style, Is.SameAs(drawer.FindResource("OHsActionContextMenuStyle")));
-                UiTestPump.Layout(trigger.ContextMenu, 320, 200);
-                var items = trigger.ContextMenu.Items.Cast<System.Windows.Controls.MenuItem>().ToArray();
-                Assert.That(items.Select(item => item.Header), Is.EqualTo(new[] { "Edit", "Delete", "Save", "Create track" }));
+                WorkstationActionMenus.Prepare(trigger);
+                var items = trigger.Options.ToArray();
+                Assert.That(items.Select(item => item.ButtonText), Is.EqualTo(new[] { "Edit", "Delete", "Save", "Create track" }));
                 Assert.That(items.Select(item => item.Command), Is.EqualTo(new System.Windows.Input.ICommand[] { vm.EditCommand, vm.DeleteCommand, vm.SaveCommand, vm.CreateTrackCommand }));
-                Assert.That(items.All(item => ReferenceEquals(item.CommandParameter, trigger.DataContext)), Is.True, $"row={trigger.DataContext}, target={trigger.ContextMenu.PlacementTarget}, context={trigger.ContextMenu.DataContext}, params={string.Join(",", items.Select(item => item.CommandParameter?.ToString() ?? "null"))}");
-                Assert.That(items[1].Style, Is.SameAs(drawer.FindResource("OHsDestructiveActionMenuItemStyle")));
-                Assert.That(items[2].Style, Is.SameAs(drawer.FindResource("OHsActionMenuItemStyle")));
+                Assert.That(items.All(item => ReferenceEquals(item.CommandParameter, trigger.DataContext)), Is.True);
+                Assert.That(items[1].Style, Is.SameAs(drawer.FindResource("OHsDestructiveBalloonMenuOptionStyle")));
+                Assert.That(items[2].Style, Is.SameAs(drawer.FindResource(typeof(BalloonMenuOption))));
             }
-            triggers[0].DataContext = vm.Entries[1]; view.UpdateLayout(); UiTestPump.Layout(triggers[0].ContextMenu, 320, 200);
-            Assert.That(triggers[0].ContextMenu.Items.Cast<System.Windows.Controls.MenuItem>().All(item => ReferenceEquals(item.CommandParameter, vm.Entries[1])), Is.True);
+            triggers[0].DataContext = vm.Entries[1]; view.UpdateLayout();
+            Assert.That(triggers[0].Options.All(item => ReferenceEquals(item.CommandParameter, vm.Entries[1])), Is.True);
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); host.Close(); }
     }
@@ -145,9 +144,9 @@ public sealed class ManageSamplesPopupIntegrationTests
             UiTestPump.Run(vm.PlayCommand.ExecuteAsync(play.CommandParameter)); Assert.That(preview.Playing,Is.True);
             Assert.That(play.ButtonIcon,Is.SameAs(drawer.FindResource("MediaPause")));
             Assert.That(play.ButtonText,Is.EqualTo("Pause"));
-            var menu = Descendants(view.Root).OfType<BalloonComboBox>().Single().ContextMenu;
-            UiTestPump.Layout(menu, 320, 200);
-            Assert.That(menu.Items.Cast<System.Windows.Controls.MenuItem>().All(item => item.IsEnabled), Is.True);
+            var menu = Descendants(view.Root).OfType<BalloonMenu>().Single();
+            WorkstationActionMenus.Prepare(menu);
+            Assert.That(menu.Options.All(item => item.IsEnabled), Is.True);
             var row=Descendants(view.Root).OfType<System.Windows.Controls.Border>().Single(b=>ReferenceEquals(b.DataContext,vm.Entries.Single()) && b.Style==b.FindResource("OHsSampleRowBorderStyle"));
             Assert.That(row.Style.BasedOn,Is.SameAs(drawer.FindResource("BaseBorderStyle")));
         }
@@ -179,9 +178,11 @@ public sealed class ManageSamplesPopupIntegrationTests
         try
         {
             UiTestPump.Run(vm.InitializeAsync(default)); using var view = new InMemoryView(popup, scheduleLayout:false); view.UpdateLayout();
-            var edit = (System.Windows.Controls.MenuItem)Descendants(view.Root).OfType<BalloonComboBox>().Single().ContextMenu.Items[0];
+            var menu = Descendants(view.Root).OfType<BalloonMenu>().Single();
+            WorkstationActionMenus.Prepare(menu);
+            var edit = menu.Options[0];
             Assert.That(edit.Command, Is.SameAs(vm.EditCommand));
-            UiTestPump.Run(vm.EditCommand.ExecuteAsync(edit.CommandParameter));
+            WorkstationActionMenus.Invoke(edit);
             drawer.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.DataBind); view.UpdateLayout();
             var input = Descendants(view.Root).OfType<System.Windows.Controls.TextBox>().Single();
             input.Text = "kick"; Assert.That(vm.DraftStem, Is.EqualTo("kick"));
