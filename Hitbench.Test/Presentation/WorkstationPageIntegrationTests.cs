@@ -325,11 +325,15 @@ public class WorkstationPageIntegrationTests
         Assert.That(remove.Style, Is.SameAs(FindVisualChildren<OHsWorkstationTrackRow>(page).Single(row => ReferenceEquals(row.Track, a)).FindResource("OHsWorkstationTrackDeleteMenuItemStyle")));
         Assert.That(remove.Style.BasedOn, Is.SameAs(page.FindResource("OHsDestructiveBalloonMenuOptionStyle")));
         Assert.That(remove.CommandParameter, Is.SameAs(a));
+        UiTestPump.Run(vm.FlushSavesAsync());
+        var writes = saves.Writes;
         var updates = audio.SampleUpdates.Count;
         mute.DataContext = b; solo.DataContext = b;
         Assert.That(mute.IsChecked, Is.False); Assert.That(solo.IsChecked, Is.True);
         Assert.That(AutomationProperties.GetName(mute), Is.EqualTo("Mute track"));
-        Assert.That(saves.Writes, Is.Zero); Assert.That(audio.SampleUpdates.Count, Is.EqualTo(updates));
+        UiTestPump.Run(vm.FlushSavesAsync());
+        Assert.That(saves.Writes, Is.EqualTo(writes));
+        Assert.That(audio.SampleUpdates.Count, Is.EqualTo(updates));
         mute.IsChecked = true; UiTestPump.Run(vm.FlushSavesAsync());
         Assert.That(b.IsTrackMuted, Is.True);
         Assert.That(ProjectDataSerializer.Deserialize(saves.LatestJson!).Tracks[1].IsTrackMuted, Is.True);

@@ -77,7 +77,10 @@ public class BalloonMenu : BalloonButton
 
     public BalloonMenu()
     {
-        Options.CollectionChanged += (_, _) => { CloseMenu(); ReleaseOptions(); };
+        Options.CollectionChanged += (_, _) =>
+        {
+            if (OptionsSource is null) RefreshOptions();
+        };
         Loaded += (_, _) =>
         {
             if (attached) return;

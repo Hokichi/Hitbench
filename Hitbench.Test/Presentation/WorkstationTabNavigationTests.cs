@@ -204,7 +204,6 @@ public sealed class WorkstationTabNavigationTests
             var added = new BalloonMenuOption { ButtonIcon = root.FindResource("Folder"), ButtonText = "Another", IsTabStop = true };
             KeyboardNavigationPolicy.SetAllowTabNavigation(added, true);
             menu.Options.Add(added);
-            WorkstationActionMenus.Prepare(menu);
             Assert.That(added.IsTabStop, Is.False);
             menu.FlowDirection = FlowDirection.RightToLeft;
             Assert.That(items.FlowDirection, Is.EqualTo(FlowDirection.RightToLeft));
