@@ -4,13 +4,88 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:customControls="clr-namespace:Hitbench.Resources.CustomControls"
     xmlns:h="clr-namespace:Hitbench.Resources.Helpers"
-    Width="420"
-    MinWidth="420"
-    MaxWidth="420"
+    AutomationProperties.Name="{Binding PopupTitle, RelativeSource={RelativeSource Self}, Mode=OneWay}"
     ShowCloseButton="False"
-    ShowInTaskbar="False">
+    ShowInTaskbar="False"
+    SizeToContent="Height"
+    Template="{DynamicResource OHsMessageBoxPopupTemplate}">
     <customControls:BasePopup.Resources>
-
+        <Style
+            x:Key="OHsMessageBoxFrameStyle"
+            BasedOn="{StaticResource OHsPopupSurfaceBorderStyle}"
+            TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <ControlTemplate x:Key="OHsMessageBoxPopupTemplate" TargetType="{x:Type customControls:BasePopup}">
+            <Border Style="{StaticResource OHsMessageBoxFrameStyle}">
+                <Border.Clip>
+                    <MultiBinding Converter="{StaticResource BorderCornerClipConverter}" Mode="OneWay">
+                        <Binding Mode="OneWay" Path="CornerRadius" RelativeSource="{RelativeSource Self}" />
+                        <Binding Mode="OneWay" Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
+                        <Binding Mode="OneWay" Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
+                    </MultiBinding>
+                </Border.Clip>
+                <Grid>
+                    <AdornerDecorator x:Name="PART_ContentRoot">
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                    </AdornerDecorator>
+                    <Rectangle
+                        x:Name="PART_PopupOverlay"
+                        Fill="{DynamicResource Brush.Overlay}"
+                        Opacity="0"
+                        Visibility="Collapsed" />
+                </Grid>
+            </Border>
+        </ControlTemplate>
+        <Style
+            x:Key="OHsMessageBoxContentSurfaceStyle"
+            BasedOn="{StaticResource BaseBorderStyle}"
+            TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
+            <Setter Property="Padding" Value="{StaticResource Inset.Card}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="OHsMessageBoxFooterStyle"
+            BasedOn="{StaticResource BaseBorderStyle}"
+            TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="16,8" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="OHsMessageBoxTitleStyle"
+            BasedOn="{StaticResource OHsPopupTitleTextStyle}"
+            TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="None" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style
+            x:Key="OHsMessageBoxStatusIconStyle"
+            BasedOn="{StaticResource BaseControlStyle}"
+            TargetType="{x:Type customControls:Icon}">
+            <Setter Property="Color" Value="{Binding Foreground, RelativeSource={RelativeSource Self}, Mode=OneWay}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Color" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style
             x:Key="OHsMessageBoxBodyTextStyle"
             BasedOn="{StaticResource BodyTextStyle}"
@@ -32,95 +107,91 @@
                 </MultiDataTrigger>
             </Style.Triggers>
         </Style>
-        <Style
-            x:Key="OHsMessageBoxOffsetInfoBadgeStyle"
-            BasedOn="{StaticResource BaseBorderStyle}"
-            TargetType="Border">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
     </customControls:BasePopup.Resources>
-    <Grid Margin="24,8,24,24">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
-            <RowDefinition Height="24" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ScrollViewer
-            x:Name="MessageScroll"
-            h:KeyboardNavigationPolicy.AllowTabNavigation="True"
-            AutomationProperties.Name="Message"
-            FocusVisualStyle="{StaticResource DefaultFocusVisualStyle}"
-            Focusable="True"
-            HorizontalScrollBarVisibility="Disabled"
-            IsTabStop="True"
-            Style="{StaticResource {x:Type ScrollViewer}}"
-            VerticalScrollBarVisibility="Auto">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="16" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <Border
-                    x:Name="IconBadge"
-                    Width="48"
-                    Height="48"
-                    VerticalAlignment="Top"
-                    CornerRadius="24">
-                    <customControls:Icon x:Name="MessageIcon" Margin="12" />
-                </Border>
-
-                <TextBlock
-                    x:Name="MessageTextBlock"
-                    Grid.Column="2"
-                    Style="{StaticResource OHsMessageBoxBodyTextStyle}" />
-            </Grid>
-        </ScrollViewer>
-
-        <WrapPanel
-            Grid.Row="2"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal">
-            <customControls:BalloonButton
-                x:Name="TertiaryButton"
-                Margin="0,0,8,0"
+        <Border Style="{StaticResource OHsMessageBoxContentSurfaceStyle}">
+            <ScrollViewer
+                x:Name="MessageScroll"
                 h:KeyboardNavigationPolicy.AllowTabNavigation="True"
-                AutomationProperties.Name="Cancel"
-                ButtonIcon="{StaticResource Ban}"
-                ButtonText="Cancel"
-                Click="OnTertiaryButtonClick"
+                AutomationProperties.Name="Message"
+                FocusVisualStyle="{StaticResource DefaultFocusVisualStyle}"
+                Focusable="True"
+                HorizontalScrollBarVisibility="Disabled"
                 IsTabStop="True"
-                ShouldShowText="True"
-                Style="{StaticResource OHsBalloonDestructiveActionStyle}"
-                Visibility="Collapsed" />
-            <customControls:BalloonButton
-                x:Name="SecondaryButton"
-                Margin="0,0,8,0"
-                h:KeyboardNavigationPolicy.AllowTabNavigation="True"
-                AutomationProperties.Name="Cancel"
-                ButtonIcon="{StaticResource Ban}"
-                ButtonText="Cancel"
-                Click="OnSecondaryButtonClick"
-                IsTabStop="True"
-                ShouldShowText="True"
-                Style="{StaticResource OHsBalloonDestructiveActionStyle}"
-                Visibility="Collapsed" />
-            <customControls:BalloonButton
-                x:Name="PrimaryButton"
-                h:KeyboardNavigationPolicy.AllowTabNavigation="True"
-                AutomationProperties.Name="OK"
-                ButtonIcon="{StaticResource Check}"
-                ButtonText="OK"
-                Click="OnPrimaryButtonClick"
-                IsTabStop="True"
-                ShouldShowText="True"
-                Style="{StaticResource OHsBalloonConfirmActionStyle}" />
-        </WrapPanel>
+                Style="{StaticResource {x:Type ScrollViewer}}"
+                VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <customControls:Icon
+                            x:Name="MessageIcon"
+                            Width="{StaticResource Size.Icon.Default}"
+                            Height="{StaticResource Size.Icon.Default}"
+                            Margin="0,4,8,0"
+                            VerticalAlignment="Top"
+                            Focusable="False"
+                            IsHitTestVisible="False"
+                            IsTabStop="False"
+                            Style="{StaticResource OHsMessageBoxStatusIconStyle}" />
+                        <TextBlock
+                            x:Name="MessageTitle"
+                            Grid.Column="1"
+                            Style="{StaticResource OHsMessageBoxTitleStyle}"
+                            Text="{Binding PopupTitle, RelativeSource={RelativeSource AncestorType=customControls:BasePopup}, Mode=OneWay}" />
+                    </Grid>
+                    <TextBlock
+                        x:Name="MessageTextBlock"
+                        Style="{StaticResource OHsMessageBoxBodyTextStyle}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource OHsMessageBoxFooterStyle}">
+            <WrapPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <customControls:BalloonButton
+                    x:Name="TertiaryButton"
+                    Margin="0,4,8,4"
+                    h:KeyboardNavigationPolicy.AllowTabNavigation="True"
+                    AutomationProperties.Name="Cancel"
+                    ButtonIcon="{StaticResource Ban}"
+                    ButtonText="Cancel"
+                    Click="OnTertiaryButtonClick"
+                    IsTabStop="True"
+                    ShouldShowText="True"
+                    Style="{StaticResource OHsBalloonDestructiveActionStyle}"
+                    Visibility="Collapsed" />
+                <customControls:BalloonButton
+                    x:Name="SecondaryButton"
+                    Margin="0,4,8,4"
+                    h:KeyboardNavigationPolicy.AllowTabNavigation="True"
+                    AutomationProperties.Name="Cancel"
+                    ButtonIcon="{StaticResource Ban}"
+                    ButtonText="Cancel"
+                    Click="OnSecondaryButtonClick"
+                    IsTabStop="True"
+                    ShouldShowText="True"
+                    Style="{StaticResource OHsBalloonDestructiveActionStyle}"
+                    Visibility="Collapsed" />
+                <customControls:BalloonButton
+                    x:Name="PrimaryButton"
+                    Margin="0,4"
+                    h:KeyboardNavigationPolicy.AllowTabNavigation="True"
+                    AutomationProperties.Name="OK"
+                    ButtonIcon="{StaticResource Check}"
+                    ButtonText="OK"
+                    Click="OnPrimaryButtonClick"
+                    IsTabStop="True"
+                    ShouldShowText="True"
+                    Style="{StaticResource OHsBalloonConfirmActionStyle}" />
+            </WrapPanel>
+        </Border>
     </Grid>
 </customControls:BasePopup>

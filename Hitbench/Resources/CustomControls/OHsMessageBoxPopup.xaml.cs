@@ -1,14 +1,19 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Hitbench.Services.Ui;
+
 namespace Hitbench.Resources.CustomControls;
 
 public partial class OHsMessageBoxPopup : BasePopup
 {
+    private const double PreferredWidth = 420;
+
     private MessageBoxButton _buttons;
     private BalloonButton? defaultButton;
     private readonly bool destructiveConfirmation;
@@ -22,6 +27,10 @@ public partial class OHsMessageBoxPopup : BasePopup
         string? destructiveButtonIconKey = null, string? cancelButtonText = null)
     {
         InitializeComponent();
+        Width = PreferredWidth;
+        SourceInitialized += (_, _) => RefreshWorkArea();
+        Loaded += (_, _) => RefreshWorkArea();
+        DpiChanged += (_, _) => RefreshWorkArea();
         this.destructiveConfirmation = destructiveConfirmation && buttons == MessageBoxButton.OKCancel;
 
         PopupTitle = string.IsNullOrWhiteSpace(title) ? "Message" : title;
@@ -64,7 +73,6 @@ public partial class OHsMessageBoxPopup : BasePopup
         popup.PrimaryButton.ButtonIcon = popup.FindResource("ResnapGrid");
         popup.PrimaryButton.Style = (Style)popup.FindResource("OHsMessageBoxOffsetResnapActionStyle");
         popup.SecondaryButton.Style = (Style)popup.FindResource("OHsBalloonNeutralActionStyle");
-        popup.IconBadge.Style = (Style)popup.FindResource("OHsMessageBoxOffsetInfoBadgeStyle");
         popup.defaultButton = popup.SecondaryButton;
         popup.Loaded += (_, _) => popup.Dispatcher.BeginInvoke(DispatcherPriority.Input,
             () => popup.SecondaryButton.Focus());
@@ -72,6 +80,25 @@ public partial class OHsMessageBoxPopup : BasePopup
     }
 
     public MessageBoxResult Result { get; private set; } = MessageBoxResult.None;
+
+    private void RefreshWorkArea()
+    {
+        var workArea = WindowWorkArea.GetClientSize(this);
+        if (workArea.IsEmpty && Owner is { } owner)
+            workArea = WindowWorkArea.GetClientSize(owner);
+
+        ApplyWorkArea(workArea);
+    }
+
+    internal void ApplyWorkArea(Size workArea)
+    {
+        if (workArea.IsEmpty || !double.IsFinite(workArea.Width) || !double.IsFinite(workArea.Height) ||
+            workArea.Width <= 0 || workArea.Height <= 0)
+            return;
+
+        Width = Math.Min(PreferredWidth, workArea.Width);
+        MaxHeight = workArea.Height;
+    }
 
     private void ConfigureButtons(MessageBoxButton buttons)
     {
@@ -168,15 +195,13 @@ public partial class OHsMessageBoxPopup : BasePopup
         {
             MessageBoxImage.Error or MessageBoxImage.Stop or MessageBoxImage.Hand => ("Ban", "Brush.Danger"),
             MessageBoxImage.Warning or MessageBoxImage.Exclamation => ("Info", "Brush.Warning"),
-            MessageBoxImage.Question => ("Info", "Brush.BalloonButton.Background.Default.Hovered"),
+            MessageBoxImage.Question => ("Info", "Brush.Navy.Text"),
             MessageBoxImage.Information or MessageBoxImage.Asterisk => ("Info", "Brush.Info"),
             _ => ("Info", "Brush.Text.Secondary")
         };
 
-        var accentBrush = TryFindResource(accentBrushKey) as Brush ?? Brushes.White;
         MessageIcon.Path = TryFindResource(geometryKey) as Geometry;
-        MessageIcon.Color = accentBrush;
-        IconBadge.Background = CreateBadgeBackground(accentBrush);
+        MessageIcon.SetResourceReference(Control.ForegroundProperty, accentBrushKey);
     }
 
     protected override void OnCloseButtonClick()
@@ -217,17 +242,6 @@ public partial class OHsMessageBoxPopup : BasePopup
             MessageBoxButton.YesNo => MessageBoxResult.No,
             MessageBoxButton.YesNoCancel => MessageBoxResult.Cancel,
             _ => MessageBoxResult.None
-        };
-    }
-
-    private static Brush CreateBadgeBackground(Brush accentBrush)
-    {
-        if (accentBrush is not SolidColorBrush solidColorBrush)
-            return accentBrush;
-
-        return new SolidColorBrush(solidColorBrush.Color)
-        {
-            Opacity = 0.16
         };
     }
 

@@ -16,6 +16,77 @@ namespace Hitbench.Test.Presentation;
 public sealed class OHsMessageBoxPopupIntegrationTests
 {
     [Test]
+    public void MessageBoxUsesDedicatedTemplate()
+    {
+        EnsureResources();
+        var popup = new OHsMessageBoxPopup("A message", "Title");
+        var sharedPopup = new BasePopup();
+        try
+        {
+            Assert.That(popup, Is.TypeOf<OHsMessageBoxPopup>());
+            UiControlContract.AssertTemplate(popup, "OHsMessageBoxPopupTemplate");
+            UiControlContract.AssertTemplate(sharedPopup, "BasePopupTemplate");
+        }
+        finally
+        {
+            popup.Close();
+            sharedPopup.Close();
+        }
+    }
+
+    [TestCase(MessageBoxImage.Warning, "Remove track?", "Remove track?", "Info")]
+    [TestCase(MessageBoxImage.Error, " ", "Message", "Ban")]
+    public void HeaderUsesTitleAndSeverityGeometry(
+        MessageBoxImage severity, string title, string expectedTitle, string iconKey)
+    {
+        EnsureResources();
+        var popup = new OHsMessageBoxPopup("A message", title, icon: severity);
+        try
+        {
+            popup.ApplyTemplate();
+            UiTestPump.Layout((FrameworkElement)popup.Content, 360, 240);
+
+            var heading = (TextBlock)popup.FindName("MessageTitle");
+            var icon = popup.FindName("MessageIcon");
+            Assert.That(heading.Text, Is.EqualTo(expectedTitle));
+            Assert.That(AutomationProperties.GetName(popup), Is.EqualTo(expectedTitle));
+            Assert.That(icon, Is.TypeOf<Icon>());
+            Assert.That(((Icon)icon).Path, Is.SameAs(popup.FindResource(iconKey)));
+        }
+        finally { popup.Close(); }
+    }
+
+    [TestCase(FlowDirection.LeftToRight)]
+    [TestCase(FlowDirection.RightToLeft)]
+    public void LongMessageScrollsWithinExplicitWorkArea(FlowDirection direction)
+    {
+        EnsureResources();
+        var message = string.Join("\n", Enumerable.Repeat("Message line.", 120));
+        var popup = new OHsMessageBoxPopup(message, "Title") { FlowDirection = direction };
+        try
+        {
+            var workArea = new Size(320, 240);
+            popup.ApplyWorkArea(workArea);
+            Assert.That(popup.Width, Is.LessThanOrEqualTo(workArea.Width));
+            Assert.That(popup.MaxHeight, Is.EqualTo(workArea.Height));
+
+            using var view = new InMemoryView(popup, scheduleLayout: false);
+            UiTestPump.Layout(view.Root, popup.Width, popup.MaxHeight);
+            var scroll = (ScrollViewer)popup.FindName("MessageScroll");
+            Assert.That(scroll.ScrollableHeight, Is.Positive);
+            scroll.ScrollToBottom();
+            scroll.UpdateLayout();
+            Assert.That(scroll.VerticalOffset, Is.EqualTo(scroll.ScrollableHeight));
+
+            var action = (BalloonButton)popup.FindName("PrimaryButton");
+            Assert.That(action.IsVisible && action.IsEnabled, Is.True);
+            action.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.That(popup.Result, Is.EqualTo(MessageBoxResult.OK));
+        }
+        finally { popup.Close(); }
+    }
+
+    [Test]
     public void MessageContentUsesSharedScrollingContract()
     {
         EnsureResources();
