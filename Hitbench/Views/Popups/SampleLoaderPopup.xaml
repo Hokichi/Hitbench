@@ -14,8 +14,6 @@
     Style="{DynamicResource OHsSampleLoaderPopupStyle}">
     <c:BasePopup.Resources>
 
-        <Style x:Key="OHsSampleLoaderPaneStyle" TargetType="c:SegmentedToggleGroup" BasedOn="{StaticResource {x:Type c:SegmentedToggleGroup}}"><Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}"/></Style>
-
         <Style
             x:Key="OHsSampleLoaderPopupStyle"
             BasedOn="{StaticResource {x:Type c:BasePopup}}"
@@ -777,7 +775,7 @@
                     Visibility="{Binding Visibility, ElementName=PaneSelector, Mode=OneWay}">
             <c:SegmentedToggleGroup x:Name="PaneSelector"
                                    SelectedValue="{Binding ActivePane, ElementName=PopupRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                   Visibility="Collapsed" Style="{StaticResource OHsSampleLoaderPaneStyle}"
+                                   Visibility="Collapsed"
                                    AutomationProperties.Name="Sample browser pane" ToolTip="Switch browser pane (F6)">
                 <c:SegmentedToggleOption Content="Browse" IsTabStop="False" h:KeyboardNavigationPolicy.AllowTabNavigation="False"
                                          Icon="{StaticResource Folder}" Value="{x:Static pane:OHsSampleBrowserPane.Browse}" />

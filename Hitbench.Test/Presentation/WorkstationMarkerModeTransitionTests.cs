@@ -103,7 +103,7 @@ public class WorkstationMarkerModeTransitionTests
             var group = (SegmentedToggleGroup)page.Toolbar.FindName("MarkerModeGroup");
             UiControlContract.AssertStyle<SegmentedToggleGroup>(group, "OHsWorkstationMarkerModeStyle");
             var options = group.Items.OfType<SegmentedToggleOption>().ToArray();
-            Assert.That(options.Select(o => o.Content), Is.All.Null);
+            Assert.That(options.Select(o => o.Content), Is.EqualTo(new[] { "Static", "Dynamic" }));
             Assert.That(options.Select(o => o.Value), Is.EqualTo(new[] { true, false }));
             foreach (var option in options)
             {

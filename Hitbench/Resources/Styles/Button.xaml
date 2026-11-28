@@ -374,7 +374,7 @@
                 PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                 PopupAnimation="None"
                 StaysOpen="True"
-                VerticalOffset="-8">
+                VerticalOffset="0">
                 <Grid Background="Transparent">
                     <AdornerDecorator Margin="{StaticResource BalloonMenuPopupOutset}">
                         <Border
@@ -801,9 +801,10 @@
         <Setter Property="IsTabStop" Value="True" />
     </Style>
     <Style BasedOn="{StaticResource BaseBalloonMenuOptionStyle}" TargetType="c:BalloonMenuOption" />
-    <Style x:Key="OHsDestructiveBalloonMenuOptionStyle"
-           BasedOn="{StaticResource BaseBalloonMenuOptionStyle}"
-           TargetType="c:BalloonMenuOption">
+    <Style
+        x:Key="OHsDestructiveBalloonMenuOptionStyle"
+        BasedOn="{StaticResource BaseBalloonMenuOptionStyle}"
+        TargetType="c:BalloonMenuOption">
         <Setter Property="DefaultBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive}" />
         <Setter Property="HoveredBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive.Hovered}" />
         <Setter Property="PressedBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive.Pressed}" />
@@ -812,7 +813,10 @@
     <ControlTemplate x:Key="OHsTrackAppearanceHueTrackButtonTemplate" TargetType="RepeatButton">
         <Border Background="{TemplateBinding Background}" Style="{StaticResource BaseBorderStyle}" />
     </ControlTemplate>
-    <Style x:Key="OHsTrackAppearanceHueTrackButtonStyle" TargetType="RepeatButton" BasedOn="{StaticResource BaseRepeatButtonStyle}">
+    <Style
+        x:Key="OHsTrackAppearanceHueTrackButtonStyle"
+        BasedOn="{StaticResource BaseRepeatButtonStyle}"
+        TargetType="RepeatButton">
         <Setter Property="Template" Value="{StaticResource OHsTrackAppearanceHueTrackButtonTemplate}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="IsTabStop" Value="False" />

@@ -9,7 +9,7 @@
         x:Key="BaseSegmentedToggleOptionStyle"
         TargetType="{x:Type c:SegmentedToggleOption}">
         <Setter Property="OverridesDefaultStyle" Value="True" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="True" />
         <Setter Property="IsTabStop" Value="True" />
@@ -18,6 +18,9 @@
     </Style>
     <DataTemplate x:Key="SegmentedToggleOptionContentTemplate">
         <TextBlock
+            FontFamily="{Binding FontFamily, RelativeSource={RelativeSource AncestorType=c:SegmentedToggleOption}, Mode=OneWay}"
+            FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=c:SegmentedToggleOption}, Mode=OneWay}"
+            FontWeight="{Binding FontWeight, RelativeSource={RelativeSource AncestorType=c:SegmentedToggleOption}, Mode=OneWay}"
             Style="{StaticResource BaseTextBlockStyle}"
             Text="{Binding Mode=OneWay}"
             TextWrapping="Wrap" />
@@ -29,17 +32,22 @@
         TargetType="{x:Type c:SegmentedToggleOption}">
         <Grid Style="{StaticResource BaseGridStyle}">
             <Border
-                Padding="{TemplateBinding Padding}"
+                x:Name="OptionSurface"
+                Padding="0,6"
                 Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
                 CornerRadius="{StaticResource Radius.Control}"
                 Style="{StaticResource BaseBorderStyle}">
-                <StackPanel
+                <Grid
                     HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                     VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                    Orientation="Horizontal"
-                    Style="{StaticResource BaseStackPanelStyle}">
+                    Style="{StaticResource BaseGridStyle}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
                     <c:Icon
                         x:Name="OptionIcon"
                         Width="{TemplateBinding IconSize}"
@@ -49,10 +57,12 @@
                         Color="{TemplateBinding Foreground}" />
                     <Border
                         x:Name="IconSpacing"
+                        Grid.Column="1"
                         Width="{StaticResource Space.2}"
                         Style="{StaticResource BaseBorderStyle}" />
                     <ContentPresenter
                         x:Name="OptionContent"
+                        Grid.Column="2"
                         HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                         VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                         Content="{TemplateBinding Content}"
@@ -60,18 +70,28 @@
                         ContentTemplate="{TemplateBinding ContentTemplate}"
                         ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"
                         Style="{StaticResource BaseContentPresenterStyle}" />
-                </StackPanel>
+                </Grid>
             </Border>
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="Icon" Value="{x:Null}">
                 <Setter TargetName="OptionIcon" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="OptionSurface" Property="Padding" Value="{Binding Padding, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
                 <Setter TargetName="IconSpacing" Property="Visibility" Value="Collapsed" />
             </Trigger>
             <Trigger Property="Content" Value="{x:Null}">
                 <Setter TargetName="OptionContent" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="OptionSurface" Property="Padding" Value="{Binding Padding, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
                 <Setter TargetName="IconSpacing" Property="Visibility" Value="Collapsed" />
             </Trigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
+                    <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
+                    <Condition Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="False" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="OptionIcon" Property="Color" Value="{DynamicResource Brush.Navy.Text}" />
+            </MultiDataTrigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
     <Style
@@ -80,9 +100,9 @@
         TargetType="{x:Type c:SegmentedToggleOption}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
-        <Setter Property="FontFamily" Value="{DynamicResource Bold}" />
-        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Regular}" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
         <Setter Property="MinHeight" Value="{StaticResource Size.Control.Primary}" />
         <Setter Property="IconSize" Value="{StaticResource Size.Icon.Default}" />
@@ -97,19 +117,11 @@
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Navy.Tint}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Navy.Text}" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Navy.Text}" />
+                <Setter Property="Background" Value="{DynamicResource Brush.Background.Elevated}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+                <Setter Property="FontFamily" Value="{DynamicResource Bold}" />
+                <Setter Property="FontWeight" Value="Bold" />
             </Trigger>
-            <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
-                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
-                </MultiDataTrigger.Conditions>
-                <Setter Property="Background" Value="{DynamicResource Brush.Navy.Tint}" />
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Navy.Text}" />
-            </MultiDataTrigger>
             <Trigger Property="IsPressed" Value="True">
                 <Setter Property="Background" Value="{DynamicResource Brush.Background.Pressed}" />
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
@@ -122,15 +134,23 @@
             <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
                 <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
                 <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
             </DataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>
                     <Condition Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True" />
-                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
+                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
                 </MultiDataTrigger.Conditions>
                 <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
                 <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True" />
+                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
+                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="False" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
             </MultiDataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>

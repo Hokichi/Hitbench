@@ -12,23 +12,7 @@
             x:Key="OHsExportDestinationGroupStyle"
             BasedOn="{StaticResource {x:Type c:SegmentedToggleGroup}}"
             TargetType="c:SegmentedToggleGroup">
-            <Setter Property="Background" Value="{DynamicResource Brush.Background.Elevated}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}" />
-        </Style>
-        <Style
-            x:Key="OHsExportDestinationOptionStyle"
-            BasedOn="{StaticResource {x:Type c:SegmentedToggleOption}}"
-            TargetType="c:SegmentedToggleOption">
-            <Setter Property="BorderThickness" Value="1" />
-            <Style.Triggers>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
-                        <Condition Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="False" />
-                    </MultiDataTrigger.Conditions>
-                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Navy.Text}" />
-                </MultiDataTrigger>
-            </Style.Triggers>
         </Style>
         <Style
             x:Key="OHsExportNameInputStyle"
@@ -216,13 +200,11 @@
                             x:Name="ProjectDestinationInput"
                             AutomationProperties.Name="Project"
                             Content="Project"
-                            Style="{StaticResource OHsExportDestinationOptionStyle}"
                             Value="{x:Static d:OHsExportDestination.Project}" />
                         <c:SegmentedToggleOption
                             x:Name="BeatmapDestinationInput"
                             AutomationProperties.Name="Beatmap"
                             Content="Beatmap"
-                            Style="{StaticResource OHsExportDestinationOptionStyle}"
                             Value="{x:Static d:OHsExportDestination.Beatmap}" />
                     </c:SegmentedToggleGroup>
                     <StackPanel

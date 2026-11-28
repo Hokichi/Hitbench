@@ -52,6 +52,7 @@
             <Setter Property="ButtonSize" Value="{StaticResource Size.Control.Primary}" />
             <Setter Property="Margin" Value="4,0,0,0" />
             <Setter Property="ShouldShowText" Value="False" />
+            <Setter Property="Width" Value="96" />
             <Setter Property="IsTabStop" Value="True" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource OHsSampleManagerKeyboardFocusStyle}" />
             <Setter Property="helpers:KeyboardNavigationPolicy.AllowTabNavigation" Value="True" />
@@ -178,7 +179,7 @@
             BasedOn="{StaticResource {x:Type customControls:SegmentedToggleGroup}}"
             TargetType="customControls:SegmentedToggleGroup">
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Width" Value="160" />
+            <Setter Property="Width" Value="200" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsCompactLayout, RelativeSource={RelativeSource AncestorType=pages:OHsWorkstationToolbar}, Mode=OneWay}" Value="True">
                     <Setter Property="Width" Value="128" />
@@ -202,7 +203,7 @@
             TargetType="customControls:SegmentedToggleGroup">
             <Setter Property="VerticalAlignment" Value="Center" />
             <!--  Two 40-DIP targets, 8 padding, 4 spacing, and 2 border.  -->
-            <Setter Property="Width" Value="94" />
+            <Setter Property="Width" Value="200" />
         </Style>
         <Style
             x:Key="OHsWorkstationMarkerOptionStyle"
@@ -237,8 +238,8 @@
                         Style="{StaticResource OHsWorkstationPlayPauseStyle}" />
                     <customControls:BalloonButton
                         x:Name="StopButton"
-                        AutomationProperties.Name="Stop audio"
                         AutomationProperties.HelpText="Double-click to return the timeline viewport to the start."
+                        AutomationProperties.Name="Stop audio"
                         ButtonIcon="{StaticResource MediaStop}"
                         ButtonText="Stop"
                         Command="{Binding StopCommand, Mode=OneWay}"
@@ -264,9 +265,14 @@
                     Style="{StaticResource OHsWorkstationTransportButtonStyle}"
                     ToolTip="Redo (Ctrl+Y)" />
                 <Border Style="{StaticResource OHsWorkstationCompactSeparatorStyle}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontFamily="{StaticResource Light}"
+                    Foreground="{StaticResource Brush.Text.Primary}"
+                    Text="Mode" />
                 <customControls:SegmentedToggleGroup
                     x:Name="EditingModeGroup"
-                    Margin="0"
+                    Margin="8,0,0,0"
                     AutomationProperties.Name="Workstation editing mode"
                     IsEnabled="{Binding CanPlaceSamples, Mode=OneWay}"
                     SelectedValue="{Binding IsAdditionMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -275,6 +281,8 @@
                         x:Name="SelectionModeButton"
                         AutomationProperties.Name="Selection Mode"
                         Content="Select"
+                        Icon="{StaticResource ArrowCursor}"
+                        IconSize="12"
                         Style="{StaticResource OHsWorkstationEditingOptionStyle}"
                         ToolTip="Select and move nodes (1)">
                         <customControls:SegmentedToggleOption.Value>
@@ -285,6 +293,8 @@
                         x:Name="AdditionModeButton"
                         AutomationProperties.Name="Addition Mode"
                         Content="Draw"
+                        Icon="{StaticResource Pen}"
+                        IconSize="12"
                         Style="{StaticResource OHsWorkstationEditingOptionStyle}"
                         ToolTip="Create nodes (2)">
                         <customControls:SegmentedToggleOption.Value>
@@ -293,11 +303,18 @@
                     </customControls:SegmentedToggleOption>
                 </customControls:SegmentedToggleGroup>
                 <Border Style="{StaticResource OHsWorkstationCompactSeparatorStyle}" />
-                <StackPanel Orientation="Horizontal"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource BaseStackPanelStyle}">
+                <StackPanel
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Style="{StaticResource BaseStackPanelStyle}">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontFamily="{StaticResource Light}"
+                        Foreground="{StaticResource Brush.Text.Primary}"
+                        Text="Marker" />
                     <customControls:SegmentedToggleGroup
                         x:Name="MarkerModeGroup"
+                        Margin="8,0,0,0"
                         AutomationProperties.Name="Playback marker mode"
                         IsEnabled="{Binding CanPlay, Mode=OneWay}"
                         OptionSelected="OnMarkerModeSelected"
@@ -305,7 +322,9 @@
                         Style="{StaticResource OHsWorkstationMarkerModeStyle}">
                         <customControls:SegmentedToggleOption
                             AutomationProperties.Name="Static playback marker"
+                            Content="Static"
                             Icon="{StaticResource MarkerStatic}"
+                            IconSize="12"
                             Style="{StaticResource OHsWorkstationMarkerOptionStyle}"
                             ToolTip="Keep playback marker centered and move tracks (F8)">
                             <customControls:SegmentedToggleOption.Value>
@@ -314,7 +333,9 @@
                         </customControls:SegmentedToggleOption>
                         <customControls:SegmentedToggleOption
                             AutomationProperties.Name="Dynamic playback marker"
+                            Content="Dynamic"
                             Icon="{StaticResource MarkerDynamic}"
+                            IconSize="12"
                             Style="{StaticResource OHsWorkstationMarkerOptionStyle}"
                             ToolTip="Move playback marker across tracks (F8)">
                             <customControls:SegmentedToggleOption.Value>
@@ -327,10 +348,11 @@
                         AutomationProperties.HelpText="Follow the current playback marker. Selecting a node turns this off."
                         AutomationProperties.Name="Scroll with marker"
                         ButtonIcon="{StaticResource AlignArrowRightFill}"
-                        ButtonText="Scroll with marker"
+                        ButtonText="Follow"
                         CheckedIcon="{StaticResource AlignArrowRightFill}"
                         IsChecked="{Binding ScrollWithMarker, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                         IsEnabled="{Binding CanToggleScrollWithMarker, Mode=OneWay}"
+                        ShouldShowText="True"
                         Style="{StaticResource OHsWorkstationScrollWithMarkerStyle}"
                         ToolTip="Follow the current playback marker (F). Selecting a node turns this off." />
                 </StackPanel>

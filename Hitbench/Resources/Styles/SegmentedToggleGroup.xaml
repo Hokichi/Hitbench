@@ -23,7 +23,7 @@
             Background="{TemplateBinding Background}"
             BorderBrush="{TemplateBinding BorderBrush}"
             BorderThickness="{TemplateBinding BorderThickness}"
-            CornerRadius="14">
+            CornerRadius="{StaticResource Radius.Card}">
             <ItemsPresenter />
         </Border>
     </ControlTemplate>
