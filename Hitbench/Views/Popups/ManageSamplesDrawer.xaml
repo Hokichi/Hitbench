@@ -6,10 +6,16 @@
     xmlns:h="clr-namespace:Hitbench.Resources.Helpers"
     Style="{StaticResource BaseControlStyle}">
     <UserControl.Resources>
-        <Style x:Key="OHsManageSamplesSupportingTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextStyle}">
+        <Style
+            x:Key="OHsManageSamplesSupportingTextStyle"
+            BasedOn="{StaticResource BodyTextStyle}"
+            TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         </Style>
-        <Style x:Key="OHsManageSamplesSectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextStyle}">
+        <Style
+            x:Key="OHsManageSamplesSectionTitleStyle"
+            BasedOn="{StaticResource BodyTextStyle}"
+            TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{DynamicResource Bold}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FontSize" Value="{StaticResource FontSize.Title}" />
@@ -21,13 +27,19 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Style="{StaticResource OHsManageSamplesSectionTitleStyle}" Text="{Binding Mode=OneWay}" />
-                <TextBlock Grid.Column="1" Margin="8,0" VerticalAlignment="Center"
-                           AutomationProperties.Name="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}, Mode=OneWay, StringFormat=Sample count {0}}"
-                           Style="{StaticResource OHsManageSamplesSupportingTextStyle}"
-                           Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Column="1"
+                    Margin="8,0"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}, Mode=OneWay, StringFormat=Sample count {0}}"
+                    Style="{StaticResource OHsManageSamplesSupportingTextStyle}"
+                    Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}, Mode=OneWay}" />
             </Grid>
         </DataTemplate>
-        <Style x:Key="OHsManageSamplesFooterDividerStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
+        <Style
+            x:Key="OHsManageSamplesFooterDividerStyle"
+            BasedOn="{StaticResource BaseBorderStyle}"
+            TargetType="Border">
             <Setter Property="BorderThickness" Value="0,1,0,0" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
         </Style>
@@ -219,7 +231,10 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="OHsManageSamplesCancelRenameStyle" TargetType="c:BalloonButton" BasedOn="{StaticResource OHsBalloonDestructiveActionStyle}">
+        <Style
+            x:Key="OHsManageSamplesCancelRenameStyle"
+            BasedOn="{StaticResource OHsBalloonDestructiveActionStyle}"
+            TargetType="c:BalloonButton">
             <Setter Property="ButtonIcon" Value="{StaticResource Close}" />
             <Setter Property="ButtonText" Value="Cancel rename" />
             <Setter Property="ShouldShowText" Value="False" />
@@ -228,7 +243,10 @@
             <Setter Property="FocusVisualStyle" Value="{StaticResource OHsSampleManagerKeyboardFocusStyle}" />
             <Setter Property="ToolTipService.ShowsToolTipOnKeyboardFocus" Value="True" />
         </Style>
-        <Style x:Key="OHsManageSamplesRenameFeedbackStyle" TargetType="TextBlock" BasedOn="{StaticResource OHsManageSamplesSupportingTextStyle}">
+        <Style
+            x:Key="OHsManageSamplesRenameFeedbackStyle"
+            BasedOn="{StaticResource OHsManageSamplesSupportingTextStyle}"
+            TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontSize.Label}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding HasRenameFeedbackError, Mode=OneWay}" Value="True">
@@ -252,8 +270,8 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBox
-                    AutomationProperties.Name="Sample filename stem"
                     AutomationProperties.HelpText="{Binding DataContext.RenameFeedbackText, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
+                    AutomationProperties.Name="Sample filename stem"
                     IsEnabled="{Binding DataContext.CanEditDraft, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
                     IsVisibleChanged="OnEditorVisibilityChanged"
                     Style="{StaticResource OHsManageSamplesEditorStyle}"
@@ -273,7 +291,9 @@
                     Command="{Binding DataContext.CancelEditCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
                     Style="{StaticResource OHsManageSamplesCancelRenameStyle}" />
                 <TextBlock
-                    Grid.Row="1" Grid.ColumnSpan="4" Margin="0,4,0,0"
+                    Grid.Row="1"
+                    Grid.ColumnSpan="4"
+                    Margin="0,4,0,0"
                     DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
                     Style="{StaticResource OHsManageSamplesRenameFeedbackStyle}"
                     Text="{Binding RenameFeedbackText, Mode=OneWay}" />
@@ -288,30 +308,30 @@
                 <c:BalloonMenu Style="{StaticResource OHsManageSamplesMenuStyle}">
                     <c:BalloonMenuOption
                         AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Edit {0}}"
+                        ButtonIcon="{StaticResource Pen}"
+                        ButtonText="Edit"
                         Click="OnEditActionClick"
                         Command="{Binding DataContext.EditCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
-                        CommandParameter="{Binding Mode=OneWay}"
-                        ButtonIcon="{StaticResource Pen}"
-                        ButtonText="Edit" />
+                        CommandParameter="{Binding Mode=OneWay}" />
                     <c:BalloonMenuOption
                         AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Delete {0}}"
-                        Command="{Binding DataContext.DeleteCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
-                        CommandParameter="{Binding Mode=OneWay}"
                         ButtonIcon="{StaticResource Delete}"
                         ButtonText="Delete"
+                        Command="{Binding DataContext.DeleteCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
+                        CommandParameter="{Binding Mode=OneWay}"
                         Style="{StaticResource OHsDestructiveBalloonMenuOptionStyle}" />
                     <c:BalloonMenuOption
                         AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Save {0}}"
-                        Command="{Binding DataContext.SaveCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
-                        CommandParameter="{Binding Mode=OneWay}"
                         ButtonIcon="{StaticResource Check}"
-                        ButtonText="Save" />
+                        ButtonText="Save"
+                        Command="{Binding DataContext.SaveCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
+                        CommandParameter="{Binding Mode=OneWay}" />
                     <c:BalloonMenuOption
                         AutomationProperties.Name="{Binding FileName, Mode=OneWay, StringFormat=Create track with {0}}"
-                        Command="{Binding DataContext.CreateTrackCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
-                        CommandParameter="{Binding Mode=OneWay}"
                         ButtonIcon="{StaticResource PlusSolid}"
-                        ButtonText="Create track" />
+                        ButtonText="Create track"
+                        Command="{Binding DataContext.CreateTrackCommand, Source={StaticResource OHsManageSamplesOwner}, Mode=OneWay}"
+                        CommandParameter="{Binding Mode=OneWay}" />
                 </c:BalloonMenu>
             </Grid>
         </DataTemplate>
@@ -380,15 +400,18 @@
                     <RowDefinition x:Name="ProjectSectionRow" />
                 </Grid.RowDefinitions>
                 <Expander
-                    x:Name="SkinDefaultsExpander" Expanded="OnSectionLayoutChanged" Collapsed="OnSectionLayoutChanged" IsVisibleChanged="OnSectionVisibilityChanged"
+                    x:Name="SkinDefaultsExpander"
                     Grid.Row="0"
+                    h:ExpanderHeaderInteraction.IsToggleEnabled="{Binding CanToggleSections, Mode=OneWay}"
                     AutomationProperties.Name="Skin Defaults"
+                    Collapsed="OnSectionLayoutChanged"
+                    Expanded="OnSectionLayoutChanged"
                     Header="Skin Defaults"
                     HeaderTemplate="{StaticResource OHsManageSamplesSectionHeaderTemplate}"
-                    h:ExpanderHeaderInteraction.IsToggleEnabled="{Binding CanToggleSections, Mode=OneWay}"
-                    Tag="{Binding SkinDefaultEntries.Count, Mode=OneWay}"
                     IsExpanded="True"
-                    Style="{StaticResource OHsManageSamplesSkinExpanderStyle}">
+                    IsVisibleChanged="OnSectionVisibilityChanged"
+                    Style="{StaticResource OHsManageSamplesSkinExpanderStyle}"
+                    Tag="{Binding SkinDefaultEntries.Count, Mode=OneWay}">
                     <Grid Style="{StaticResource BaseGridStyle}">
                         <ItemsControl
                             x:Name="SkinDefaultRows"
@@ -404,15 +427,18 @@
                     </Grid>
                 </Expander>
                 <Expander
-                    x:Name="MapsetSamplesExpander" Expanded="OnSectionLayoutChanged" Collapsed="OnSectionLayoutChanged" IsVisibleChanged="OnSectionVisibilityChanged"
+                    x:Name="MapsetSamplesExpander"
                     Grid.Row="1"
+                    h:ExpanderHeaderInteraction.IsToggleEnabled="{Binding CanToggleSections, Mode=OneWay}"
                     AutomationProperties.Name="Mapset Samples"
+                    Collapsed="OnSectionLayoutChanged"
+                    Expanded="OnSectionLayoutChanged"
                     Header="Mapset Samples"
                     HeaderTemplate="{StaticResource OHsManageSamplesSectionHeaderTemplate}"
-                    h:ExpanderHeaderInteraction.IsToggleEnabled="{Binding CanToggleSections, Mode=OneWay}"
-                    Tag="{Binding MapsetEntries.Count, Mode=OneWay}"
                     IsExpanded="True"
-                    Style="{StaticResource {x:Type Expander}}">
+                    IsVisibleChanged="OnSectionVisibilityChanged"
+                    Style="{StaticResource {x:Type Expander}}"
+                    Tag="{Binding MapsetEntries.Count, Mode=OneWay}">
                     <Grid Style="{StaticResource BaseGridStyle}">
                         <ItemsControl
                             x:Name="MapsetSampleRows"
@@ -428,15 +454,18 @@
                     </Grid>
                 </Expander>
                 <Expander
-                    x:Name="ProjectSamplesExpander" Expanded="OnSectionLayoutChanged" Collapsed="OnSectionLayoutChanged" IsVisibleChanged="OnSectionVisibilityChanged"
+                    x:Name="ProjectSamplesExpander"
                     Grid.Row="2"
+                    h:ExpanderHeaderInteraction.IsToggleEnabled="{Binding CanToggleSections, Mode=OneWay}"
                     AutomationProperties.Name="Project Samples"
+                    Collapsed="OnSectionLayoutChanged"
+                    Expanded="OnSectionLayoutChanged"
                     Header="Project Samples"
                     HeaderTemplate="{StaticResource OHsManageSamplesSectionHeaderTemplate}"
-                    h:ExpanderHeaderInteraction.IsToggleEnabled="{Binding CanToggleSections, Mode=OneWay}"
-                    Tag="{Binding Entries.Count, Mode=OneWay}"
                     IsExpanded="True"
-                    Style="{StaticResource {x:Type Expander}}">
+                    IsVisibleChanged="OnSectionVisibilityChanged"
+                    Style="{StaticResource {x:Type Expander}}"
+                    Tag="{Binding Entries.Count, Mode=OneWay}">
                     <Grid Style="{StaticResource BaseGridStyle}">
                         <ItemsControl
                             x:Name="SampleRows"
