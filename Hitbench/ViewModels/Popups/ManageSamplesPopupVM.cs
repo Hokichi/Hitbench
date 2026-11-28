@@ -36,6 +36,11 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
     [ObservableProperty] private bool isBusy;
     private bool CanInteract() => !deactivated && !lifetime.IsCancellationRequested && !IsBusy && !skinDefaultsBusy;
     private bool CanAct() => CanInteract() && ActiveEdit is null;
+    public bool CanToggleSections => ActiveEdit is null;
+    public string RenameFeedbackText => renameValidationMessage ?? renameFailure ?? "Enter to save, Esc to cancel";
+    public bool HasRenameFeedbackError => renameValidationMessage is not null || renameFailure is not null;
+    private string? renameValidationMessage;
+    private string? renameFailure;
     public bool CanClose => CanAct();
     public bool CanEditDraft => CanInteract() && ActiveEdit is not null;
     public bool CanCommitRename => CanEditDraft && !HasErrors && SampleFileNames.GetStemError(DraftStem) is null;
@@ -46,11 +51,14 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
     partial void OnIsBusyChanged(bool value) => NotifyEditingState();
     partial void OnActiveEditChanged(SampleManagementEntry? value)
     {
+        renameFailure = null;
+        renameValidationMessage = null;
         if (value is not null) ValidateDraft();
         NotifyEditingState();
     }
     partial void OnDraftStemChanged(string value)
     {
+        renameFailure = null;
         if (ActiveEdit is not null) ValidateDraft();
         NotifyEditingState();
     }
@@ -58,6 +66,9 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
     {
         ValidateProperty(DraftStem, nameof(DraftStem));
         ErrorMessage = SampleFileNames.GetStemError(DraftStem);
+        renameValidationMessage = ErrorMessage == SampleFileNames.InvalidStemCharactersError
+            ? """A file name can't contain \ / : * ? " < > |"""
+            : ErrorMessage;
     }
     private void NotifyEditingState()
     {
@@ -67,6 +78,9 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
             row.IsInteractionEnabled = CanInteract() && (IsManagedRow(row) || AllowDefaults) && (ActiveEdit is null || row.IsEditing);
         }
         OnPropertyChanged(nameof(CanChangeAllowDefaults));
+        OnPropertyChanged(nameof(CanToggleSections));
+        OnPropertyChanged(nameof(RenameFeedbackText));
+        OnPropertyChanged(nameof(HasRenameFeedbackError));
         OnPropertyChanged(nameof(CanClose)); OnPropertyChanged(nameof(CanEditDraft)); OnPropertyChanged(nameof(CanCommitRename));
         CreateTrackCommand.NotifyCanExecuteChanged();
         PlayCommand.NotifyCanExecuteChanged(); EditCommand.NotifyCanExecuteChanged(); DeleteCommand.NotifyCanExecuteChanged(); SaveCommand.NotifyCanExecuteChanged();
@@ -154,6 +168,7 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
             var entry = current.GetValueOrDefault(name) ?? new(name); entry.FileName = name;
             if (Services.FileSystem.OHsMapsetSamples.IsMapsetSamplePath(name)) MapsetEntries.Add(entry); else Entries.Add(entry);
         }
+        if (ActiveEdit is { } active && !IsManagedRow(active)) ClearRenameDraft();
         OnPropertyChanged(nameof(IsEmpty)); NotifyEditingState();
     }
     private Task PublishAsync(string? oldName = null, string? newName = null) => scheduler.InvokeAsync(() =>
@@ -180,7 +195,11 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
     [RelayCommand(CanExecute = nameof(CanEditDraft))]
     private void CancelEdit()
     {
-        if (!CanEditDraft) return;
+        if (CanEditDraft) ClearRenameDraft();
+    }
+
+    private void ClearRenameDraft()
+    {
         if (ActiveEdit is { } entry) { DraftStem = Path.GetFileNameWithoutExtension(entry.FileName); entry.IsEditing = false; }
         ActiveEdit = null; ClearErrors(); ErrorMessage = null;
     }
@@ -197,15 +216,19 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
             var renamed = await files.RenameAsync(Context.ProjectPath, old, stem, lifetime.Token);
             entry.FileName = renamed; entry.IsEditing = false; ActiveEdit = null;
             await PublishAsync(old, renamed); await RefreshAsync(entry);
-        });
+        }, error => renameFailure = error);
         await operation; return ActiveEdit is null;
     }
-    private async Task MutateAsync(Func<Task> action)
+    private async Task MutateAsync(Func<Task> action, Action<string>? reportError = null)
     {
         IsBusy = true; ErrorMessage = null;
         try { await StopPreviewAsync(); await action(); }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception error) { ErrorMessage = error.Message; }
+        catch (Exception error)
+        {
+            ErrorMessage = error.Message;
+            reportError?.Invoke(error.Message);
+        }
         finally { IsBusy = false; }
     }
     [RelayCommand(CanExecute = nameof(CanDelete))]

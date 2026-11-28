@@ -219,28 +219,64 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="OHsManageSamplesCancelRenameStyle" TargetType="c:BalloonButton" BasedOn="{StaticResource OHsBalloonDestructiveActionStyle}">
+            <Setter Property="ButtonIcon" Value="{StaticResource Close}" />
+            <Setter Property="ButtonText" Value="Cancel rename" />
+            <Setter Property="ShouldShowText" Value="False" />
+            <Setter Property="ToolTip" Value="{Binding DisplayFileName, Mode=OneWay, StringFormat=Cancel rename {0}}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding DisplayFileName, Mode=OneWay, StringFormat=Cancel rename {0}}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource OHsSampleManagerKeyboardFocusStyle}" />
+            <Setter Property="ToolTipService.ShowsToolTipOnKeyboardFocus" Value="True" />
+        </Style>
+        <Style x:Key="OHsManageSamplesRenameFeedbackStyle" TargetType="TextBlock" BasedOn="{StaticResource OHsManageSamplesSupportingTextStyle}">
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Label}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasRenameFeedbackError, Mode=OneWay}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <DataTemplate x:Key="OHsManageSamplesEditorTemplate">
-            <Grid
-                Grid.ColumnSpan="3"
-                Margin="0,0,8,0"
-                Style="{StaticResource OHsManageSamplesEditorHostStyle}">
+            <Grid Style="{StaticResource OHsManageSamplesEditorHostStyle}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <TextBox
                     AutomationProperties.Name="Sample filename stem"
+                    AutomationProperties.HelpText="{Binding DataContext.RenameFeedbackText, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
                     IsEnabled="{Binding DataContext.CanEditDraft, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
                     IsVisibleChanged="OnEditorVisibilityChanged"
-                    PreviewKeyDown="OnEditorKeyDown"
                     Style="{StaticResource OHsManageSamplesEditorStyle}"
                     Text="{Binding DataContext.DraftStem, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" />
                 <TextBlock
                     Grid.Column="1"
                     Margin="8,0"
                     VerticalAlignment="Center"
-                    Style="{StaticResource BodyTextStyle}"
+                    Style="{StaticResource OHsManageSamplesSupportingTextStyle}"
                     Text="{Binding Extension, Mode=OneWay}" />
+                <c:BalloonButton
+                    Grid.Column="2"
+                    Command="{Binding DataContext.CommitRenameCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
+                    Style="{StaticResource OHsManageSamplesConfirmRenameStyle}" />
+                <c:BalloonButton
+                    Grid.Column="3"
+                    Command="{Binding DataContext.CancelEditCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
+                    Style="{StaticResource OHsManageSamplesCancelRenameStyle}" />
+                <TextBlock
+                    Grid.Row="1" Grid.ColumnSpan="4" Margin="0,4,0,0"
+                    DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
+                    Style="{StaticResource OHsManageSamplesRenameFeedbackStyle}"
+                    Text="{Binding RenameFeedbackText, Mode=OneWay}" />
             </Grid>
         </DataTemplate>
         <DataTemplate x:Key="OHsManageSamplesActionsTemplate">
@@ -277,7 +313,6 @@
                         ButtonIcon="{StaticResource PlusSolid}"
                         ButtonText="Create track" />
                 </c:BalloonMenu>
-                <c:BalloonButton Command="{Binding DataContext.CommitRenameCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" Style="{StaticResource OHsManageSamplesConfirmRenameStyle}" />
             </Grid>
         </DataTemplate>
         <DataTemplate x:Key="OHsManageSamplesRowTemplate">
@@ -350,6 +385,7 @@
                     AutomationProperties.Name="Skin Defaults"
                     Header="Skin Defaults"
                     HeaderTemplate="{StaticResource OHsManageSamplesSectionHeaderTemplate}"
+                    h:ExpanderHeaderInteraction.IsToggleEnabled="{Binding CanToggleSections, Mode=OneWay}"
                     Tag="{Binding SkinDefaultEntries.Count, Mode=OneWay}"
                     IsExpanded="True"
                     Style="{StaticResource OHsManageSamplesSkinExpanderStyle}">
@@ -373,6 +409,7 @@
                     AutomationProperties.Name="Mapset Samples"
                     Header="Mapset Samples"
                     HeaderTemplate="{StaticResource OHsManageSamplesSectionHeaderTemplate}"
+                    h:ExpanderHeaderInteraction.IsToggleEnabled="{Binding CanToggleSections, Mode=OneWay}"
                     Tag="{Binding MapsetEntries.Count, Mode=OneWay}"
                     IsExpanded="True"
                     Style="{StaticResource {x:Type Expander}}">
@@ -396,6 +433,7 @@
                     AutomationProperties.Name="Project Samples"
                     Header="Project Samples"
                     HeaderTemplate="{StaticResource OHsManageSamplesSectionHeaderTemplate}"
+                    h:ExpanderHeaderInteraction.IsToggleEnabled="{Binding CanToggleSections, Mode=OneWay}"
                     Tag="{Binding Entries.Count, Mode=OneWay}"
                     IsExpanded="True"
                     Style="{StaticResource {x:Type Expander}}">

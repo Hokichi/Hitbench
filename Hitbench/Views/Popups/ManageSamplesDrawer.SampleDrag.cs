@@ -15,26 +15,52 @@ public partial class ManageSamplesDrawer
     internal void SetSampleDragHandler(Func<DependencyObject, IDataObject, DragDropEffects, DragDropEffects> handler) => startSampleDrag = handler;
     private void InitializeSampleDrag() { PreviewMouseLeftButtonDown += OnSamplePointerDown; PreviewMouseMove += OnSamplePointerMove; PreviewMouseLeftButtonUp += (_, _) => ClearSampleDrag(); Unloaded += (_, _) => { ClearSampleDrag(); EndSampleDragFeedback(); }; }
     private void ClearSampleDrag() { sampleDragOrigin = null; sampleDragEntry = null; }
-    private void OnSamplePointerDown(object sender, MouseButtonEventArgs e)
+    private async void OnSamplePointerDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is DependencyObject origin) BeginSampleDragPointer(origin, e.GetPosition(this));
+        if (e.OriginalSource is not DependencyObject origin) return;
+        try
+        {
+            if (await TryBeginPointerRenameAsync(origin, e.ClickCount))
+                e.Handled = true;
+            else if (e.ClickCount == 1)
+                BeginSampleDragPointer(origin, e.GetPosition(this));
+        }
+        catch (Exception error) { System.Diagnostics.Trace.TraceError("Sample edit failed: {0}", error); }
+    }
+
+    internal async Task<bool> TryBeginPointerRenameAsync(DependencyObject origin, int clickCount)
+    {
+        if (clickCount != 2 || sampleDragNativeInProgress || viewModel.ActiveEdit is not null ||
+            FindSamplePointerEntry(origin) is not { } entry || !viewModel.EditCommand.CanExecute(entry))
+            return false;
+        ClearSampleDrag();
+        await viewModel.EditCommand.ExecuteAsync(entry);
+        return true;
     }
     internal bool BeginSampleDragPointer(DependencyObject origin, Point point)
     {
         if (sampleDragNativeInProgress) return false;
         ClearSampleDrag();
-        for (var current = origin; current is not null; current = current is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current))
-        {
-            if (current is ButtonBase or TextBoxBase or PasswordBox or Selector or RangeBase or BalloonControl or MenuItem) return false;
-            if (current is OHsSampleRow { DataContext: SampleManagementEntry entry })
-            {
-                if (viewModel.GetTrackDragData(entry) is null) return false;
-                sampleDragOrigin = point; sampleDragEntry = entry; return true;
-            }
-            if (ReferenceEquals(current, this)) return false;
-        }
-        return false;
+        if (FindSamplePointerEntry(origin) is not { } entry || viewModel.GetTrackDragData(entry) is null)
+            return false;
+        sampleDragOrigin = point;
+        sampleDragEntry = entry;
+        return true;
     }
+
+    private SampleManagementEntry? FindSamplePointerEntry(DependencyObject origin)
+    {
+        for (var current = origin; current is not null && !ReferenceEquals(current, this);
+            current = current is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current))
+        {
+            if (current is ButtonBase or TextBoxBase or PasswordBox or Selector or RangeBase or BalloonControl or MenuItem)
+                return null;
+            if (current is OHsSampleRow { IsEnabled: true, DataContext: SampleManagementEntry entry })
+                return entry;
+        }
+        return null;
+    }
+
     private void OnSamplePointerMove(object sender, MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed) { ClearSampleDrag(); return; }

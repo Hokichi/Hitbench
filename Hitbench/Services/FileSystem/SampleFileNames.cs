@@ -21,12 +21,14 @@ public static class SampleFileNames
         return shortened + extension;
     }
 
+    internal const string InvalidStemCharactersError = "Use a filename without path separators or invalid characters.";
+
     public static string? GetStemError(string stem)
     {
         if (string.IsNullOrWhiteSpace(stem)) return "Enter a filename.";
         if (stem.Length > 251) return "The filename is too long.";
         if (stem.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || stem.Contains('/') || stem.Contains('\\'))
-            return "Use a filename without path separators or invalid characters.";
+            return InvalidStemCharactersError;
         if (stem.EndsWith(' ') || stem.EndsWith('.')) return "Remove the trailing space or dot.";
         var device = stem.Split('.')[0].ToUpperInvariant();
         if (device is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$" ||

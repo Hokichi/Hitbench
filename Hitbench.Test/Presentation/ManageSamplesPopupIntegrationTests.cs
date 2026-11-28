@@ -55,6 +55,16 @@ public sealed class ManageSamplesPopupIntegrationTests
             Assert.That(confirm.Style, Is.SameAs(drawer.FindResource("OHsManageSamplesConfirmRenameStyle")));
             Assert.That(System.Windows.Automation.AutomationProperties.GetName(confirm), Does.StartWith("Confirm rename"));
             Assert.That(confirm.IsEnabled, Is.True);
+            var cancel = Descendants(view.Root).OfType<BalloonButton>().Single(button =>
+                ReferenceEquals(button.Command, vm.CancelEditCommand));
+            Assert.That(cancel.IsEnabled, Is.True);
+            foreach (var sectionName in new[] { "MapsetSamplesExpander", "ProjectSamplesExpander" })
+            {
+                var section = (System.Windows.Controls.Expander)drawer.FindName(sectionName);
+                var toggle = Descendants(section).OfType<System.Windows.Controls.Primitives.ToggleButton>().First();
+                Assert.That(toggle.IsEnabled, Is.False);
+                Assert.That(section.IsExpanded, Is.True);
+            }
             Assert.That(vm.SaveCommand.CanExecute(row), Is.False);
             Assert.That(other.IsInteractionEnabled, Is.False);
             Assert.That(((BalloonButton)drawer.FindName("AddNewSampleButton")).IsEnabled, Is.False);
@@ -78,7 +88,9 @@ public sealed class ManageSamplesPopupIntegrationTests
             UiTestPump.Run(vm.EditCommand.ExecuteAsync(vm.Entries.Single())); view.UpdateLayout();
             var input = Descendants(view.Root).OfType<System.Windows.Controls.TextBox>().Single();
             var save = Descendants(view.Root).OfType<BalloonButton>().Single(b => ReferenceEquals(b.Command, vm.CommitRenameCommand));
+            Assert.That(System.Windows.Automation.AutomationProperties.GetHelpText(input), Is.EqualTo("Enter to save, Esc to cancel"));
             input.Text = "CON";
+            Assert.That(System.Windows.Automation.AutomationProperties.GetHelpText(input), Does.Contain("reserved by Windows"));
             Assert.That(save.IsEnabled, Is.False); Assert.That(System.Windows.Controls.Validation.GetHasError(input), Is.True);
             UiTestPump.Run(drawer.HandleEnterAsync()); Assert.That(renameCalls, Is.Zero); Assert.That(vm.ActiveEdit, Is.Not.Null);
             input.Text = "kick"; Assert.That(save.IsEnabled, Is.True);
@@ -123,6 +135,46 @@ public sealed class ManageSamplesPopupIntegrationTests
             Assert.That(requested, Is.EqualTo(1));
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
+    }
+
+    [Test]
+    public void DoubleClickOnSampleSurfaceStartsRenameAndControlsKeepTheirInput()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var vm = CreateManager(new StubSampleFileService(["a.b.ogg"]));
+        var drawer = new ManageSamplesDrawer(vm);
+        var host = CreateHost(drawer);
+        try
+        {
+            UiTestPump.Run(vm.InitializeAsync(default));
+            using var view = new InMemoryView(host, scheduleLayout: false);
+            var row = Descendants(view.Root).OfType<OHsSampleRow>().Single();
+            var surface = Descendants(row).OfType<System.Windows.Controls.TextBlock>().Single(text => text.Text == "a.b.ogg");
+            var menu = Descendants(row).OfType<BalloonMenu>().Single();
+            bool TryRename(System.Windows.DependencyObject origin, int clicks)
+            {
+                var operation = drawer.TryBeginPointerRenameAsync(origin, clicks);
+                UiTestPump.Run(operation);
+                return operation.GetAwaiter().GetResult();
+            }
+            Assert.That(TryRename(surface, 1), Is.False);
+            Assert.That(TryRename(menu, 2), Is.False);
+            Assert.That(TryRename(surface, 2), Is.True);
+            view.UpdateLayout();
+            var input = Descendants(row).OfType<System.Windows.Controls.TextBox>().Single();
+            Assert.That(input.Text, Is.EqualTo("a.b"));
+            Assert.That(Descendants(row).OfType<System.Windows.Controls.TextBlock>().Any(text => text.IsVisible && text.Text == ".ogg"), Is.True);
+            Assert.That(Descendants(row).OfType<WaveformView>().Single().IsVisible, Is.False);
+            Assert.That(menu.IsVisible, Is.False);
+            Assert.That(TryRename(input, 2), Is.False);
+            Assert.That(vm.ActiveEdit, Is.SameAs(vm.Entries.Single()));
+            var cancel = Descendants(row).OfType<BalloonButton>().Single(button => ReferenceEquals(button.Command, vm.CancelEditCommand));
+            cancel.Command.Execute(null);
+            view.UpdateLayout();
+            Assert.That(menu.IsEnabled && menu.IsVisible, Is.True);
+            Assert.That(vm.Entries.Single().FileName, Is.EqualTo("a.b.ogg"));
+        }
+        finally { UiTestPump.Run(vm.DeactivateAsync()); host.Close(); }
     }
 
     private static ManageSamplesPopupVM CreateManager(StubSampleFileService files) => new(new("project.json", null, Guid.NewGuid()), files, new(files),

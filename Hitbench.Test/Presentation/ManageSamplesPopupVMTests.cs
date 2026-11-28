@@ -167,6 +167,13 @@ public sealed class ManageSamplesPopupVMTests
             await vm.EditCommand.ExecuteAsync(row);
             Assert.That(vm.ActiveEdit, Is.SameAs(row)); Assert.That(vm.DraftStem, Is.EqualTo("kick"));
             Assert.That(vm.ErrorMessage, Is.EqualTo("Denied")); Assert.That(vm.EditCommand.CanExecute(row), Is.True);
+            Assert.That(vm.RenameFeedbackText, Is.EqualTo("Denied"));
+            Assert.That(vm.HasRenameFeedbackError, Is.True);
+            vm.DraftStem = "kick:";
+            Assert.That(vm.RenameFeedbackText, Does.Contain("can't contain"));
+            Assert.That(vm.CommitRenameCommand.CanExecute(null), Is.False);
+            vm.DraftStem = "kick";
+            Assert.That(vm.RenameFeedbackText, Is.EqualTo("Enter to save, Esc to cancel"));
             var pending = new TaskCompletionSource<string>(); files.Rename = (_, _, _, _) => pending.Task;
             files.List = (_, _) => Task.FromResult<IReadOnlyList<string>>(["kick.wav"]);
             var saving = vm.EditCommand.ExecuteAsync(row);
@@ -180,6 +187,31 @@ public sealed class ManageSamplesPopupVMTests
             }
             finally { pending.TrySetResult("kick.wav"); await saving; }
             Assert.That(vm.ActiveEdit, Is.Null); Assert.That(row.FileName, Is.EqualTo("kick.wav"));
+        }
+        finally { await vm.DeactivateAsync(); }
+    }
+
+    [Test]
+    public async Task RefreshPreservesDraftUntilTheActiveRowIsRemoved()
+    {
+        var files = new StubSampleFileService(["hit.wav"]);
+        var context = new SampleManagementContext("project.json", null, Guid.NewGuid());
+        var messenger = new WeakReferenceMessenger();
+        var vm = new ManageSamplesPopupVM(context, files, new(files), new StubSampleFileDialogService([]),
+            new StubSampleRemovalDialogService(), messenger, new ImmediateUiScheduler());
+        try
+        {
+            await vm.InitializeAsync(default);
+            var row = vm.Entries.Single();
+            await vm.EditCommand.ExecuteAsync(row);
+            vm.DraftStem = "kick";
+            messenger.Send(new ProjectSamplesChangedMessage(context, ["hit.wav", "other.wav"]));
+            Assert.That(vm.ActiveEdit, Is.SameAs(row));
+            Assert.That(vm.DraftStem, Is.EqualTo("kick"));
+            messenger.Send(new ProjectSamplesChangedMessage(context, ["other.wav"]));
+            Assert.That(vm.ActiveEdit, Is.Null);
+            Assert.That(vm.CanClose, Is.True);
+            Assert.That(vm.Entries.Single().IsInteractionEnabled, Is.True);
         }
         finally { await vm.DeactivateAsync(); }
     }

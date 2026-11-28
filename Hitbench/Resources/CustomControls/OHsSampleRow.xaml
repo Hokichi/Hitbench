@@ -31,6 +31,9 @@
                     <Setter Property="Background" Value="Transparent"/>
                     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}"/>
                 </MultiDataTrigger>
+                <DataTrigger Binding="{Binding IsEditing, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Background.Hover}"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"/>
                     <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"/>
@@ -84,6 +87,9 @@
                     <Setter Property="Content" Value="{x:Null}"/>
                     <Setter Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding IsEditing, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="OHsSampleRowWaveformBacking" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
@@ -96,6 +102,9 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding ShowWaveformBacking, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="False">
                     <Setter Property="Background" Value="Transparent"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsEditing, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -118,6 +127,9 @@
                 <DataTrigger Binding="{Binding IsPlaying, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
                     <Setter Property="ButtonIcon" Value="{StaticResource MediaPause}"/>
                     <Setter Property="ButtonText" Value="Pause"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsEditing, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
