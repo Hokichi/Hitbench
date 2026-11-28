@@ -6,9 +6,13 @@ using Hitbench.Resources.DataModels;
 
 namespace Hitbench.Views.Pages;
 
-/// <summary>A temporal zone retaining native button invocation and view-only volume preview.</summary>
-public sealed class OHsControlPointZone : Button
+/// <summary>A temporal zone with a dedicated editor button and view-only volume preview.</summary>
+[TemplatePart(Name = EditorPillPartName, Type = typeof(Button))]
+public sealed class OHsControlPointZone : Control
 {
+    private const string EditorPillPartName = "PART_EditorPill";
+    internal Button? EditorPill => GetTemplateChild(EditorPillPartName) as Button;
+
     public static readonly DependencyProperty CurveProperty = DependencyProperty.Register(nameof(Curve), typeof(OHsControlPointCurveProjection), typeof(OHsControlPointZone),
         new PropertyMetadata(null, (d, _) => ((OHsControlPointZone)d).RefreshText()));
     public OHsControlPointCurveProjection? Curve { get => (OHsControlPointCurveProjection?)GetValue(CurveProperty); set { if (!Equals(Curve, value)) SetValue(CurveProperty, value); } }
@@ -65,9 +69,15 @@ public sealed class OHsControlPointZone : Button
 
     internal void SetVisibleLabelRange(double inset, double width, bool updateWidth = true, double? measuredWidth = null)
     {
-        SetValue(VisibleLabelInsetPropertyKey, Math.Max(0, inset));
-        if (updateWidth) SetValue(VisibleLabelWidthPropertyKey, Math.Max(0, Math.Min(ActualWidth, measuredWidth ?? width) - 16));
-        visibleLabelClip.Rect = new Rect(0, 0, Math.Max(0, width - 16), Math.Max(0, ActualHeight));
+        static double Clearance(double available) => Math.Min(8, available / 4);
+        var clearance = Clearance(width);
+        SetValue(VisibleLabelInsetPropertyKey, Math.Max(0, inset) + clearance);
+        if (updateWidth)
+        {
+            var available = Math.Min(ActualWidth, measuredWidth ?? width);
+            SetValue(VisibleLabelWidthPropertyKey, available - 2 * Clearance(available));
+        }
+        visibleLabelClip.Rect = new Rect(0, 0, width - 2 * clearance, Math.Max(0, ActualHeight));
     }
 
     internal void RefreshText()
@@ -105,8 +115,8 @@ public sealed class OHsControlPointZone : Button
         AutomationProperties.SetName(this, Point is { } current ? string.Format(CultureInfo.CurrentCulture,
             "{0}, control point at {1} milliseconds, {2}", text, current.Timestamp, (current.IsDisabled ? "disabled" : "enabled") + (current.IsRamp ? ", ramp" : ", fixed")) : "Control point");
         AutomationProperties.SetHelpText(this, Point?.IsOffsetAnchor == true
-            ? "Click to edit. Drag vertically to change volume. Up/Down adjusts volume."
-            : "Click to edit. Drag vertically to change volume; drag the left or right boundary horizontally to move timing. Up/Down adjusts volume; Alt+Left/Right adjusts timing.");
+            ? "Activate the pill to edit. Drag vertically to change volume. Up/Down adjusts volume."
+            : "Activate the pill to edit. Drag vertically to change volume; drag the left or right boundary horizontally to move timing. Up/Down adjusts volume; Alt+Left/Right adjusts timing.");
         ToolTip = text;
     }
 

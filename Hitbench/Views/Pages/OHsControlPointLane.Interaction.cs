@@ -74,9 +74,7 @@ public partial class OHsControlPointLane
     private int originalTimestamp;
     private long dragRevision;
     private double startPointerX, lastPointerX, grabOffset;
-    private bool suppressTagClick;
     private Guid? handledAddId;
-    private Guid? pendingEditorId;
     private Guid? menuPointId;
     private ControlPointsContext? menuContext;
     private bool dismissingMenus;
@@ -94,10 +92,7 @@ public partial class OHsControlPointLane
             !OHsControlPointLayout.CanPlace(Guid.Empty, request.Timestamp, DurationMilliseconds, state.Points))
         { SetRejection("Cannot add control point at this timestamp."); return; }
         SetRejection(null);
-        pendingEditorId = request.PointId;
         if (CommitAddCommand?.CanExecute(request) == true) CommitAddCommand.Execute(request);
-        if (State?.Points.Any(p => p.Id == request.PointId) == true) { OpenEditor(request.PointId); pendingEditorId = null; }
-        else pendingEditorId = null;
     }
     internal void DeletePoint(Guid id)
     {
@@ -118,7 +113,7 @@ public partial class OHsControlPointLane
         if (dragPointId is { } id && FindRealizedTag(id) is { } tag)
         {
             tag.IsInvalid = text is not null;
-            AutomationProperties.SetHelpText(tag, text ?? "Click to edit. Drag vertically to change volume or drag zone edges horizontally to move timing. Use the context menu to delete.");
+            AutomationProperties.SetHelpText(tag, text ?? "Activate the pill to edit. Drag vertically to change volume or drag zone edges horizontally to move timing. Use the context menu to delete.");
         }
     }
     private void RefreshInteraction(ControlPointsSnapshot? previous)
@@ -126,13 +121,12 @@ public partial class OHsControlPointLane
         RefreshVolumeInteraction();
         if (State?.Context != previous?.Context || State?.CanEdit != true) { CancelPointDrag(); DismissMenus(); handledAddId = null; }
         else if (dragPointId is { } id && (!State.Points.Any(p => p.Id == id) || State.Revision != dragRevision)) CancelPointDrag();
-        if (pendingEditorId is { } added && State?.Points.Any(p => p.Id == added) == true) { pendingEditorId = null; OpenEditor(added); }
     }
 
     internal void BeginPointDrag(Guid id, double pointerX)
     {
         CancelVolumeDrag();
-        CancelPointDrag(); suppressTagClick = false;
+        CancelPointDrag();
         if (State is not { CanEdit: true } state || !IsMenuOwnerActive || state.Points.FirstOrDefault(p => p.Id == id) is not { IsOffsetAnchor: false } point) return;
         dragPointId = id; dragContext = state.Context; originalTimestamp = point.Timestamp; dragRevision = state.Revision;
         startPointerX = lastPointerX = pointerX;
@@ -146,7 +140,7 @@ public partial class OHsControlPointLane
         {
             if (Math.Abs(pointerX - startPointerX) < SystemParameters.MinimumHorizontalDragDistance) return;
             if (!(CapturePointer?.Invoke() ?? CaptureMouse())) { CancelPointDrag(); return; }
-            DismissEditor(false); IsDragPreviewActive = true; suppressTagClick = true;
+            DismissEditor(false); IsDragPreviewActive = true;
         }
         var point = state.Points.FirstOrDefault(p => p.Id == id);
         if (point is null || point.IsOffsetAnchor || point.Timestamp != originalTimestamp || ContentWidth <= 0) { CancelPointDrag(); return; }
@@ -187,7 +181,7 @@ public partial class OHsControlPointLane
         if (wasActive) { if (ReleasePointer is not null) ReleasePointer(); else if (IsMouseCaptured) ReleaseMouseCapture(); }
         if (clearRejection) SetRejection(null);
     }
-    public void ResetInteraction() { CancelVolumeDrag(); CancelPointDrag(); DismissEditor(false); DismissMenus(); pendingEditorId = null; if (panel is not null) { panel.PinnedPointId = null; panel.InvalidateGeometry(); } }
+    public void ResetInteraction() { CancelVolumeDrag(); CancelPointDrag(); DismissEditor(false); DismissMenus(); if (panel is not null) { panel.PinnedPointId = null; panel.InvalidateGeometry(); } }
 
     internal Guid? HitTestTimingBoundary(Guid zoneId, double viewportX)
     {
@@ -236,9 +230,7 @@ public partial class OHsControlPointLane
     {
         if (IsVolumePreviewActive) return CompleteVolumeDrag();
         if (IsDragPreviewActive) return CompletePointDrag();
-        var id = volumeDragPointId ?? dragPointId;
         CancelVolumeDrag(); CancelPointDrag();
-        if (id is { } pointId) OpenEditor(pointId);
         return false;
     }
 
@@ -247,7 +239,8 @@ public partial class OHsControlPointLane
         base.OnQueryCursor(e);
         if (dragPointId is not null || volumeDragPointId is not null)
             e.Cursor = !IsMenuOwnerActive || !IsEnabled || State?.CanEdit != true ? Cursors.Arrow : dragPointId is not null ? Cursors.SizeWE : Cursors.SizeNS;
-        else if (FindZone(e.OriginalSource as DependencyObject) is { Point: { } point })
+        else if (FindZone(e.OriginalSource as DependencyObject) is { Point: { } point } zone &&
+                 !IsPillInput(e.OriginalSource as DependencyObject, zone))
             e.Cursor = GetZoneCursor(point.Id, Mouse.GetPosition(PointItems).X);
         else return;
         e.Handled = true;
@@ -255,9 +248,10 @@ public partial class OHsControlPointLane
 
     protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
     {
-        if (FindZone(e.OriginalSource as DependencyObject) is { Point: { } point } zone)
+        if (FindZone(e.OriginalSource as DependencyObject) is { Point: { } point } zone &&
+            !IsPillInput(e.OriginalSource as DependencyObject, zone))
         {
-            zone.Focus();
+            zone.EditorPill?.Focus();
             BeginZoneGesture(point.Id, e.GetPosition(PointItems), zone.ActualHeight);
             e.Handled = true;
         }
@@ -306,7 +300,6 @@ public partial class OHsControlPointLane
             }
             return true;
         }
-        if (tag is not null && key is Key.Enter or Key.Space) suppressTagClick = false;
         if (key == Key.Apps || key == Key.F10 && modifiers == ModifierKeys.Shift) { OpenContextMenu(tag); return true; }
         return tag is not null && key is Key.Left or Key.Right;
     }
@@ -357,9 +350,12 @@ public partial class OHsControlPointLane
         if (!dismissingMenus && State is { CanEdit: true } state && state.Context == context)
         {
             var target = id is { } current && state.Points.Any(p => p.Id == current) ? current : state.Points.FirstOrDefault()?.Id;
-            if (target is { } restore) BringPointIntoView(restore)?.Focus(); else RestoreTimelineFocus();
+            if (target is { } restore) BringPointIntoView(restore)?.EditorPill?.Focus(); else RestoreTimelineFocus();
         }
     }
+    private static bool IsPillInput(DependencyObject? origin, OHsControlPointZone zone) =>
+        zone.EditorPill is { } pill && (origin == pill || origin is Visual visual && pill.IsAncestorOf(visual));
+
     private static OHsControlPointZone? FindZone(DependencyObject? origin)
     {
         while (origin is not null)

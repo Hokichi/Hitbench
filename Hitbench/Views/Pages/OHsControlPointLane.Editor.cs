@@ -21,7 +21,7 @@ public partial class OHsControlPointLane
     {
         if (PresentEditor is null && PresentationSource.FromVisual(this) is not HwndSource) return false;
         if (IsEditorOpen && editingPointId == id) return true;
-        if (State is not { CanEdit: true } state || state.Points.FirstOrDefault(p => p.Id == id) is not { } point ||
+        if (!IsMenuOwnerActive || State is not { CanEdit: true } state || state.Points.FirstOrDefault(p => p.Id == id) is not { } point ||
             BringPointIntoView(id) is not { } tag) return false;
         if (IsEditorOpen) DismissEditor(false);
         editingPointId = id; editorInvoker = tag; tag.IsEditing = true;
@@ -47,11 +47,11 @@ public partial class OHsControlPointLane
             invoker = BringPointIntoView(id) ?? invoker;
         editorInvoker = null; editingPointId = null; ValueEditor.Clear();
         if (!restoreFocus && panel is not null) { panel.PinnedPointId = null; panel.InvalidateMeasure(); }
-        if (PresentEditor is not null) { if (wasPresented) PresentEditor(false, invoker); }
+        if (PresentEditor is not null) { if (wasPresented) PresentEditor(false, invoker?.EditorPill); }
         else
         {
             EditorPopup.IsOpen = false; EditorPopup.PlacementTarget = null;
-            if (restoreFocus && invoker?.Focus() != true) RestoreTimelineFocus();
+            if (restoreFocus && invoker?.EditorPill?.Focus() != true) RestoreTimelineFocus();
         }
     }
 
@@ -88,18 +88,30 @@ public partial class OHsControlPointLane
         { DismissEditor(false); return; }
         if (width > 0 && (left >= HorizontalOffset + ViewportWidth || left + width <= HorizontalOffset))
         { if (!editorAwaitingPlacement) DismissEditor(false); return; }
-        if (PresentEditor is null && editorInvoker is { } tag)
+        if (currentTag.EditorPill is not { IsArrangeValid: true } pill || !pill.IsDescendantOf(this)) return;
+        var pillBounds = Rect.Intersect(new Rect(pill.RenderSize), currentTag.VisibleLabelClip.Bounds);
+        if (pillBounds.IsEmpty)
         {
-            var origin = tag.TranslatePoint(new Point(), this);
-            var visibleLeft = Math.Max(0, origin.X);
-            var visibleRight = Math.Min(ViewportWidth, origin.X + tag.RenderSize.Width);
+            if (!editorAwaitingPlacement) DismissEditor(false);
+            return;
+        }
+        var bounds = pill.TransformToAncestor(this).TransformBounds(pillBounds);
+        var visibleLeft = Math.Max(0, bounds.Left);
+        var visibleRight = Math.Min(ViewportWidth, bounds.Right);
+        if (visibleRight <= visibleLeft)
+        {
+            if (!editorAwaitingPlacement) DismissEditor(false);
+            return;
+        }
+        if (PresentEditor is null)
+        {
             EditorPopup.PlacementTarget = this;
-            EditorPopup.PlacementRectangle = new Rect(new Point(visibleLeft, origin.Y), new Size(Math.Max(0, visibleRight - visibleLeft), tag.RenderSize.Height));
+            EditorPopup.PlacementRectangle = new Rect(visibleLeft, bounds.Y, visibleRight - visibleLeft, bounds.Height);
         }
         if (editorAwaitingPlacement)
         {
             editorAwaitingPlacement = false;
-            if (PresentEditor is not null) PresentEditor(true, editorInvoker);
+            if (PresentEditor is not null) PresentEditor(true, pill);
             else EditorPopup.IsOpen = true;
         }
     }
@@ -108,9 +120,13 @@ public partial class OHsControlPointLane
     {
         if (e.Key == Key.Escape && ValueEditor.HandleEscape()) { e.Handled = true; DismissEditor(); }
     }
-    private void OnZoneClick(object sender, RoutedEventArgs e)
+    private void OnEditorPillClick(object sender, RoutedEventArgs e)
     {
-        if (suppressTagClick) { suppressTagClick = false; e.Handled = true; return; }
-        if (e.OriginalSource is OHsControlPointZone { Point: { } point }) { OpenEditor(point.Id); e.Handled = true; }
+        if (e.OriginalSource is not Button { IsEnabled: true } pill ||
+            FindZone(pill) is not { Point: { } point } zone || zone.EditorPill != pill ||
+            FindRealizedTag(point.Id) != zone) return;
+
+        OpenEditor(point.Id);
+        e.Handled = true;
     }
 }

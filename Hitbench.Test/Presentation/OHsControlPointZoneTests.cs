@@ -51,6 +51,13 @@ public class OHsControlPointZoneTests
         Assert.That(zone.Label, Does.Contain("Drum").And.Contain("4%"));
         Assert.That(AutomationProperties.GetName(zone), Does.Contain("disabled"));
         Assert.That(zone.IsEnabled, Is.True);
+        var pill = zone.EditorPill!;
+        UiControlContract.AssertStyle<Button>(pill, "OHsControlPointEditorPillStyle");
+        UiControlContract.AssertTemplate(pill, "OHsControlPointEditorPillTemplate");
+        Assert.That(pill.Content, Is.EqualTo(zone.Label));
+        Hitbench.Resources.Helpers.KeyboardNavigationPolicy.SetSuppressTabNavigation(lane, true);
+        Assert.That(pill.IsTabStop, Is.False);
+        Assert.That(pill.Focusable, Is.True);
     }
 
     [Test]
@@ -63,6 +70,7 @@ public class OHsControlPointZoneTests
         Assert.That(zone.PreviewVolume, Is.Null); Assert.That(zone.IsVolumeDragging, Is.False);
         Assert.That(zone.Label, Does.Contain("Soft").And.Contain("20%"));
         Assert.That(AutomationProperties.GetName(zone), Does.Contain("900").And.Contain("disabled"));
-        Assert.That(zone.ToolTip, Is.EqualTo(zone.Label));
+        Assert.That(zone.EditorPill!.ToolTip, Is.EqualTo(zone.Label));
+        Assert.That(AutomationProperties.GetName(zone.EditorPill), Does.Contain("900").And.Contain("disabled"));
     }
 }

@@ -66,6 +66,7 @@ public class OHsControlPointDragTests
             Assert.That(project.ControlPoints[0].Volume, Is.EqualTo(50));
             Assert.That(project.ControlPoints[1].Timestamp, Is.EqualTo(2000));
             Assert.That(lane.CompleteZoneGesture(), Is.EqualTo(commits));
+            Assert.That(lane.IsEditorOpen, Is.False);
             Assert.That(files.Writes, Is.EqualTo(commits ? 1 : 0));
             var changed = project.ControlPoints[gesture == "right edge" ? 1 : 0];
             Assert.That((changed.Timestamp, changed.Volume), Is.EqualTo((timestamp, volume)));
@@ -176,6 +177,27 @@ public class OHsControlPointDragTests
         finally { UiTestPump.Run(owner.DeactivateAsync()); }
     }
 
+    [TestCase(1000)]
+    [TestCase(2000)]
+    public void CompletingZoneClickLeavesEditorClosed(double pointerX)
+    {
+        var owner = WorkstationControlPointStateTests.Create(new()
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints = [new() { Timestamp = 2000 }]
+        }, new());
+        try
+        {
+            UiTestPump.Run(WorkstationControlPointStateTests.Ready(owner));
+            var lane = Connect(owner);
+            var id = owner.ControlPointsState!.Points.Single(p => p.IsOffsetAnchor).Id;
+            lane.BeginZoneGesture(id, new Point(pointerX, 20), 48);
+            Assert.That(lane.CompleteZoneGesture(), Is.False);
+            Assert.That(lane.IsEditorOpen, Is.False);
+        }
+        finally { UiTestPump.Run(owner.DeactivateAsync()); }
+    }
+
     [Test]
     public void BothAddEntryPointsAcceptCloseBoundariesButRejectDuplicateTimestamp()
     {
@@ -185,13 +207,13 @@ public class OHsControlPointDragTests
         {
             UiTestPump.Run(WorkstationControlPointStateTests.Ready(owner)); var lane = Connect(owner); owner.Position = TimeSpan.FromMilliseconds(1000);
             UiTestPump.Run(owner.AddControlPointCommand.ExecuteAsync(null));
-            Assert.That(project.ControlPoints.Single(p => !project.IsOffsetControlPoint(p)).Timestamp, Is.EqualTo(1000)); Assert.That(lane.IsEditorOpen, Is.True); lane.DismissEditor();
+            Assert.That(project.ControlPoints.Single(p => !project.IsOffsetControlPoint(p)).Timestamp, Is.EqualTo(1000)); Assert.That(lane.IsEditorOpen, Is.False);
             owner.Position = TimeSpan.FromMilliseconds(2000); lane.RequestAddAtMarker();
-            Assert.That(project.ControlPoints.Select(p => p.Timestamp), Is.EqualTo(new[] { 0, 1000, 2000 })); Assert.That(lane.IsEditorOpen, Is.True); lane.DismissEditor();
+            Assert.That(project.ControlPoints.Select(p => p.Timestamp), Is.EqualTo(new[] { 0, 1000, 2000 })); Assert.That(lane.IsEditorOpen, Is.False);
             var before = owner.ControlPointsState!.Revision;
             owner.Position = TimeSpan.FromMilliseconds(2125); lane.RequestAddAtMarker();
-            Assert.That(project.ControlPoints, Has.Count.EqualTo(4)); Assert.That(lane.IsEditorOpen, Is.True); Assert.That(lane.RejectionReason, Is.Null);
-            Assert.That(owner.ControlPointsState!.Revision, Is.EqualTo(before + 1)); lane.DismissEditor();
+            Assert.That(project.ControlPoints, Has.Count.EqualTo(4)); Assert.That(lane.IsEditorOpen, Is.False); Assert.That(lane.RejectionReason, Is.Null);
+            Assert.That(owner.ControlPointsState!.Revision, Is.EqualTo(before + 1));
             owner.Position = TimeSpan.FromMilliseconds(2000); lane.RequestAddAtMarker();
             Assert.That(lane.IsEditorOpen, Is.False); Assert.That(project.ControlPoints, Has.Count.EqualTo(4));
             var tag = lane.BringPointIntoView(owner.ControlPointsState.Points.First(p => !p.IsOffsetAnchor).Id)!;
@@ -251,8 +273,8 @@ public class OHsControlPointDragTests
             UiTestPump.Run(WorkstationControlPointStateTests.Ready(owner)); var lane = Connect(owner); var id = owner.ControlPointsState!.Points.First(p => !p.IsOffsetAnchor).Id;
             lane.BeginPointDrag(id, 500); lane.UpdatePointDrag(1500); Assert.That(lane.CompletePointDrag(), Is.True);
             var tag = lane.BringPointIntoView(id)!;
-            lane.HandlePointKey(System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.None, tag);
-            tag.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            lane.HandlePointKey(System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.None, tag.EditorPill);
+            tag.EditorPill!.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             Assert.That(lane.IsEditorOpen, Is.True); lane.DismissEditor();
         }
         finally { UiTestPump.Run(owner.DeactivateAsync()); }

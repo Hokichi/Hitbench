@@ -1,132 +1,374 @@
-<UserControl x:Class="Hitbench.Views.Pages.OHsControlPointLane"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:p="clr-namespace:Hitbench.Views.Pages"
- xmlns:c="clr-namespace:Hitbench.Resources.CustomControls"
- xmlns:popups="clr-namespace:Hitbench.Views.Popups"
- xmlns:h="clr-namespace:Hitbench.Resources.Helpers">
- <UserControl.Resources>
-  <ControlTemplate x:Key="OHsControlPointZoneTemplate" TargetType="p:OHsControlPointZone">
-   <Border Style="{StaticResource BaseBorderStyle}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0" Background="Transparent">
-    <Grid Style="{StaticResource BaseGridStyle}" Background="Transparent">
-     <Border Style="{StaticResource BaseBorderStyle}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1,0,0,0" IsHitTestVisible="False" />
-     <Grid x:Name="ZoneGraphics" Style="{StaticResource BaseGridStyle}" IsHitTestVisible="False" FlowDirection="LeftToRight">
-      <Path x:Name="ZoneFill" Fill="{TemplateBinding Background}" Data="{Binding FillGeometry, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Opacity="0.24" />
-      <Path x:Name="VolumeLine" Data="{Binding OutlineGeometry, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
-       Stroke="{DynamicResource Brush.Text.Secondary}" StrokeThickness="1" StrokeLineJoin="Round" StrokeStartLineCap="Square" StrokeEndLineCap="Square" />
-     </Grid>
-     <TextBlock Text="{Binding Label, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Foreground="{TemplateBinding Foreground}"
-       FontFamily="{TemplateBinding FontFamily}" FontWeight="{TemplateBinding FontWeight}" FontStyle="{TemplateBinding FontStyle}" FontSize="{TemplateBinding FontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Top" HorizontalAlignment="Left"
-       Margin="8,4,8,0" MaxWidth="{Binding VisibleLabelWidth, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Clip="{Binding VisibleLabelClip, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Style="{StaticResource BaseTextBlockStyle}" IsHitTestVisible="False">
-      <TextBlock.RenderTransform><TranslateTransform X="{Binding VisibleLabelInset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /></TextBlock.RenderTransform>
-     </TextBlock>
-     <Border x:Name="EditingCue" Style="{StaticResource BaseBorderStyle}" Background="{TemplateBinding Foreground}" Height="3" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False" />
+<UserControl
+    x:Class="Hitbench.Views.Pages.OHsControlPointLane"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="clr-namespace:Hitbench.Resources.CustomControls"
+    xmlns:h="clr-namespace:Hitbench.Resources.Helpers"
+    xmlns:p="clr-namespace:Hitbench.Views.Pages"
+    xmlns:popups="clr-namespace:Hitbench.Views.Popups">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="OHsControlPointEditorPillTemplate" TargetType="Button">
+            <Border
+                Padding="{TemplateBinding Padding}"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="4"
+                Style="{StaticResource BaseBorderStyle}">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontFamily="{TemplateBinding FontFamily}"
+                    FontSize="{TemplateBinding FontSize}"
+                    FontStyle="{TemplateBinding FontStyle}"
+                    FontWeight="{TemplateBinding FontWeight}"
+                    Foreground="{TemplateBinding Foreground}"
+                    Style="{StaticResource BaseTextBlockStyle}"
+                    Text="{TemplateBinding Content}"
+                    TextTrimming="CharacterEllipsis" />
+            </Border>
+        </ControlTemplate>
+        <Style
+            x:Key="OHsControlPointEditorPillStyle"
+            BasedOn="{StaticResource BaseButtonStyle}"
+            TargetType="Button">
+            <Setter Property="Template" Value="{StaticResource OHsControlPointEditorPillTemplate}" />
+            <Setter Property="Height" Value="{StaticResource Size.Control.Min}" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontFamily" Value="{DynamicResource Regular}" />
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Text.Secondary}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="True" />
+            <Setter Property="ToolTipService.ShowsToolTipOnKeyboardFocus" Value="True" />
+            <Style.Triggers>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="Transparent" />
+                </Trigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsEnabled" Value="True" />
+                        <Condition Property="IsMouseOver" Value="True" />
+                    </MultiTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource Brush.Background.Hover}" />
+                </MultiTrigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsEnabled" Value="True" />
+                        <Condition Property="IsMouseOver" Value="True" />
+                        <Condition Property="IsPressed" Value="True" />
+                    </MultiTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource Brush.Background.Pressed}" />
+                </MultiTrigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True" />
+                        <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
+                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <ControlTemplate x:Key="OHsControlPointZoneTemplate" TargetType="p:OHsControlPointZone">
+            <Border
+                Background="Transparent"
+                BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                BorderThickness="0"
+                Style="{StaticResource BaseBorderStyle}">
+                <Grid Background="Transparent" Style="{StaticResource BaseGridStyle}">
+                    <Border
+                        BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                        BorderThickness="1,0,0,0"
+                        IsHitTestVisible="False"
+                        Style="{StaticResource BaseBorderStyle}" />
+                    <Grid
+                        x:Name="ZoneGraphics"
+                        FlowDirection="LeftToRight"
+                        IsHitTestVisible="False"
+                        Style="{StaticResource BaseGridStyle}">
+                        <Path
+                            x:Name="ZoneFill"
+                            Data="{Binding FillGeometry, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                            Fill="{TemplateBinding Background}"
+                            Opacity="0.24" />
+                        <Path
+                            x:Name="VolumeLine"
+                            Data="{Binding OutlineGeometry, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                            Stroke="{DynamicResource Brush.Text.Secondary}"
+                            StrokeEndLineCap="Square"
+                            StrokeLineJoin="Round"
+                            StrokeStartLineCap="Square"
+                            StrokeThickness="1" />
+                    </Grid>
+                    <Button
+                        x:Name="PART_EditorPill"
+                        MaxWidth="{Binding VisibleLabelWidth, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        Margin="-8,4,0,0"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        AutomationProperties.HelpText="{Binding Path=(AutomationProperties.HelpText), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        Clip="{Binding VisibleLabelClip, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        Content="{Binding Label, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        Focusable="False"
+                        Style="{StaticResource OHsControlPointEditorPillStyle}"
+                        ToolTip="{Binding Label, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}">
+                        <Button.RenderTransform>
+                            <TranslateTransform X="{Binding VisibleLabelInset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
+                        </Button.RenderTransform>
+                    </Button>
+                    <Border
+                        x:Name="EditingCue"
+                        Height="3"
+                        VerticalAlignment="Top"
+                        Background="{TemplateBinding Foreground}"
+                        IsHitTestVisible="False"
+                        Style="{StaticResource BaseBorderStyle}"
+                        Visibility="Collapsed" />
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="ZoneFill" Property="Opacity" Value="0.36" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter TargetName="ZoneFill" Property="Opacity" Value="0.36" />
+                </Trigger>
+                <Trigger Property="IsVolumeDragging" Value="True">
+                    <Setter TargetName="ZoneFill" Property="Opacity" Value="0.44" />
+                    <Setter TargetName="VolumeLine" Property="StrokeThickness" Value="3" />
+                </Trigger>
+                <Trigger Property="IsEditing" Value="True">
+                    <Setter TargetName="EditingCue" Property="Visibility" Value="Visible" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Point.IsDisabled, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Value="True">
+                    <Setter TargetName="ZoneFill" Property="Opacity" Value="0.096" />
+                    <Setter TargetName="VolumeLine" Property="StrokeDashArray" Value="4,3" />
+                </DataTrigger>
+                <Trigger Property="IsInvalid" Value="True">
+                    <Setter TargetName="VolumeLine" Property="Stroke" Value="{DynamicResource Brush.Danger}" />
+                    <Setter TargetName="ZoneFill" Property="Opacity" Value="0" />
+                    <Setter TargetName="VolumeLine" Property="StrokeThickness" Value="3" />
+                    <Setter TargetName="VolumeLine" Property="StrokeDashArray" Value="1,1" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter TargetName="ZoneFill" Property="Fill" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                    <Setter TargetName="ZoneGraphics" Property="Opacity" Value="1" />
+                    <Setter TargetName="VolumeLine" Property="Stroke" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                </DataTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style
+            x:Key="OHsControlPointZoneStyle"
+            BasedOn="{StaticResource BaseControlStyle}"
+            TargetType="p:OHsControlPointZone">
+            <Setter Property="Template" Value="{StaticResource OHsControlPointZoneTemplate}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.OHs.ControlPoint.Normal}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.OHs.ControlPoint.Normal}" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Point.Sampleset, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="Soft">
+                    <Setter Property="Background" Value="{DynamicResource Brush.OHs.ControlPoint.Soft}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.OHs.ControlPoint.Soft}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Point.Sampleset, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="Drum">
+                    <Setter Property="Background" Value="{DynamicResource Brush.OHs.ControlPoint.Drum}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.OHs.ControlPoint.Drum}" />
+                </DataTrigger>
+                <Trigger Property="IsInvalid" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="OHsControlPointContentTemplate">
+            <p:OHsControlPointZone
+                FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}"
+                IsEnabled="{Binding IsMenuOwnerActive, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}"
+                IsMenuOwnerActive="{Binding IsMenuOwnerActive, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}"
+                Point="{Binding Mode=OneWay}"
+                Style="{StaticResource OHsControlPointZoneStyle}" />
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="OHsControlPointLaneItemsPanel">
+            <p:OHsControlPointLanePanel />
+        </ItemsPanelTemplate>
+        <Style
+            x:Key="OHsControlPointLaneItemsStyle"
+            BasedOn="{StaticResource BaseItemsControlStyle}"
+            TargetType="ItemsControl">
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Background.Deepened}" />
+            <Setter Property="ItemsPanel" Value="{StaticResource OHsControlPointLaneItemsPanel}" />
+            <Setter Property="ItemTemplate" Value="{StaticResource OHsControlPointContentTemplate}" />
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+        </Style>
+        <Style
+            x:Key="OHsControlPointLaneActionStyle"
+            BasedOn="{StaticResource OHsBalloonNeutralActionStyle}"
+            TargetType="c:BalloonButton">
+            <Setter Property="ShouldShowText" Value="True" />
+            <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="True" />
+            <Setter Property="IsTabStop" Value="True" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource OHsSampleManagerKeyboardFocusStyle}" />
+            <Setter Property="ToolTipService.ShowsToolTipOnKeyboardFocus" Value="True" />
+        </Style>
+        <Style
+            x:Key="OHsControlPointLaneRetryStyle"
+            BasedOn="{StaticResource OHsControlPointLaneActionStyle}"
+            TargetType="c:BalloonButton">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding State.SaveError, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State.SaveError, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <ContextMenu
+            x:Key="OHsControlPointZoneMenu"
+            AutomationProperties.Name="Control point actions"
+            Closed="OnZoneMenuClosed"
+            Style="{StaticResource OHsActionContextMenuStyle}">
+            <MenuItem
+                AutomationProperties.Name="{Binding DisableMenuHeader, Mode=OneWay}"
+                Command="{Binding SetPointDisabledCommand, Mode=OneWay}"
+                CommandParameter="{Binding MenuDisableRequest, Mode=OneWay}"
+                Header="{Binding DisableMenuHeader, Mode=OneWay}"
+                Style="{StaticResource OHsActionMenuItemStyle}" />
+            <MenuItem
+                AutomationProperties.Name="Add control point at playback marker"
+                Command="{Binding SplitPointCommand, Mode=OneWay}"
+                CommandParameter="{Binding MenuSplitRequest, Mode=OneWay}"
+                Header="Add"
+                Style="{StaticResource OHsActionMenuItemStyle}" />
+            <MenuItem
+                AutomationProperties.Name="Delete control point"
+                Command="{Binding DeletePointCommand, Mode=OneWay}"
+                CommandParameter="{Binding MenuDeleteRequest, Mode=OneWay}"
+                Header="Delete"
+                Style="{StaticResource OHsDestructiveActionMenuItemStyle}" />
+            <MenuItem
+                AutomationProperties.Name="{Binding ModeMenuHeader, Mode=OneWay}"
+                Command="{Binding SetPointCommand, Mode=OneWay}"
+                CommandParameter="{Binding MenuModeRequest, Mode=OneWay}"
+                Header="{Binding ModeMenuHeader, Mode=OneWay}"
+                Style="{StaticResource OHsActionMenuItemStyle}" />
+        </ContextMenu>
+        <Style
+            x:Key="OHsControlPointPlayheadHostStyle"
+            BasedOn="{StaticResource BaseGridStyle}"
+            TargetType="Grid">
+            <Setter Property="Width" Value="3.5" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="FlowDirection" Value="LeftToRight" />
+        </Style>
+        <Style
+            x:Key="OHsControlPointPlayheadOutlineStyle"
+            BasedOn="{StaticResource BaseBorderStyle}"
+            TargetType="Border">
+            <Setter Property="Background" Value="{Binding PlaybackMarkerOutlineBrush, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="OHsControlPointPlayheadStyle"
+            BasedOn="{StaticResource BaseBorderStyle}"
+            TargetType="Border">
+            <Setter Property="Width" Value="1.5" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{Binding PlaybackMarkerBrush, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="OHsControlPointLaneBorderStyle"
+            BasedOn="{StaticResource BaseBorderStyle}"
+            TargetType="Border">
+            <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Background.Deepened}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid
+        Background="Transparent"
+        ClipToBounds="True"
+        Style="{StaticResource BaseGridStyle}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Border SizeChanged="OnLaneViewportSizeChanged" Style="{StaticResource OHsControlPointLaneBorderStyle}">
+            <Grid Style="{StaticResource BaseGridStyle}">
+                <ItemsControl
+                    x:Name="PointItems"
+                    FlowDirection="LeftToRight"
+                    Style="{StaticResource OHsControlPointLaneItemsStyle}" />
+                <Grid
+                    x:Name="PlaybackMarker"
+                    Style="{StaticResource OHsControlPointPlayheadHostStyle}"
+                    Visibility="Collapsed">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="PlaybackMarkerTranslation" />
+                    </Grid.RenderTransform>
+                    <Border Style="{StaticResource OHsControlPointPlayheadOutlineStyle}" />
+                    <Border Style="{StaticResource OHsControlPointPlayheadStyle}" />
+                </Grid>
+            </Grid>
+        </Border>
+        <StackPanel Grid.Row="1" Style="{StaticResource BaseStackPanelStyle}">
+            <c:BalloonButton
+                HorizontalAlignment="Left"
+                AutomationProperties.Name="Retry control point save"
+                ButtonIcon="{StaticResource RegularRepeat}"
+                ButtonText="Retry save"
+                Click="OnRetrySaveClick"
+                IsEnabled="{Binding State.CanEdit, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}"
+                Style="{StaticResource OHsControlPointLaneRetryStyle}" />
+        </StackPanel>
+        <Popup
+            x:Name="EditorPopup"
+            AllowsTransparency="True"
+            Closed="OnEditorClosed"
+            Opened="OnEditorOpened"
+            Placement="Bottom"
+            PopupAnimation="None"
+            StaysOpen="False">
+            <popups:OHsControlPointEditor
+                x:Name="ValueEditor"
+                MinWidth="240"
+                MaxWidth="400"
+                PreviewKeyDown="OnEditorPreviewKeyDown" />
+        </Popup>
     </Grid>
-   </Border>
-   <ControlTemplate.Triggers>
-    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ZoneFill" Property="Opacity" Value="0.36" /></Trigger>
-    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="ZoneFill" Property="Opacity" Value="0.36" /></Trigger>
-    <Trigger Property="IsPressed" Value="True"><Setter TargetName="ZoneFill" Property="Opacity" Value="0.44" /></Trigger>
-    <Trigger Property="IsVolumeDragging" Value="True"><Setter TargetName="ZoneFill" Property="Opacity" Value="0.44" /><Setter TargetName="VolumeLine" Property="StrokeThickness" Value="3" /></Trigger>
-    <Trigger Property="IsEditing" Value="True"><Setter TargetName="EditingCue" Property="Visibility" Value="Visible" /></Trigger>
-    <DataTrigger Binding="{Binding Point.IsDisabled, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Value="True">
-     <Setter TargetName="ZoneFill" Property="Opacity" Value="0.096" /><Setter TargetName="VolumeLine" Property="StrokeDashArray" Value="4,3" />
-    </DataTrigger>
-    <Trigger Property="IsInvalid" Value="True"><Setter TargetName="VolumeLine" Property="Stroke" Value="{DynamicResource Brush.Danger}" /><Setter TargetName="ZoneFill" Property="Opacity" Value="0" /><Setter TargetName="VolumeLine" Property="StrokeThickness" Value="3" /><Setter TargetName="VolumeLine" Property="StrokeDashArray" Value="1,1" /></Trigger>
-    <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
-     <Setter TargetName="ZoneFill" Property="Fill" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
-     <Setter TargetName="ZoneGraphics" Property="Opacity" Value="1" /><Setter TargetName="VolumeLine" Property="Stroke" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-    </DataTrigger>
-   </ControlTemplate.Triggers>
-  </ControlTemplate>
-  <Style x:Key="OHsControlPointZoneStyle" TargetType="p:OHsControlPointZone" BasedOn="{StaticResource BaseButtonStyle}">
-   <Setter Property="Template" Value="{StaticResource OHsControlPointZoneTemplate}" />
-   <Setter Property="FontFamily" Value="{DynamicResource Regular}" />
-   <Setter Property="FontWeight" Value="Normal" /><Setter Property="FontSize" Value="{StaticResource FontSize.Label}" />
-   <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-   <Setter Property="Background" Value="{DynamicResource Brush.OHs.ControlPoint.Normal}" /><Setter Property="BorderBrush" Value="{DynamicResource Brush.OHs.ControlPoint.Normal}" />
-   <Setter Property="FocusVisualStyle" Value="{StaticResource OHsSampleManagerKeyboardFocusStyle}" />
-   <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="True" /><Setter Property="IsTabStop" Value="True" />
-   <Setter Property="ToolTipService.ShowsToolTipOnKeyboardFocus" Value="True" />
-   <Style.Triggers>
-    <DataTrigger Binding="{Binding Point.Sampleset, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="Soft"><Setter Property="Background" Value="{DynamicResource Brush.OHs.ControlPoint.Soft}" /><Setter Property="BorderBrush" Value="{DynamicResource Brush.OHs.ControlPoint.Soft}" /></DataTrigger>
-    <DataTrigger Binding="{Binding Point.Sampleset, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="Drum"><Setter Property="Background" Value="{DynamicResource Brush.OHs.ControlPoint.Drum}" /><Setter Property="BorderBrush" Value="{DynamicResource Brush.OHs.ControlPoint.Drum}" /></DataTrigger>
-    <Trigger Property="IsInvalid" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" /></Trigger>
-    <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
-     <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
-     <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-     <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-     <Setter Property="Opacity" Value="1" />
-    </DataTrigger>
-   </Style.Triggers>
-  </Style>
-  <DataTemplate x:Key="OHsControlPointContentTemplate">
-   <p:OHsControlPointZone Point="{Binding Mode=OneWay}" Style="{StaticResource OHsControlPointZoneStyle}"
-    FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}"
-    IsEnabled="{Binding IsMenuOwnerActive, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}"
-    IsMenuOwnerActive="{Binding IsMenuOwnerActive, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}" />
-  </DataTemplate>
-  <ItemsPanelTemplate x:Key="OHsControlPointLaneItemsPanel"><p:OHsControlPointLanePanel /></ItemsPanelTemplate>
-  <Style x:Key="OHsControlPointLaneItemsStyle" TargetType="ItemsControl" BasedOn="{StaticResource BaseItemsControlStyle}">
-   <Setter Property="Height" Value="48" /><Setter Property="Background" Value="{DynamicResource Brush.Background.Deepened}" /><Setter Property="ItemsPanel" Value="{StaticResource OHsControlPointLaneItemsPanel}" />
-   <Setter Property="ItemTemplate" Value="{StaticResource OHsControlPointContentTemplate}" />
-   <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" /><Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
-  </Style>
-  <Style x:Key="OHsControlPointLaneActionStyle" TargetType="c:BalloonButton" BasedOn="{StaticResource OHsBalloonNeutralActionStyle}">
-   <Setter Property="ShouldShowText" Value="True" /><Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="True" />
-   <Setter Property="IsTabStop" Value="True" /><Setter Property="FocusVisualStyle" Value="{StaticResource OHsSampleManagerKeyboardFocusStyle}" />
-   <Setter Property="ToolTipService.ShowsToolTipOnKeyboardFocus" Value="True" />
-  </Style>
-  <Style x:Key="OHsControlPointLaneRetryStyle" TargetType="c:BalloonButton" BasedOn="{StaticResource OHsControlPointLaneActionStyle}">
-   <Style.Triggers>
-    <DataTrigger Binding="{Binding State.SaveError, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-    <DataTrigger Binding="{Binding State.SaveError, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-   </Style.Triggers>
-  </Style>
-  <ContextMenu x:Key="OHsControlPointZoneMenu" Style="{StaticResource OHsActionContextMenuStyle}" AutomationProperties.Name="Control point actions" Closed="OnZoneMenuClosed">
-   <MenuItem Header="{Binding DisableMenuHeader, Mode=OneWay}" Style="{StaticResource OHsActionMenuItemStyle}" Command="{Binding SetPointDisabledCommand, Mode=OneWay}" CommandParameter="{Binding MenuDisableRequest, Mode=OneWay}" AutomationProperties.Name="{Binding DisableMenuHeader, Mode=OneWay}" />
-   <MenuItem Header="Add" Style="{StaticResource OHsActionMenuItemStyle}" Command="{Binding SplitPointCommand, Mode=OneWay}" CommandParameter="{Binding MenuSplitRequest, Mode=OneWay}" AutomationProperties.Name="Add control point at playback marker" />
-   <MenuItem Header="Delete" Style="{StaticResource OHsDestructiveActionMenuItemStyle}" Command="{Binding DeletePointCommand, Mode=OneWay}" CommandParameter="{Binding MenuDeleteRequest, Mode=OneWay}" AutomationProperties.Name="Delete control point" />
-   <MenuItem Header="{Binding ModeMenuHeader, Mode=OneWay}" Style="{StaticResource OHsActionMenuItemStyle}" Command="{Binding SetPointCommand, Mode=OneWay}" CommandParameter="{Binding MenuModeRequest, Mode=OneWay}" AutomationProperties.Name="{Binding ModeMenuHeader, Mode=OneWay}" />
-  </ContextMenu>
-  <Style x:Key="OHsControlPointPlayheadHostStyle" TargetType="Grid" BasedOn="{StaticResource BaseGridStyle}">
-   <Setter Property="Width" Value="3.5" /><Setter Property="HorizontalAlignment" Value="Left" />
-   <Setter Property="IsHitTestVisible" Value="False" /><Setter Property="Focusable" Value="False" />
-   <Setter Property="FlowDirection" Value="LeftToRight" />
-  </Style>
-  <Style x:Key="OHsControlPointPlayheadOutlineStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
-   <Setter Property="Background" Value="{Binding PlaybackMarkerOutlineBrush, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}" />
-   <Style.Triggers><DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
-  </Style>
-  <Style x:Key="OHsControlPointPlayheadStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
-   <Setter Property="Width" Value="1.5" /><Setter Property="HorizontalAlignment" Value="Center" />
-   <Setter Property="Background" Value="{Binding PlaybackMarkerBrush, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}" />
-   <Style.Triggers><DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True"><Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" /></DataTrigger></Style.Triggers>
-  </Style>
-  <Style x:Key="OHsControlPointLaneBorderStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
-   <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
-   <Setter Property="Background" Value="{DynamicResource Brush.Background.Deepened}" />
-   <Style.Triggers><DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True"><Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" /></DataTrigger></Style.Triggers>
-  </Style>
- </UserControl.Resources>
- <Grid Style="{StaticResource BaseGridStyle}" ClipToBounds="True" Background="Transparent">
-  <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-  <Border Style="{StaticResource OHsControlPointLaneBorderStyle}" SizeChanged="OnLaneViewportSizeChanged">
-   <Grid Style="{StaticResource BaseGridStyle}">
-  <ItemsControl x:Name="PointItems" Style="{StaticResource OHsControlPointLaneItemsStyle}" FlowDirection="LeftToRight" />
-  <Grid x:Name="PlaybackMarker" Style="{StaticResource OHsControlPointPlayheadHostStyle}" Visibility="Collapsed">
-   <Grid.RenderTransform><TranslateTransform x:Name="PlaybackMarkerTranslation" /></Grid.RenderTransform>
-   <Border Style="{StaticResource OHsControlPointPlayheadOutlineStyle}" />
-   <Border Style="{StaticResource OHsControlPointPlayheadStyle}" />
-  </Grid>
-   </Grid>
-  </Border>
-  <StackPanel Grid.Row="1" Style="{StaticResource BaseStackPanelStyle}">
-   <c:BalloonButton ButtonText="Retry save" ButtonIcon="{StaticResource RegularRepeat}" Click="OnRetrySaveClick" Style="{StaticResource OHsControlPointLaneRetryStyle}"
-    HorizontalAlignment="Left" IsEnabled="{Binding State.CanEdit, RelativeSource={RelativeSource AncestorType=p:OHsControlPointLane}, Mode=OneWay}" AutomationProperties.Name="Retry control point save" />
-  </StackPanel>
-  <Popup x:Name="EditorPopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" Opened="OnEditorOpened" Closed="OnEditorClosed">
-   <popups:OHsControlPointEditor x:Name="ValueEditor" MinWidth="240" MaxWidth="400" PreviewKeyDown="OnEditorPreviewKeyDown" />
-  </Popup>
- </Grid>
 </UserControl>

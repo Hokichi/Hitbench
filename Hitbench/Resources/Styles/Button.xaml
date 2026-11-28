@@ -247,7 +247,7 @@
                             x:Name="PART_ButtonText"
                             VerticalAlignment="Center"
                             FontFamily="{TemplateBinding FontFamily}"
-                            FontSize="{TemplateBinding FontSize}"
+                            FontSize="12"
                             FontStyle="{TemplateBinding FontStyle}"
                             FontWeight="{TemplateBinding FontWeight}"
                             Text="{TemplateBinding ButtonText}"

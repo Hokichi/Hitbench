@@ -18,7 +18,7 @@ public partial class OHsControlPointLane
 
     internal void BeginVolumeDrag(Guid id, double pointerY, double usableHeight)
     {
-        CancelVolumeDrag(); CancelPointDrag(); suppressTagClick = false;
+        CancelVolumeDrag(); CancelPointDrag();
         if (!IsMenuOwnerActive || State is not { CanEdit: true } state || !double.IsFinite(pointerY) ||
             !double.IsFinite(usableHeight) || usableHeight <= 0 || state.Points.FirstOrDefault(p => p.Id == id) is not { } point) return;
         volumeDragPointId = id; volumeContext = state.Context; volumeRevision = state.Revision; originalVolume = point.Volume;
@@ -37,7 +37,7 @@ public partial class OHsControlPointLane
             DismissEditor(false);
             if (volumeDragPointId != id) return;
             if (!(CapturePointer?.Invoke() ?? CaptureMouse())) { CancelVolumeDrag(); return; }
-            IsVolumePreviewActive = true; suppressTagClick = true;
+            IsVolumePreviewActive = true;
         }
         PreviewVolume = OHsControlPointLayout.GetDraggedVolume(originalVolume, startPointerY, pointerY, volumeHeight);
         if (volumeInvoker is { } zone) { zone.PreviewVolume = PreviewVolume; zone.IsVolumeDragging = true; }
