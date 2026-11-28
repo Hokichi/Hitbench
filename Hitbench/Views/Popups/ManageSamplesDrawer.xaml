@@ -152,13 +152,11 @@
             x:Key="OHsManageSamplesEditorStyle"
             BasedOn="{StaticResource RoundedTextInputStyle}"
             TargetType="TextBox">
+            <Setter Property="h:TextInputValidation.ShowErrorBorder" Value="False" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource OHsSampleManagerKeyboardFocusStyle}" />
             <Setter Property="IsTabStop" Value="True" />
             <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="True" />
             <Style.Triggers>
-                <Trigger Property="Validation.HasError" Value="True">
-                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
-                </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                     <Setter Property="Cursor" Value="Arrow" />
                 </Trigger>

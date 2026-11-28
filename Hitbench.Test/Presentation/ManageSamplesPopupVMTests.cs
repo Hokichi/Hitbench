@@ -123,6 +123,44 @@ public sealed class ManageSamplesPopupVMTests
         finally { await vm.DeactivateAsync(); }
     }
 
+    [TestCase("hit.wav", "KICK.wav", "kick")]
+    [TestCase("Mapset/hit.wav", "Mapset/KICK.wav", "kick")]
+    public async Task DuplicateDraftDisablesRenameInItsOwnFolder(string original, string existing, string duplicateStem)
+    {
+        var vm = CreateManager(new StubSampleFileService([original, existing]));
+        try
+        {
+            await vm.InitializeAsync(default);
+            var row = vm.Entries.Concat(vm.MapsetEntries).Single(entry => entry.FileName == original);
+            await vm.EditCommand.ExecuteAsync(row);
+
+            vm.DraftStem = duplicateStem;
+            Assert.That(vm.HasErrors, Is.True);
+            Assert.That(vm.RenameFeedbackText, Is.EqualTo("A file with that name already exists."));
+            Assert.That(vm.CommitRenameCommand.CanExecute(null), Is.False);
+
+            vm.DraftStem = "HIT";
+            Assert.That(vm.HasErrors, Is.False);
+            Assert.That(vm.CommitRenameCommand.CanExecute(null), Is.True);
+        }
+        finally { await vm.DeactivateAsync(); }
+    }
+
+    [Test]
+    public async Task SameStemInAnotherFolderOrWithAnotherExtensionDoesNotConflict()
+    {
+        var vm = CreateManager(new StubSampleFileService(["hit.wav", "kick.ogg", "Mapset/kick.wav"]));
+        try
+        {
+            await vm.InitializeAsync(default);
+            await vm.EditCommand.ExecuteAsync(vm.Entries.Single(row => row.FileName == "hit.wav"));
+            vm.DraftStem = "kick";
+            Assert.That(vm.HasErrors, Is.False);
+            Assert.That(vm.CommitRenameCommand.CanExecute(null), Is.True);
+        }
+        finally { await vm.DeactivateAsync(); }
+    }
+
     [Test]
     public async Task CloseRefusesDraftWithoutSaving()
     {
@@ -205,9 +243,14 @@ public sealed class ManageSamplesPopupVMTests
             var row = vm.Entries.Single();
             await vm.EditCommand.ExecuteAsync(row);
             vm.DraftStem = "kick";
-            messenger.Send(new ProjectSamplesChangedMessage(context, ["hit.wav", "other.wav"]));
+            messenger.Send(new ProjectSamplesChangedMessage(context, ["hit.wav", "kick.wav"]));
             Assert.That(vm.ActiveEdit, Is.SameAs(row));
             Assert.That(vm.DraftStem, Is.EqualTo("kick"));
+            Assert.That(vm.HasErrors, Is.True);
+            Assert.That(vm.CommitRenameCommand.CanExecute(null), Is.False);
+            messenger.Send(new ProjectSamplesChangedMessage(context, ["hit.wav", "other.wav"]));
+            Assert.That(vm.HasErrors, Is.False);
+            Assert.That(vm.CommitRenameCommand.CanExecute(null), Is.True);
             messenger.Send(new ProjectSamplesChangedMessage(context, ["other.wav"]));
             Assert.That(vm.ActiveEdit, Is.Null);
             Assert.That(vm.CanClose, Is.True);

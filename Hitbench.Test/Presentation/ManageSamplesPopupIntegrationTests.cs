@@ -80,19 +80,24 @@ public sealed class ManageSamplesPopupIntegrationTests
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var renameCalls = 0;
-        var files = new StubSampleFileService(["hit.wav"]) { Rename = (_, _, _, _) => { renameCalls++; return Task.FromResult("kick.wav"); } };
+        var files = new StubSampleFileService(["hit.wav", "snare.wav"]) { Rename = (_, _, _, _) => { renameCalls++; return Task.FromResult("kick.wav"); } };
         var vm = CreateManager(files); var drawer = new ManageSamplesDrawer(vm); var host = CreateHost(drawer);
         try
         {
             UiTestPump.Run(vm.InitializeAsync(default)); using var view = new InMemoryView(host, scheduleLayout: false);
-            UiTestPump.Run(vm.EditCommand.ExecuteAsync(vm.Entries.Single())); view.UpdateLayout();
-            var input = Descendants(view.Root).OfType<System.Windows.Controls.TextBox>().Single();
-            var save = Descendants(view.Root).OfType<BalloonButton>().Single(b => ReferenceEquals(b.Command, vm.CommitRenameCommand));
+            UiTestPump.Run(vm.EditCommand.ExecuteAsync(vm.Entries.Single(row => row.FileName == "hit.wav"))); view.UpdateLayout();
+            var input = Descendants(view.Root).OfType<System.Windows.Controls.TextBox>().Single(textBox => textBox.IsVisible);
+            var save = Descendants(view.Root).OfType<BalloonButton>().Single(b => b.IsVisible && ReferenceEquals(b.Command, vm.CommitRenameCommand));
             Assert.That(System.Windows.Automation.AutomationProperties.GetHelpText(input), Is.EqualTo("Enter to save, Esc to cancel"));
             input.Text = "CON";
             Assert.That(System.Windows.Automation.AutomationProperties.GetHelpText(input), Does.Contain("reserved by Windows"));
             Assert.That(save.IsEnabled, Is.False); Assert.That(System.Windows.Controls.Validation.GetHasError(input), Is.True);
             UiTestPump.Run(drawer.HandleEnterAsync()); Assert.That(renameCalls, Is.Zero); Assert.That(vm.ActiveEdit, Is.Not.Null);
+            input.Text = "SNARE";
+            Assert.That(System.Windows.Automation.AutomationProperties.GetHelpText(input), Is.EqualTo("A file with that name already exists."));
+            Assert.That(System.Windows.Controls.Validation.GetHasError(input), Is.True);
+            Assert.That(save.IsEnabled, Is.False);
+            UiTestPump.Run(drawer.HandleEnterAsync()); Assert.That(renameCalls, Is.Zero);
             input.Text = "kick"; Assert.That(save.IsEnabled, Is.True);
             UiTestPump.Run(drawer.HandleEnterAsync()); Assert.That(renameCalls, Is.EqualTo(1)); Assert.That(vm.ActiveEdit, Is.Null);
         }

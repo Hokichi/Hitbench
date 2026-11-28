@@ -30,7 +30,7 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
     public bool IsEmpty => !ManagedEntries.Any();
     public string EditExtension => ActiveEdit?.Extension ?? string.Empty;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(EditExtension))] private SampleManagementEntry? activeEdit;
-    [ObservableProperty] [CustomValidation(typeof(SampleFileNames), nameof(SampleFileNames.ValidateStem))]
+    [ObservableProperty] [CustomValidation(typeof(ManageSamplesPopupVM), nameof(ValidateRenameStem))]
     private string draftStem = string.Empty;
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private bool isBusy;
@@ -43,7 +43,7 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
     private string? renameFailure;
     public bool CanClose => CanAct();
     public bool CanEditDraft => CanInteract() && ActiveEdit is not null;
-    public bool CanCommitRename => CanEditDraft && !HasErrors && SampleFileNames.GetStemError(DraftStem) is null;
+    public bool CanCommitRename => CanEditDraft && !HasErrors;
     private bool CanEdit(SampleManagementEntry? entry) => CanInteract() && entry is not null && IsManagedRow(entry) &&
         (ActiveEdit is null || ReferenceEquals(ActiveEdit, entry) && CanCommitRename);
     private bool CanDelete(SampleManagementEntry? entry) => CanAct() && entry is not null && IsManagedRow(entry);
@@ -62,13 +62,32 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
         if (ActiveEdit is not null) ValidateDraft();
         NotifyEditingState();
     }
+    public static ValidationResult? ValidateRenameStem(string stem, ValidationContext context)
+    {
+        if (SampleFileNames.ValidateStem(stem, context) is { } error)
+            return error;
+        if (context.ObjectInstance is not ManageSamplesPopupVM { ActiveEdit: { } entry } manager)
+            return ValidationResult.Success;
+
+        var source = entry.FileName.Replace('\\', '/');
+        var destination = Path.Combine(Path.GetDirectoryName(source) ?? string.Empty, stem + entry.Extension)
+            .Replace('\\', '/');
+        if (string.Equals(source, destination, StringComparison.OrdinalIgnoreCase))
+            return ValidationResult.Success;
+
+        return manager.allSampleFiles.Any(file => string.Equals(file.Replace('\\', '/'), destination, StringComparison.OrdinalIgnoreCase))
+            ? new ValidationResult("A file with that name already exists.")
+            : ValidationResult.Success;
+    }
+
     private void ValidateDraft()
     {
         ValidateProperty(DraftStem, nameof(DraftStem));
-        ErrorMessage = SampleFileNames.GetStemError(DraftStem);
-        renameValidationMessage = ErrorMessage == SampleFileNames.InvalidStemCharactersError
+        var error = GetErrors(nameof(DraftStem)).FirstOrDefault()?.ErrorMessage;
+        ErrorMessage = error ?? renameFailure;
+        renameValidationMessage = error == SampleFileNames.InvalidStemCharactersError
             ? """A file name can't contain \ / : * ? " < > |"""
-            : ErrorMessage;
+            : error;
     }
     private void NotifyEditingState()
     {
@@ -168,7 +187,11 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
             var entry = current.GetValueOrDefault(name) ?? new(name); entry.FileName = name;
             if (Services.FileSystem.OHsMapsetSamples.IsMapsetSamplePath(name)) MapsetEntries.Add(entry); else Entries.Add(entry);
         }
-        if (ActiveEdit is { } active && !IsManagedRow(active)) ClearRenameDraft();
+        if (ActiveEdit is { } active)
+        {
+            if (IsManagedRow(active)) ValidateDraft();
+            else ClearRenameDraft();
+        }
         OnPropertyChanged(nameof(IsEmpty)); NotifyEditingState();
     }
     private Task PublishAsync(string? oldName = null, string? newName = null) => scheduler.InvokeAsync(() =>

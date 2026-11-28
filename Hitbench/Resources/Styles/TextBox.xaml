@@ -58,9 +58,13 @@
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
             </Trigger>
 
-            <Trigger Property="Validation.HasError" Value="True">
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="Validation.HasError" Value="True" />
+                    <Condition Property="helpers:TextInputValidation.ShowErrorBorder" Value="True" />
+                </MultiTrigger.Conditions>
                 <Setter TargetName="InputRoot" Property="BorderBrush" Value="{DynamicResource Brush.Border.Danger}" />
-            </Trigger>
+            </MultiTrigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
     <Style
