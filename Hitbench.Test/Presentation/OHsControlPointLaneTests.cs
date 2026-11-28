@@ -8,7 +8,7 @@ namespace Hitbench.Test.Presentation;
 public class OHsControlPointLaneTests
 {
     [Test]
-    public void SamplesetFadeUsesOffscreenNeighborsAndClearsOnSamplesetEdit()
+    public void SamplesetEditUpdatesAnOffscreenZoneAfterScrolling()
     {
         ControlPointSnapshot normal = new(Guid.NewGuid(), 0, 50, "Normal");
         ControlPointSnapshot soft = new(Guid.NewGuid(), 1000, 50, "Soft");
@@ -18,7 +18,7 @@ public class OHsControlPointLaneTests
         UiTestPump.Layout(lane, 1000, 180);
         Assert.That(lane.RealizedPointCount, Is.EqualTo(1));
         var first = lane.BringPointIntoView(normal.Id)!;
-        Assert.That(first.OutgoingSamplesetFade?.NeighborSampleset, Is.EqualTo("Soft"));
+        Assert.That(first.Label, Does.Contain("Normal"));
         UiControlContract.AssertStyle<OHsControlPointZone>(first, "OHsControlPointZoneStyle");
         UiControlContract.AssertTemplate(first, "OHsControlPointZoneTemplate");
 
@@ -26,15 +26,16 @@ public class OHsControlPointLaneTests
         lane.HorizontalOffset = 1000;
         UiTestPump.Layout(lane, 1000, 180);
         var second = lane.BringPointIntoView(soft.Id)!;
-        Assert.That(second.IncomingSamplesetFade?.NeighborSampleset, Is.EqualTo("Normal"));
-        Assert.That(second.OutgoingSamplesetFade, Is.Null);
+        Assert.That(second.Label, Does.Contain("Soft"));
 
         var state = lane.State!;
         lane.State = new(state.Context, [normal, soft with { Sampleset = "Normal" }], state.Revision + 1,
             true, null, false, null, 0, true);
         UiTestPump.Layout(lane, 1000, 180);
-        Assert.That(lane.BringPointIntoView(soft.Id)!.IncomingSamplesetFade, Is.Null);
-        Assert.That(lane.BringPointIntoView(normal.Id)!.OutgoingSamplesetFade, Is.Null);
+        var updated = lane.BringPointIntoView(soft.Id)!;
+        Assert.That(updated.Label, Does.Contain("Normal"));
+        Assert.That(System.Windows.Automation.AutomationProperties.GetName(updated), Does.Contain("Normal"));
+        Assert.That(lane.BringPointIntoView(normal.Id)!.Label, Does.Contain("Normal"));
     }
 
     [Test]

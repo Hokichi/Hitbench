@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Media;
 using Hitbench.Resources.DataModels;
 
 namespace Hitbench.Views.Pages;
@@ -10,16 +9,6 @@ namespace Hitbench.Views.Pages;
 /// <summary>A temporal zone retaining native button invocation and view-only volume preview.</summary>
 public sealed class OHsControlPointZone : Button
 {
-    private static readonly DependencyProperty IncomingSamplesetBrushProperty = RegisterSamplesetBrush("IncomingSamplesetBrush");
-    private static readonly DependencyProperty OutgoingSamplesetBrushProperty = RegisterSamplesetBrush("OutgoingSamplesetBrush");
-    private static readonly DependencyPropertyKey ZoneFillBrushPropertyKey = DependencyProperty.RegisterReadOnly(
-        nameof(ZoneFillBrush), typeof(Brush), typeof(OHsControlPointZone), new PropertyMetadata(null));
-    public static readonly DependencyProperty ZoneFillBrushProperty = ZoneFillBrushPropertyKey.DependencyProperty;
-    public Brush? ZoneFillBrush => (Brush?)GetValue(ZoneFillBrushProperty);
-
-    static OHsControlPointZone() => BackgroundProperty.OverrideMetadata(typeof(OHsControlPointZone),
-        new FrameworkPropertyMetadata(new PropertyChangedCallback(OnSamplesetBrushChanged)));
-
     public static readonly DependencyProperty CurveProperty = DependencyProperty.Register(nameof(Curve), typeof(OHsControlPointCurveProjection), typeof(OHsControlPointZone),
         new PropertyMetadata(null, (d, _) => ((OHsControlPointZone)d).RefreshText()));
     public OHsControlPointCurveProjection? Curve { get => (OHsControlPointCurveProjection?)GetValue(CurveProperty); set { if (!Equals(Curve, value)) SetValue(CurveProperty, value); } }
@@ -39,7 +28,6 @@ public sealed class OHsControlPointZone : Button
         new PropertyMetadata(null, (d, _) =>
         {
             var zone = (OHsControlPointZone)d;
-            zone.SetSamplesetFades(null, null);
             zone.Curve = null;
             zone.PreviewVolume = null;
             zone.IsVolumeDragging = false;
@@ -74,76 +62,6 @@ public sealed class OHsControlPointZone : Button
     public double VisibleLabelWidth => (double)GetValue(VisibleLabelWidthProperty);
     private readonly System.Windows.Media.RectangleGeometry visibleLabelClip = new();
     public System.Windows.Media.Geometry VisibleLabelClip => visibleLabelClip;
-    internal OHsControlPointSamplesetFade? IncomingSamplesetFade { get; private set; }
-    internal OHsControlPointSamplesetFade? OutgoingSamplesetFade { get; private set; }
-
-    private static DependencyProperty RegisterSamplesetBrush(string name) => DependencyProperty.Register(
-        name, typeof(Brush), typeof(OHsControlPointZone), new PropertyMetadata(null, OnSamplesetBrushChanged));
-
-    private static void OnSamplesetBrushChanged(DependencyObject element, DependencyPropertyChangedEventArgs args) =>
-        ((OHsControlPointZone)element).RefreshSamplesetFill();
-
-    internal void SetSamplesetFades(OHsControlPointSamplesetFade? incoming, OHsControlPointSamplesetFade? outgoing)
-    {
-        if (IncomingSamplesetFade == incoming && OutgoingSamplesetFade == outgoing) return;
-        var previousIncoming = IncomingSamplesetFade?.NeighborSampleset;
-        var previousOutgoing = OutgoingSamplesetFade?.NeighborSampleset;
-        IncomingSamplesetFade = incoming;
-        OutgoingSamplesetFade = outgoing;
-        UpdateResource(IncomingSamplesetBrushProperty, previousIncoming, incoming?.NeighborSampleset);
-        UpdateResource(OutgoingSamplesetBrushProperty, previousOutgoing, outgoing?.NeighborSampleset);
-        RefreshSamplesetFill();
-
-        void UpdateResource(DependencyProperty property, string? previous, string? current)
-        {
-            if (previous == current) return;
-            if (current is null) ClearValue(property);
-            else SetResourceReference(property, $"Brush.OHs.ControlPoint.{current}");
-        }
-    }
-
-    private void RefreshSamplesetFill()
-    {
-        if (ActualWidth <= 0 || Background is not SolidColorBrush ownBrush)
-        {
-            SetValue(ZoneFillBrushPropertyKey, Background);
-            return;
-        }
-
-        var incomingBrush = GetValue(IncomingSamplesetBrushProperty) as SolidColorBrush;
-        var outgoingBrush = GetValue(OutgoingSamplesetBrushProperty) as SolidColorBrush;
-        if ((IncomingSamplesetFade is null || incomingBrush is null) &&
-            (OutgoingSamplesetFade is null || outgoingBrush is null))
-        {
-            SetValue(ZoneFillBrushPropertyKey, Background);
-            return;
-        }
-
-        var fill = new LinearGradientBrush
-        {
-            MappingMode = BrushMappingMode.Absolute,
-            StartPoint = new Point(0, 0),
-            EndPoint = new Point(ActualWidth, 0),
-            ColorInterpolationMode = ColorInterpolationMode.ScRgbLinearInterpolation
-        };
-        var color = ownBrush.Color;
-        if (IncomingSamplesetFade is { } incoming && incomingBrush is not null)
-        {
-            fill.GradientStops.Add(new GradientStop(color * .5f + incomingBrush.Color * .5f, 0));
-            fill.GradientStops.Add(new GradientStop(color, incoming.HalfWidth / ActualWidth));
-        }
-        else fill.GradientStops.Add(new GradientStop(color, 0));
-
-        if (OutgoingSamplesetFade is { } outgoing && outgoingBrush is not null)
-        {
-            fill.GradientStops.Add(new GradientStop(color, 1 - outgoing.HalfWidth / ActualWidth));
-            fill.GradientStops.Add(new GradientStop(color * .5f + outgoingBrush.Color * .5f, 1));
-        }
-        else fill.GradientStops.Add(new GradientStop(color, 1));
-
-        fill.Freeze();
-        SetValue(ZoneFillBrushPropertyKey, fill);
-    }
 
     internal void SetVisibleLabelRange(double inset, double width, bool updateWidth = true, double? measuredWidth = null)
     {
@@ -196,6 +114,5 @@ public sealed class OHsControlPointZone : Button
     {
         base.OnRenderSizeChanged(sizeInfo);
         RefreshText();
-        RefreshSamplesetFill();
     }
 }

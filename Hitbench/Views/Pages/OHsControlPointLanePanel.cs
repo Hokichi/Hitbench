@@ -11,7 +11,6 @@ namespace Hitbench.Views.Pages;
 /// <summary>Recycles temporal intervals in the waveform's shared coordinates.</summary>
 public sealed class OHsControlPointLanePanel : VirtualizingPanel
 {
-    private const double MaximumSamplesetFadeHalfWidth = 40;
     private IReadOnlyList<OHsControlPointExtent> extents = [];
     private readonly RetainedTimelineViewport retainedViewport = new();
     private readonly TranslateTransform translation = new();
@@ -24,8 +23,6 @@ public sealed class OHsControlPointLanePanel : VirtualizingPanel
     internal Guid? PreviewVolumePointId { get; set; }
     internal int? PreviewVolume { get; set; }
     private IReadOnlyDictionary<Guid, OHsControlPointCurveProjection> curves = new Dictionary<Guid, OHsControlPointCurveProjection>();
-    private IReadOnlyDictionary<Guid, (OHsControlPointSamplesetFade? Incoming, OHsControlPointSamplesetFade? Outgoing)> samplesetFades =
-        new Dictionary<Guid, (OHsControlPointSamplesetFade?, OHsControlPointSamplesetFade?)>();
     internal Guid? PinnedPointId { get; set; }
     internal Guid? PreviewPointId { get; set; }
     internal double PreviewLeft { get; set; }
@@ -59,7 +56,6 @@ public sealed class OHsControlPointLanePanel : VirtualizingPanel
             points = points.Select(p => p.Id == volumeId ? p with { Volume = volume } : p).ToArray();
         curves = OHsControlPointLayout.GetCurveProjections(points, DurationMilliseconds).ToDictionary(p => p.PointId);
         var orderedExtents = OHsControlPointLayout.GetExtents(points, DurationMilliseconds, ContentWidth);
-        samplesetFades = OHsControlPointLayout.GetSamplesetFades(points, orderedExtents, MaximumSamplesetFadeHalfWidth);
         var byId = orderedExtents.ToDictionary(e => e.Id);
         extents = points.Where(p => byId.ContainsKey(p.Id)).Select(p => byId[p.Id]).ToArray();
         return extents;
@@ -116,11 +112,7 @@ public sealed class OHsControlPointLanePanel : VirtualizingPanel
             var child = InternalChildren[childIndex];
             child.Arrange(new(left, 0, width, finalSize.Height));
             if (OHsControlPointLane.FindChild<OHsControlPointZone>(child) is { } zone)
-            {
                 zone.Curve = curves.GetValueOrDefault(extent.Id);
-                var fade = samplesetFades.GetValueOrDefault(extent.Id);
-                zone.SetSamplesetFades(fade.Incoming, fade.Outgoing);
-            }
             SetZIndex(child, extent.Id == PinnedPointId || extent.Id == PreviewPointId ? 1 : 0);
         }
         translation.X = retainedViewport.Translation;

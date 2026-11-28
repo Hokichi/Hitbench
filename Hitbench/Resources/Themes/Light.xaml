@@ -85,9 +85,9 @@
     <Color x:Key="Color.Playhead">#151922</Color>
     <Color x:Key="Color.Node.SelectedOutline">#151922</Color>
 
-    <Color x:Key="Color.OHs.ControlPoint.Normal">#315AC6</Color>
-    <Color x:Key="Color.OHs.ControlPoint.Soft">#14786F</Color>
-    <Color x:Key="Color.OHs.ControlPoint.Drum">#7843B5</Color>
+    <Color x:Key="Color.OHs.ControlPoint.Normal">#925900</Color>
+    <Color x:Key="Color.OHs.ControlPoint.Soft">#00756A</Color>
+    <Color x:Key="Color.OHs.ControlPoint.Drum">#90245D</Color>
     <SolidColorBrush x:Key="Brush.OHs.ControlPoint.Normal" Color="{StaticResource Color.OHs.ControlPoint.Normal}" />
     <SolidColorBrush x:Key="Brush.OHs.ControlPoint.Soft" Color="{StaticResource Color.OHs.ControlPoint.Soft}" />
     <SolidColorBrush x:Key="Brush.OHs.ControlPoint.Drum" Color="{StaticResource Color.OHs.ControlPoint.Drum}" />

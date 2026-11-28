@@ -11,7 +11,7 @@
     <Grid Style="{StaticResource BaseGridStyle}" Background="Transparent">
      <Border Style="{StaticResource BaseBorderStyle}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1,0,0,0" IsHitTestVisible="False" />
      <Grid x:Name="ZoneGraphics" Style="{StaticResource BaseGridStyle}" IsHitTestVisible="False" FlowDirection="LeftToRight">
-      <Path x:Name="ZoneFill" Fill="{Binding ZoneFillBrush, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Data="{Binding FillGeometry, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Opacity="0.24" />
+      <Path x:Name="ZoneFill" Fill="{TemplateBinding Background}" Data="{Binding FillGeometry, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Opacity="0.24" />
       <Path x:Name="VolumeLine" Data="{Binding OutlineGeometry, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
        Stroke="{DynamicResource Brush.Text.Secondary}" StrokeThickness="1" StrokeLineJoin="Round" StrokeStartLineCap="Square" StrokeEndLineCap="Square" />
      </Grid>
