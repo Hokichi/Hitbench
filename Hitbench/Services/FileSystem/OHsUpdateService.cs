@@ -10,6 +10,7 @@ public sealed partial class OHsUpdateService(HttpClient http, string application
     string? installedTag, string? installedCommit) : IOHsUpdateService
 {
     private const string ApiRoot = "https://api.github.com/repos/Hokichi/Hitbench/";
+    private const string LatestAssetName = "hitbench-latest.zip";
     internal static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     public async Task<OHsUpdateRelease?> CheckAsync(CancellationToken token)
@@ -48,16 +49,27 @@ public sealed partial class OHsUpdateService(HttpClient http, string application
                 !DateTimeOffset.TryParse(Text(item, "published_at"), out var published) || !item.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) continue;
             var comparison = version.NumericVersion.CompareTo(installed.NumericVersion);
             if (comparison < 0 || comparison == 0 && (installedPublished is null || published <= installedPublished)) continue;
+            OHsUpdateRelease? candidate = null;
             foreach (var asset in assets.EnumerateArray())
             {
-                var expected = $"Hitbench-{version.Tag}-win-x64.zip";
-                if (Text(asset, "name") != expected || !asset.TryGetProperty("size", out var sizeValue) || !sizeValue.TryGetInt64(out var size) || size <= 0 ||
-                    !Uri.TryCreate(Text(asset, "browser_download_url"), UriKind.Absolute, out var uri) || !IsAssetUri(uri, version.Tag)) continue;
-                var id = item.TryGetProperty("id", out var idValue) && idValue.TryGetInt64(out var number) ? number : 0;
-                var candidate = new OHsUpdateRelease(version, published, id, "", uri, size, Text(asset, "digest"));
-                if (best is null || version.NumericVersion > best.Version.NumericVersion || version.NumericVersion == best.Version.NumericVersion &&
-                    (published > best.PublishedAt || published == best.PublishedAt && id > best.ReleaseId)) best = candidate;
+                var name = Text(asset, "name");
+                if (name is null || !asset.TryGetProperty("size", out var sizeValue) || sizeValue.ValueKind != JsonValueKind.Number ||
+                    !sizeValue.TryGetInt64(out var size) || size <= 0 ||
+                    !Uri.TryCreate(Text(asset, "browser_download_url"), UriKind.Absolute, out var uri) || !IsAssetUri(uri, version.Tag, name)) continue;
+
+                var isLatestAsset = name == LatestAssetName;
+                if (candidate is null || isLatestAsset)
+                {
+                    var id = item.TryGetProperty("id", out var idValue) && idValue.TryGetInt64(out var number) ? number : 0;
+                    candidate = new(version, published, id, "", uri, size, Text(asset, "digest"));
+                }
+                if (isLatestAsset) break;
             }
+
+            if (candidate is not null && (best is null || version.NumericVersion > best.Version.NumericVersion ||
+                version.NumericVersion == best.Version.NumericVersion &&
+                (published > best.PublishedAt || published == best.PublishedAt && candidate.ReleaseId > best.ReleaseId)))
+                best = candidate;
         }
         if (best is null) return null;
         var target = await ReadJsonAsync(ApiRoot + "git/ref/tags/" + Uri.EscapeDataString(best.Version.Tag), timeout.Token).ConfigureAwait(false);
@@ -90,7 +102,15 @@ public sealed partial class OHsUpdateService(HttpClient http, string application
     private static string? Text(JsonElement item, string name) => item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     private static bool Flag(JsonElement item, string name) => item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
     private static bool IsCommit(string? value) => value is not null && Regex.IsMatch(value, "\\A[0-9a-fA-F]{40,64}\\z");
-    private static bool IsAssetUri(Uri uri, string tag) => uri.Scheme == "https" && uri.Host == "github.com" && uri.IsDefaultPort &&
-        uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0 &&
-        Uri.UnescapeDataString(uri.AbsolutePath) == $"/Hokichi/Hitbench/releases/download/{tag}/Hitbench-{tag}-win-x64.zip";
+    private static bool IsAssetUri(Uri uri, string tag, string? assetName = null)
+    {
+        if (!uri.IsAbsoluteUri || uri.Scheme != "https" || uri.Host != "github.com" || !uri.IsDefaultPort ||
+            uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0) return false;
+
+        var path = Uri.UnescapeDataString(uri.AbsolutePath);
+        var releasePath = $"/Hokichi/Hitbench/releases/download/{tag}/";
+        var versionedName = $"Hitbench-{tag}-win-x64.zip";
+        return (assetName is null or LatestAssetName) && path == releasePath + LatestAssetName ||
+               (assetName is null || assetName == versionedName) && path == releasePath + versionedName;
+    }
 }

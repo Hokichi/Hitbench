@@ -9,6 +9,7 @@ namespace Hitbench.Test.Services;
 
 public sealed class OHsUpdateStagingTests
 {
+    private const string FixedNameUrl = "https://github.com/Hokichi/Hitbench/releases/download/1.2.4-beta/hitbench-latest.zip";
     private string root = null!;
     [SetUp] public void SetUp() => root = Directory.CreateTempSubdirectory("hitbench-stage-test-").FullName;
     [TearDown] public void TearDown() => Directory.Delete(root, true);
@@ -19,6 +20,8 @@ public sealed class OHsUpdateStagingTests
     [TestCase("https://github.com/Hokichi/Hitbench/releases/download/1.2.3/Hitbench-1.2.4-beta-win-x64.zip")]
     [TestCase("https://github.com/Hokichi/Hitbench/releases/download/1.2.4-beta/Other.zip")]
     [TestCase("https://github.com/Hokichi/Hitbench/releases/download/1.2.4-beta/Hitbench-1.2.4-beta-win-x64.zip?download=1")]
+    [TestCase("https://github.com/Hokichi/Hitbench/releases/latest/download/hitbench-latest.zip")]
+    [TestCase("https://github.com/Hokichi/Hitbench/releases/download/1.2.3/hitbench-latest.zip")]
     public void RejectsInvalidAssetUrlsBeforeDownload(string assetUrl)
     {
         var bytes = OHsUpdateTestData.Archive();
@@ -42,8 +45,10 @@ public sealed class OHsUpdateStagingTests
         using var http = Client(bytes);
         var values = new List<double>();
         var progress = new InlineProgress<double>(values.Add);
-        var staged = await new OHsUpdateService(http, root, root, "1.2.3", OHsUpdateTestData.Commit).StageAsync(
-            OHsUpdateTestData.Candidate(bytes.Length, "sha256:" + Convert.ToHexString(SHA256.HashData(bytes))), progress, default);
+        var release = OHsUpdateTestData.Candidate(bytes.Length, "sha256:" + Convert.ToHexString(SHA256.HashData(bytes)));
+        if (singleFile) release = release with { AssetUri = new(FixedNameUrl) };
+        var staged = await new OHsUpdateService(http, root, root, "1.2.3", OHsUpdateTestData.Commit)
+            .StageAsync(release, progress, default);
         Assert.That(File.Exists(Path.Combine(staged.PayloadDirectory, "Hitbench.exe")), Is.True);
         Assert.That(staged.Files, Does.Contain("hitbench-release.json"));
         foreach (var file in new[] { "Hitbench.dll", "Hitbench.runtimeconfig.json", "Hitbench.deps.json" })
@@ -64,13 +69,18 @@ public sealed class OHsUpdateStagingTests
             .StageAsync(OHsUpdateTestData.Candidate(bytes.Length), new InlineProgress<double>(_ => { }), default));
         Assert.That(Directory.GetFileSystemEntries(root), Is.Empty);
     }
-    [TestCase(1, null, false)] [TestCase(0, "sha256:0000", false)] [TestCase(0, null, true)]
-    public void RejectsSizeDigestAndIdentityMismatch(int extraSize, string? digest, bool wrongVersion)
+    [TestCase(1, null, false, "Update size mismatch.")]
+    [TestCase(0, "sha256:0000", false, "Update checksum mismatch.")]
+    [TestCase(0, null, true, "Update identity mismatch.")]
+    public void RejectsSizeDigestAndIdentityMismatch(int extraSize, string? digest, bool wrongVersion, string expectedMessage)
     {
         var bytes = OHsUpdateTestData.Archive(version: wrongVersion ? "9.9.9" : "1.2.4-beta");
         using var http = Client(bytes);
-        Assert.ThrowsAsync<InvalidDataException>(() => new OHsUpdateService(http, root, root, "1.2.3", OHsUpdateTestData.Commit)
-            .StageAsync(OHsUpdateTestData.Candidate(bytes.Length + extraSize, digest), new InlineProgress<double>(_ => { }), default));
+        var release = OHsUpdateTestData.Candidate(bytes.Length + extraSize, digest);
+        if (extraSize == 0) release = release with { AssetUri = new(FixedNameUrl) };
+        var error = Assert.ThrowsAsync<InvalidDataException>(() => new OHsUpdateService(http, root, root, "1.2.3", OHsUpdateTestData.Commit)
+            .StageAsync(release, new InlineProgress<double>(_ => { }), default));
+        Assert.That(error!.Message, Is.EqualTo(expectedMessage));
         Assert.That(Directory.GetFileSystemEntries(root), Is.Empty);
     }
     [Test]

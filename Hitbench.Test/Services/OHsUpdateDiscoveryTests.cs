@@ -6,6 +6,92 @@ namespace Hitbench.Test.Services;
 
 public sealed class OHsUpdateDiscoveryTests
 {
+    private const string DownloadRoot = "https://github.com/Hokichi/Hitbench/releases/download/";
+    private const string InstalledTag = "1.0.1-official";
+    private const string NewerTag = "1.0.2-official";
+    private const string FixedName = "hitbench-latest.zip";
+    private const string VersionedName = "Hitbench-1.0.2-official-win-x64.zip";
+    private const string FixedUrl = DownloadRoot + NewerTag + "/" + FixedName;
+    private const string VersionedUrl = DownloadRoot + NewerTag + "/" + VersionedName;
+
+    [Test]
+    public async Task DiscoversFixedNameRelease()
+    {
+        using var http = Client([OHsUpdateTestData.Release(NewerTag, "2026-11-29T01:00:00Z",
+            assets: [OHsUpdateTestData.Asset(FixedName, FixedUrl)])]);
+        var service = new OHsUpdateService(http, "unused", Path.GetTempPath(), InstalledTag, new string('b', 40));
+        var release = await service.CheckAsync(default);
+
+        Assert.That(release, Is.Not.Null);
+        Assert.That(release!.Version.Tag, Is.EqualTo(NewerTag));
+        Assert.That(release.SourceCommit, Is.EqualTo(OHsUpdateTestData.Commit));
+        Assert.That(release.AssetUri.AbsoluteUri, Is.EqualTo(FixedUrl));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PrefersFixedNameAsset(bool fixedFirst)
+    {
+        var fixedAsset = OHsUpdateTestData.Asset(FixedName, FixedUrl);
+        var versionedAsset = OHsUpdateTestData.Asset(VersionedName, VersionedUrl);
+        using var http = Client([OHsUpdateTestData.Release(NewerTag, "2026-11-29T01:00:00Z",
+            assets: fixedFirst ? [fixedAsset, versionedAsset] : [versionedAsset, fixedAsset])]);
+        var service = new OHsUpdateService(http, "unused", Path.GetTempPath(), InstalledTag, OHsUpdateTestData.Commit);
+
+        Assert.That((await service.CheckAsync(default))?.AssetUri.AbsoluteUri, Is.EqualTo(FixedUrl));
+    }
+
+    [TestCase(DownloadRoot + InstalledTag + "/" + FixedName, 100)]
+    [TestCase(VersionedUrl, 100)]
+    [TestCase(FixedUrl, 0)]
+    [TestCase(FixedUrl, "100")]
+    public async Task FallsBackToVersionedAsset(string invalidFixedUrl, object fixedSize)
+    {
+        using var http = Client([OHsUpdateTestData.Release(NewerTag, "2026-11-29T01:00:00Z",
+            assets: [OHsUpdateTestData.Asset(FixedName, invalidFixedUrl, fixedSize), OHsUpdateTestData.Asset(VersionedName, VersionedUrl, 200)])]);
+        var service = new OHsUpdateService(http, "unused", Path.GetTempPath(), InstalledTag, OHsUpdateTestData.Commit);
+        var release = await service.CheckAsync(default);
+
+        Assert.That(release, Is.Not.Null);
+        Assert.That(release!.AssetUri.AbsoluteUri, Is.EqualTo(VersionedUrl));
+        Assert.That(release.AssetSize, Is.EqualTo(200));
+    }
+
+    [TestCase("https://github.com/Hokichi/Hitbench/releases/latest/download/" + FixedName)]
+    [TestCase(DownloadRoot + InstalledTag + "/" + FixedName)]
+    [TestCase("https://example.com/Hokichi/Hitbench/releases/download/" + NewerTag + "/" + FixedName)]
+    [TestCase("https://github.com/Hokichi/osuHitsounder/releases/download/" + NewerTag + "/" + FixedName)]
+    [TestCase("http://github.com/Hokichi/Hitbench/releases/download/" + NewerTag + "/" + FixedName)]
+    [TestCase("https://github.com:444/Hokichi/Hitbench/releases/download/" + NewerTag + "/" + FixedName)]
+    [TestCase("https://user@github.com/Hokichi/Hitbench/releases/download/" + NewerTag + "/" + FixedName)]
+    [TestCase(FixedUrl + "?download=1")]
+    [TestCase(FixedUrl + "#download")]
+    public async Task IgnoresInvalidFixedNameUrls(string assetUrl)
+    {
+        using var http = new HttpClient(new OHsUpdateHttpHandler((request, _) =>
+        {
+            Assert.That(request.RequestUri!.AbsolutePath, Is.EqualTo("/repos/Hokichi/Hitbench/releases"));
+            return Task.FromResult(OHsUpdateTestData.Json(new[] { OHsUpdateTestData.Release(NewerTag, "2026-11-29T01:00:00Z",
+                assets: [OHsUpdateTestData.Asset(FixedName, assetUrl)]) }));
+        }));
+        var service = new OHsUpdateService(http, "unused", Path.GetTempPath(), InstalledTag, OHsUpdateTestData.Commit);
+
+        Assert.That(await service.CheckAsync(default), Is.Null);
+    }
+
+    [Test]
+    public async Task PrefersNewerReleaseAcrossAssetFormats()
+    {
+        using var http = Client([
+            OHsUpdateTestData.Release(NewerTag, "2026-11-29T01:00:00Z",
+                assets: [OHsUpdateTestData.Asset(FixedName, FixedUrl)]),
+            OHsUpdateTestData.Release("1.0.3-official", "2026-11-30T01:00:00Z", id: 2)
+        ]);
+        var service = new OHsUpdateService(http, "unused", Path.GetTempPath(), InstalledTag, OHsUpdateTestData.Commit);
+
+        Assert.That((await service.CheckAsync(default))?.Version.Tag, Is.EqualTo("1.0.3-official"));
+    }
+
     [Test]
     public async Task DiscoversNewerBetaFromCurrentRepository()
     {
