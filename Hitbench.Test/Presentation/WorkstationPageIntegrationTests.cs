@@ -380,9 +380,9 @@ public class WorkstationPageIntegrationTests
         vm.IsAdditionMode = true; view.UpdateLayout(); view.UpdateLayout();
         choices = ["kick.wav", "snare.wav"];
         UiTestPump.Run(vm.ImportSamplesAsync());
-        var selectors = FindVisualChildren<ComboBox>(page).Where(box => ReferenceEquals(box.DataContext, track)).ToArray();
-        Assert.That(selectors.Single(box => box.Name == "TrackAdditionSelector").SelectedItem, Is.EqualTo("Soft"));
-        Assert.That(selectors.Single(box => box.Name == "TrackAdditionSelector").Items.Cast<string>(),
+        var selectors = FindVisualChildren<SegmentedToggleGroup>(page).Where(box => ReferenceEquals(box.DataContext, track)).ToArray();
+        Assert.That(selectors.Single(box => box.Name == "TrackAdditionSelector").SelectedValue, Is.EqualTo("Soft"));
+        Assert.That(selectors.Single(box => box.Name == "TrackAdditionSelector").Items.Cast<SegmentedToggleOption>().Select(option => option.Value),
             Is.EqualTo(new[] { "None", "Normal", "Soft", "Drum" }));
         Assert.That(track.SelectedSampleFileName, Is.EqualTo("kick.wav"));
         Assert.That(track.Samples.Single().FileName, Is.EqualTo("kick.wav"));
@@ -406,20 +406,22 @@ public class WorkstationPageIntegrationTests
         using var view = new InMemoryView(new Window { Content = page, Width = width, Height = 900, FlowDirection = direction });
         UiTestPump.Run(page.LoadCompletion);
         vm.IsAdditionMode = true; view.UpdateLayout(); view.UpdateLayout();
-        var selectors = FindVisualChildren<ComboBox>(page).Where(box => ReferenceEquals(box.DataContext, first)).ToArray();
+        var selectors = FindVisualChildren<SegmentedToggleGroup>(page).Where(box => ReferenceEquals(box.DataContext, first)).ToArray();
         Assert.That(selectors.Select(box => box.Name), Does.Not.Contain("TrackSamplesetSelector"));
         var addition = selectors.Single(box => box.Name == "TrackAdditionSelector");
-        Assert.That(addition.Items.Cast<string>(), Is.EqualTo(new[] { "None", "Normal", "Soft", "Drum" }));
-        Assert.That(addition.SelectedItem, Is.EqualTo("Soft"));
-        Assert.That(addition.ItemTemplate, Is.Null, "Use the native full-string presentation for both selection and options.");
-        Assert.That(addition.Style, Is.SameAs(addition.FindResource("OHsWorkstationTrackMetadataComboBoxStyle")));
-        Assert.That(addition.Style, Is.SameAs(addition.FindResource("OHsWorkstationTrackMetadataComboBoxStyle")));
+        Assert.That(addition.Items.Cast<SegmentedToggleOption>().Select(option => option.Value), Is.EqualTo(new[] { "None", "Normal", "Soft", "Drum" }));
+        Assert.That(addition.SelectedValue, Is.EqualTo("Soft"));
+        UiControlContract.AssertStyle<SegmentedToggleGroup>(addition, typeof(SegmentedToggleGroup));
         Assert.That(addition.IsTabStop, Is.False);
         Assert.That(saves.Writes, Is.Zero);
-        addition.SelectedItem = "None";
+        var row = FindVisualChildren<OHsWorkstationTrackRow>(page).Single(candidate => ReferenceEquals(candidate.Track, first));
+        row.PresentSampleConfiguration = (_, _) => { };
+        Assert.That(row.OpenSampleConfiguration(), Is.True);
+        OHsSampleConfigurationPopupTests.ActivateOption(addition, "None");
         UiTestPump.Run(vm.FlushSavesAsync());
         Assert.That(first.Addition, Is.EqualTo("None"));
         Assert.That(node.FileName, Is.EqualTo("long-descriptive-sample-file-name-for-track-metadata.wav"));
+        row.CloseSampleConfiguration();
         var writes = saves.Writes;
         addition.DataContext = second;
         Assert.That(saves.Writes, Is.EqualTo(writes));

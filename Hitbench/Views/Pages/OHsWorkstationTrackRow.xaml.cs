@@ -51,7 +51,7 @@ public partial class OHsWorkstationTrackRow : UserControl
     private bool IsTrackMenuOrigin(DependencyObject? origin)
     {
         for (var current = origin; current is not null && current != this; current = current is Visual ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current))
-            if (current is BeatGridView or ComboBox || current is TextBox { IsReadOnly: false }) return false;
+            if (current is BeatGridView or ComboBox or SegmentedToggleOption || current is TextBox { IsReadOnly: false }) return false;
         return FindVisualChild<BalloonMenu>(this) is { IsEnabled: true };
     }
     private bool TryOpenTrackMenu(DependencyObject? origin)
@@ -169,7 +169,7 @@ public partial class OHsWorkstationTrackRow : UserControl
         if (ViewModel is null) return;
         if (sender is ToggleButton toggle) { OnTrackAuditionLoaded(toggle, new RoutedEventArgs()); return; }
         if (sender is ComboBox { Name: "TrackSampleFileSelector" } selector) OnSampleSelectorLoaded(selector, new RoutedEventArgs());
-        else if (sender is ComboBox metadata) OnTrackMetadataSelectorLoaded(metadata, new RoutedEventArgs());
+        else if (sender is SegmentedToggleGroup metadata) OnTrackMetadataSelectorLoaded(metadata, new RoutedEventArgs());
         else if (sender is Slider slider) OnVolumeSliderLoaded(slider, new RoutedEventArgs());
     }
 
@@ -200,18 +200,24 @@ public partial class OHsWorkstationTrackRow : UserControl
 
     private void OnTrackMetadataSelectorLoaded(object sender, RoutedEventArgs e)
     {
-        if (sender is not ComboBox { DataContext: Track track } selector) return;
-        selector.Tag = true;
-        selector.SetCurrentValue(ComboBox.SelectedItemProperty, selector.Name switch { "TrackSampleTypeSelector" => track.SampleType, _ => track.Addition });
-        selector.Tag = false;
+        if (sender is not SegmentedToggleGroup selector) return;
+        var track = selector.DataContext as Track;
+        selector.SetCurrentValue(SegmentedToggleGroup.SelectedValueProperty,
+            ReferenceEquals(selector, TrackSampleTypeSelector) ? (object?)track?.SampleType : track?.Addition);
     }
 
-    private void OnTrackMetadataSelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void OnTrackMetadataSelectionChanged(object sender, RoutedEventArgs e)
     {
-        if (sender is not ComboBox { DataContext: Track track } selector || !selector.IsLoaded && !IsSampleConfigurationOpen || selector.Tag is true) return;
-        if (selector.Name == "TrackSampleTypeSelector" && selector.SelectedItem is Hitbench.Core.Enums.SampleType type) { viewModel.SetTrackSampleType(track, type); return; }
-        if (selector.SelectedItem is not string value) return;
-        if (selector.Name == "TrackAdditionSelector") viewModel.SetTrackAddition(track, value);
+        if (sender is not SegmentedToggleGroup { IsEnabled: true, DataContext: Track track } selector ||
+            !IsSampleConfigurationOpen || !ReferenceEquals(track, Track) || ViewModel is not { } owner) return;
+
+        if (ReferenceEquals(selector, TrackSampleTypeSelector) && selector.SelectedValue is Hitbench.Core.Enums.SampleType type)
+            owner.SetTrackSampleType(track, type);
+        else if (ReferenceEquals(selector, TrackAdditionSelector) && selector.SelectedValue is string addition)
+            owner.SetTrackAddition(track, addition);
+
+        OnTrackMetadataSelectorLoaded(selector, e);
+        e.Handled = true;
     }
 
     private void OnVolumeSliderLoaded(object sender, RoutedEventArgs e)

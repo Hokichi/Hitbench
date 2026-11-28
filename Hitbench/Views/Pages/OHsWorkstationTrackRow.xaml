@@ -5,7 +5,7 @@
     xmlns:converters="clr-namespace:Hitbench.Resources.Converters"
     xmlns:customControls="clr-namespace:Hitbench.Resources.CustomControls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:entities="clr-namespace:Hitbench.Core.Entities;assembly=Hitbench.Core"
+    xmlns:enums="clr-namespace:Hitbench.Core.Enums;assembly=Hitbench.Core"
     xmlns:helpers="clr-namespace:Hitbench.Resources.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pages="clr-namespace:Hitbench.Views.Pages"
@@ -601,7 +601,7 @@
                 x:Name="SampleConfigurationContent"
                 DataContext="{Binding Track, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                 FlowDirection="{Binding FlowDirection, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                KeyboardNavigation.TabNavigation="Cycle"
+                helpers:KeyboardNavigationPolicy.SuppressTabNavigation="True"
                 PreviewKeyDown="OnSampleConfigurationKeyDown"
                 Style="{StaticResource OHsWorkstationSampleConfigurationSurfaceStyle}">
                 <StackPanel Style="{StaticResource BaseStackPanelStyle}">
@@ -609,36 +609,51 @@
                         x:Name="TrackSampleFileSelector"
                         Margin="0,0,0,8"
                         AutomationProperties.Name="Track sample"
+                        AutomationProperties.AcceleratorKey="Alt+F"
                         DataContextChanged="OnTrackControlDataContextChanged"
+                        DropDownOpened="OnSampleDropdownOpened"
                         IsEnabled="{Binding ViewModel.CanSelectTrackSample, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                         ItemContainerStyle="{StaticResource OHsWorkstationSampleChoiceStyle}"
                         ItemTemplate="{StaticResource OHsWorkstationSampleConfigurationFileTemplate}"
+                        ItemsPanel="{StaticResource OHsVirtualizedDrawerItemsPanel}"
                         ItemsSource="{Binding ViewModel.TrackSampleChoices, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                         Loaded="OnSampleSelectorLoaded"
+                        ScrollViewer.CanContentScroll="True"
                         SelectionChanged="OnSampleSelectionChanged"
                         Style="{StaticResource OHsWorkstationTrackMetadataComboBoxStyle}"
-                        ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}, Mode=OneWay}" />
-                    <ComboBox
+                        ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}, Mode=OneWay}"
+                        VirtualizingPanel.IsVirtualizing="True"
+                        VirtualizingPanel.ScrollUnit="Item"
+                        VirtualizingPanel.VirtualizationMode="Recycling" />
+                    <customControls:SegmentedToggleGroup
                         x:Name="TrackAdditionSelector"
                         Margin="0,0,0,8"
                         AutomationProperties.Name="Sampleset"
+                        AutomationProperties.AcceleratorKey="Alt+A"
                         DataContextChanged="OnTrackControlDataContextChanged"
                         IsEnabled="{Binding ViewModel.CanEditTracks, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                        ItemsSource="{x:Static entities:Track.AdditionOptions}"
                         Loaded="OnTrackMetadataSelectorLoaded"
-                        SelectionChanged="OnTrackMetadataSelectionChanged"
-                        Style="{StaticResource OHsWorkstationTrackMetadataComboBoxStyle}"
-                        ToolTip="Sampleset" />
-                    <ComboBox
+                        OptionSelected="OnTrackMetadataSelectionChanged"
+                        ToolTip="Sampleset (Alt+A)">
+                        <customControls:SegmentedToggleOption Content="None" Value="None" />
+                        <customControls:SegmentedToggleOption Content="Normal" Value="Normal" />
+                        <customControls:SegmentedToggleOption Content="Soft" Value="Soft" />
+                        <customControls:SegmentedToggleOption Content="Drum" Value="Drum" />
+                    </customControls:SegmentedToggleGroup>
+                    <customControls:SegmentedToggleGroup
                         x:Name="TrackSampleTypeSelector"
                         AutomationProperties.Name="Track sample type"
+                        AutomationProperties.AcceleratorKey="Alt+T"
                         DataContextChanged="OnTrackControlDataContextChanged"
                         IsEnabled="{Binding ViewModel.CanEditTracks, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                        ItemsSource="{x:Static entities:Track.SampleTypeOptions}"
                         Loaded="OnTrackMetadataSelectorLoaded"
-                        SelectionChanged="OnTrackMetadataSelectionChanged"
-                        Style="{StaticResource OHsWorkstationTrackMetadataComboBoxStyle}"
-                        ToolTip="Track sample type" />
+                        OptionSelected="OnTrackMetadataSelectionChanged"
+                        ToolTip="Track sample type (Alt+T)">
+                        <customControls:SegmentedToggleOption Content="Normal" Value="{x:Static enums:SampleType.Normal}" />
+                        <customControls:SegmentedToggleOption Content="Clap" Value="{x:Static enums:SampleType.Clap}" />
+                        <customControls:SegmentedToggleOption Content="Finish" Value="{x:Static enums:SampleType.Finish}" />
+                        <customControls:SegmentedToggleOption Content="Whistle" Value="{x:Static enums:SampleType.Whistle}" />
+                    </customControls:SegmentedToggleGroup>
                 </StackPanel>
             </Border>
         </Popup>

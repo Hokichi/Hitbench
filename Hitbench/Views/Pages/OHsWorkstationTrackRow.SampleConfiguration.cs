@@ -1,5 +1,7 @@
+using Hitbench.Resources.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -16,6 +18,7 @@ public partial class OHsWorkstationTrackRow
     private Window? configurationWindow;
     private DispatcherOperation? configurationDismissal;
     private DispatcherOperation? configurationOpening;
+    private DispatcherOperation? sampleDropdownOpeningScroll;
     private bool awaitingConfigurationInput;
 
     internal bool OpenSampleConfiguration()
@@ -51,7 +54,9 @@ public partial class OHsWorkstationTrackRow
         if (IsSampleConfigurationOpen)
         {
             IsSampleConfigurationOpen = false;
-            foreach (var selector in ConfigurationSelectors()) selector.SetCurrentValue(ComboBox.IsDropDownOpenProperty, false);
+            sampleDropdownOpeningScroll?.Abort();
+            sampleDropdownOpeningScroll = null;
+            TrackSampleFileSelector.SetCurrentValue(ComboBox.IsDropDownOpenProperty, false);
             if (PresentSampleConfiguration is { } present) present(false, this);
             else SampleConfigurationPopup.IsOpen = false;
             SampleConfigurationPopup.PlacementTarget = null;
@@ -126,11 +131,10 @@ public partial class OHsWorkstationTrackRow
     {
         if (!IsSampleConfigurationOpen) return false;
         // A nested native ComboBox handles its own first Escape before the containing popup closes.
-        if (dropdownIsOpen ?? ConfigurationSelectors().Any(selector => selector.IsDropDownOpen)) return false;
+        if (dropdownIsOpen ?? TrackSampleFileSelector.IsDropDownOpen) return false;
         CloseSampleConfiguration(); return true;
     }
 
-    private ComboBox[] ConfigurationSelectors() => [TrackSampleFileSelector, TrackAdditionSelector, TrackSampleTypeSelector];
     private void RefreshSampleConfigurationSelectors()
     {
         if (ViewModel is null || Track is null) return;
@@ -150,11 +154,69 @@ public partial class OHsWorkstationTrackRow
         });
         e.Handled = true;
     }
-    private void OnSampleConfigurationOpened(object? sender, EventArgs e) => TrackSampleFileSelector.Focus();
+    private void OnSampleConfigurationOpened(object? sender, EventArgs e)
+    {
+        (GetSampleConfigurationShortcutTarget(Key.F, ModifierKeys.Alt) ??
+            GetSampleConfigurationShortcutTarget(Key.A, ModifierKeys.Alt) ??
+            GetSampleConfigurationShortcutTarget(Key.T, ModifierKeys.Alt))?.Focus();
+    }
     private void OnSampleConfigurationClosed(object? sender, EventArgs e) => CloseSampleConfiguration(false);
     private void OnConfigurationWindowDeactivated(object? sender, EventArgs e) => InvalidateSampleConfiguration();
     private void OnSampleConfigurationKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && HandleSampleConfigurationEscape()) e.Handled = true;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.Escape && HandleSampleConfigurationEscape())
+            e.Handled = true;
+        else if (GetSampleConfigurationShortcutTarget(key, Keyboard.Modifiers) is { } target)
+        {
+            target.Focus();
+            e.Handled = true;
+        }
+    }
+    internal UIElement? GetSampleConfigurationShortcutTarget(Key key, ModifierKeys modifiers)
+    {
+        if (!IsSampleConfigurationOpen || TrackSampleFileSelector.IsDropDownOpen || modifiers != ModifierKeys.Alt)
+            return null;
+
+        return key switch
+        {
+            Key.F when TrackSampleFileSelector.IsEnabled => TrackSampleFileSelector,
+            Key.A => GetMetadataFocusTarget(TrackAdditionSelector),
+            Key.T => GetMetadataFocusTarget(TrackSampleTypeSelector),
+            _ => null
+        };
+    }
+
+    private void OnSampleDropdownOpened(object? sender, EventArgs e)
+    {
+        var token = configurationToken;
+        sampleDropdownOpeningScroll?.Abort();
+        sampleDropdownOpeningScroll = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            sampleDropdownOpeningScroll = null;
+            var selector = TrackSampleFileSelector;
+            if (!IsSampleConfigurationOpen || configurationToken != token || !selector.IsDropDownOpen ||
+                selector.Template?.FindName("PART_Popup", selector) is not Popup { Child: { } child } ||
+                FindVisualChild<ScrollViewer>(child) is not { } scrollViewer)
+                return;
+
+            scrollViewer.UpdateLayout();
+            ApplySampleDropdownOpeningScroll(selector, scrollViewer);
+        });
+    }
+
+    internal static void ApplySampleDropdownOpeningScroll(ComboBox selector, ScrollViewer scrollViewer)
+    {
+        var offset = Math.Clamp(selector.SelectedIndex, 0, scrollViewer.ScrollableHeight);
+        if (scrollViewer.VerticalOffset != offset)
+            scrollViewer.ScrollToVerticalOffset(offset);
+    }
+
+    private static SegmentedToggleOption? GetMetadataFocusTarget(SegmentedToggleGroup group)
+    {
+        if (!group.IsEnabled) return null;
+
+        var options = group.Items.OfType<SegmentedToggleOption>().Where(option => option.IsEnabled && option.Focusable);
+        return options.FirstOrDefault(option => option.IsSelected) ?? options.FirstOrDefault();
     }
 }

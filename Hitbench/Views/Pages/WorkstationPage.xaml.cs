@@ -314,6 +314,9 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
 
     internal bool HandlePlaybackKey(Key key, ModifierKeys modifiers, bool isRepeat, DependencyObject? origin)
     {
+        if (viewModel.IsSampleConfigurationOpen &&
+            key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.Space or Key.Enter or Key.F4)
+            return false;
         if (IsMarkerModeTransitionActive) return true;
         if (key == Key.F8 && modifiers == ModifierKeys.None && !IsTextInputOrigin(origin))
         {

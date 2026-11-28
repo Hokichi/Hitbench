@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Hitbench.Core.Entities;
 using Hitbench.Core.Enums;
+using Hitbench.Resources.CustomControls;
 using Hitbench.Views.Pages;
 using Hitbench.ViewModels.Shell;
 
@@ -90,14 +91,27 @@ public sealed class OHsSampleConfigurationPopupTests
         {
             Assert.That(row.OpenSampleConfiguration(), Is.True);
             var file = (ComboBox)row.FindName("TrackSampleFileSelector");
-            var addition = (ComboBox)row.FindName("TrackAdditionSelector");
-            var type = (ComboBox)row.FindName("TrackSampleTypeSelector");
-            foreach (var selector in new[] { file, addition, type })
+            var addition = row.FindName("TrackAdditionSelector");
+            var type = row.FindName("TrackSampleTypeSelector");
+            UiControlContract.AssertStyle<ComboBox>(file, "OHsWorkstationTrackMetadataComboBoxStyle");
+            Assert.That(file.ItemsPanel, Is.SameAs(file.FindResource("OHsVirtualizedDrawerItemsPanel")));
+            Assert.That(ScrollViewer.GetCanContentScroll(file), Is.True);
+            Assert.That(VirtualizingPanel.GetIsVirtualizing(file), Is.True);
+            Assert.That(VirtualizingPanel.GetVirtualizationMode(file), Is.EqualTo(VirtualizationMode.Recycling));
+            Assert.That(VirtualizingPanel.GetScrollUnit(file), Is.EqualTo(ScrollUnit.Item));
+            Assert.That(file.IsEnabled, Is.True);
+            Assert.That(addition, Is.TypeOf<SegmentedToggleGroup>());
+            Assert.That(type, Is.TypeOf<SegmentedToggleGroup>());
+            foreach (var group in new[] { (SegmentedToggleGroup)addition, (SegmentedToggleGroup)type })
             {
-                UiControlContract.AssertStyle<ComboBox>(selector, "OHsWorkstationTrackMetadataComboBoxStyle");
-                Assert.That(selector.IsEnabled, Is.True);
+                UiControlContract.AssertStyle<SegmentedToggleGroup>(group, typeof(SegmentedToggleGroup));
+                Assert.That(group.IsEnabled, Is.True);
+                foreach (var option in group.Items.Cast<SegmentedToggleOption>())
+                    UiControlContract.AssertStyle<SegmentedToggleOption>(option, typeof(SegmentedToggleOption));
             }
-            file.SelectedItem = file.Items.Cast<Hitbench.Resources.DataModels.OHsTrackSampleChoice>().Single(c => c.FileName == "b.wav"); addition.SelectedItem = "Soft"; type.SelectedItem = SampleType.Finish;
+            file.SelectedItem = file.Items.Cast<Hitbench.Resources.DataModels.OHsTrackSampleChoice>().Single(c => c.FileName == "b.wav");
+            ActivateOption((SegmentedToggleGroup)addition, "Soft");
+            ActivateOption((SegmentedToggleGroup)type, SampleType.Finish);
             Assert.That(track.SelectedSampleFileName, Is.EqualTo("b.wav"));
             Assert.That(track.Addition, Is.EqualTo("Soft")); Assert.That(track.SampleType, Is.EqualTo(SampleType.Finish));
             vm.SampleFiles.Clear(); vm.SampleFiles.Add("b.wav"); row.RefreshPresentation();
@@ -106,6 +120,82 @@ public sealed class OHsSampleConfigurationPopupTests
             Assert.That(row.IsSampleConfigurationOpen, Is.False);
         }
         finally { row.CloseSampleConfiguration(false); UiTestPump.Run(vm.DeactivateAsync()); }
+    }
+
+    internal static void ActivateOption(SegmentedToggleGroup group, object value)
+    {
+        var option = group.Items.Cast<SegmentedToggleOption>().Single(item => Equals(item.Value, value));
+        option.SetCurrentValue(SegmentedToggleOption.IsCheckedProperty, true);
+    }
+
+    [Test]
+    public void SampleConfigurationShortcutsResolveEnabledTargetsWithoutTabStops()
+    {
+        var track = new Track { Addition = "Soft", SampleType = SampleType.Finish };
+        var (vm, row, view) = Create(track);
+        using (view) try
+        {
+            Assert.That(row.OpenSampleConfiguration(), Is.True);
+            var file = row.FindName("TrackSampleFileSelector");
+            Assert.That(row.GetSampleConfigurationShortcutTarget(Key.F, ModifierKeys.Alt), Is.SameAs(file));
+            foreach (var (key, selected) in new (Key, object)[] { (Key.A, "Soft"), (Key.T, SampleType.Finish) })
+            {
+                var option = (SegmentedToggleOption)row.GetSampleConfigurationShortcutTarget(key, ModifierKeys.Alt)!;
+                Assert.That(option.Value, Is.EqualTo(selected));
+                Assert.That(option.IsTabStop, Is.False);
+            }
+            Assert.That(row.GetSampleConfigurationShortcutTarget(Key.A, ModifierKeys.None), Is.Null);
+            vm.IsReturning = true;
+            Assert.That(row.GetSampleConfigurationShortcutTarget(Key.F, ModifierKeys.Alt), Is.Null);
+            Assert.That(row.GetSampleConfigurationShortcutTarget(Key.A, ModifierKeys.Alt), Is.Null);
+        }
+        finally { row.CloseSampleConfiguration(); UiTestPump.Run(vm.DeactivateAsync()); }
+    }
+
+    [Test]
+    public void SampleConfigurationLeavesNavigationKeysToPopupControls()
+    {
+        var (vm, row, view) = Create(new Track());
+        using (view) try
+        {
+            var page = new WorkstationPage(vm);
+            Assert.That(row.OpenSampleConfiguration(), Is.True);
+            foreach (var key in new[] { Key.Left, Key.Right, Key.Up, Key.Down, Key.Home, Key.End, Key.Space, Key.Enter, Key.F4 })
+                Assert.That(page.HandlePlaybackKey(key, ModifierKeys.None, false, null), Is.False, key.ToString());
+        }
+        finally { row.CloseSampleConfiguration(); UiTestPump.Run(vm.DeactivateAsync()); }
+    }
+
+    [Test]
+    public void SampleDropdownOpeningScrollUsesSelectionWithinNaturalRange()
+    {
+        var items = new[] { "Default" }.Concat(Enumerable.Range(1, 11).Select(index => $"{index}.wav")).ToArray();
+        var selector = new ComboBox { ItemsSource = items };
+        const int rowHeight = 20;
+        const int rowsPerViewport = 4;
+        var panel = new StackPanel();
+        foreach (var item in items)
+            panel.Children.Add(new Border { Height = rowHeight, Child = new TextBlock { Text = item } });
+        var scroll = new ScrollViewer
+        {
+            CanContentScroll = true,
+            Content = panel,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        UiTestPump.Layout(scroll, 200, rowsPerViewport * rowHeight);
+        Assert.That(scroll.ViewportHeight, Is.EqualTo(rowsPerViewport));
+
+        foreach (var (selectedIndex, expectedOffset) in new[] { (4, 4), (9, 8), (11, 8), (0, 0), (6, 6), (-1, 0) })
+        {
+            selector.SelectedIndex = selectedIndex;
+            var selected = selector.SelectedItem;
+            OHsWorkstationTrackRow.ApplySampleDropdownOpeningScroll(selector, scroll);
+            UiTestPump.Layout(scroll, 200, rowsPerViewport * rowHeight);
+            Assert.That(scroll.VerticalOffset, Is.EqualTo(expectedOffset), $"Selected index {selectedIndex}");
+            Assert.That(selector.Items.Cast<string>(), Is.EqualTo(items));
+            Assert.That(selector.SelectedItem, Is.SameAs(selected));
+        }
     }
 
     [Test]
