@@ -25,9 +25,10 @@ public sealed class ManageSamplesEmptyStateTests
         {
             using var view = new InMemoryView(host, scheduleLayout: false);
             var groups = new[] { vm.SkinDefaultEntries, vm.MapsetEntries, vm.Entries };
+            var copy = new[] { "No samples found", "This mapset has no samples.", "No project samples yet. Add one to build a track." };
             var labels = new[] { "SkinDefaultsExpander", "MapsetSamplesExpander", "ProjectSamplesExpander" }
-                .Select(name => Descendants((Expander)drawer.FindName(name)).OfType<TextBlock>()
-                    .Single(text => text.Text == "No samples found")).ToArray();
+                .Select((name, index) => Descendants((Expander)drawer.FindName(name)).OfType<TextBlock>()
+                    .Single(text => text.Text == copy[index])).ToArray();
             void Check()
             {
                 view.UpdateLayout();

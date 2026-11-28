@@ -15,6 +15,22 @@
                 <Trigger Property="IsKeyboardFocusWithin" Value="True">
                     <Setter Property="Background" Value="{DynamicResource Brush.Background.Hover}"/>
                 </Trigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding ShowWaveformBacking, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="False"/>
+                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding ShowWaveformBacking, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="False"/>
+                        <Condition Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}"/>
+                </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"/>
                     <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"/>
@@ -25,6 +41,10 @@
             <Setter Property="TextWrapping" Value="NoWrap"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Style.Triggers>
+                <DataTrigger Binding="{Binding UseSideActionsLayout, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
+                    <Setter Property="TextWrapping" Value="Wrap"/>
+                    <Setter Property="TextTrimming" Value="None"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsEditing, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
                     <Setter Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
@@ -52,8 +72,14 @@
             </Style.Triggers>
         </Style>
         <Style x:Key="OHsSampleRowActionsStyle" TargetType="ContentPresenter" BasedOn="{StaticResource BaseContentPresenterStyle}">
+            <Setter Property="Grid.Row" Value="1"/>
             <Setter Property="Content" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}"/>
             <Style.Triggers>
+                <DataTrigger Binding="{Binding UseSideActionsLayout, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
+                    <Setter Property="Grid.Row" Value="0"/>
+                    <Setter Property="Grid.RowSpan" Value="2"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding ActionsTemplate, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="{x:Null}">
                     <Setter Property="Content" Value="{x:Null}"/>
                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -68,21 +94,41 @@
                     <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"/>
                     <Setter Property="TextElement.Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding ShowWaveformBacking, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="False">
+                    <Setter Property="Background" Value="Transparent"/>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="OHsSampleRowPlayStyle" TargetType="c:BalloonButton" BasedOn="{StaticResource OHsBalloonNeutralActionStyle}">
+            <Setter Property="Grid.Row" Value="1"/>
             <Setter Property="ButtonIcon" Value="{StaticResource MediaPlay}"/>
             <Setter Property="ButtonText" Value="Play"/>
             <Setter Property="ShouldShowText" Value="False"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource OHsSampleManagerKeyboardFocusStyle}"/>
             <Setter Property="ToolTipService.ShowsToolTipOnKeyboardFocus" Value="True"/>
             <Style.Triggers>
+                <DataTrigger Binding="{Binding UseSideActionsLayout, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
+                    <Setter Property="Grid.Row" Value="0"/>
+                    <Setter Property="Grid.RowSpan" Value="2"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding ShowPlayButton, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="False">
                     <Setter Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsPlaying, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
                     <Setter Property="ButtonIcon" Value="{StaticResource MediaPause}"/>
                     <Setter Property="ButtonText" Value="Pause"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OHsSampleRowNameLayoutStyle" TargetType="Grid" BasedOn="{StaticResource BaseGridStyle}">
+            <Setter Property="Grid.ColumnSpan" Value="3"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding UseSideActionsLayout, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
+                    <Setter Property="Grid.ColumnSpan" Value="1"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsEditing, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
+                    <Setter Property="Grid.ColumnSpan" Value="3"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -98,7 +144,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <Grid Grid.ColumnSpan="3" Style="{StaticResource BaseGridStyle}">
+            <Grid Style="{StaticResource OHsSampleRowNameLayoutStyle}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -110,8 +156,8 @@
             <Border Grid.Row="1" Margin="{Binding WaveformMargin, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Style="{StaticResource OHsSampleRowWaveformBacking}">
                 <c:WaveformView Height="32" Data="{Binding Waveform, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" ShowPlaybackMarker="False" CenterWaveform="True" WaveformBrush="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}, Mode=OneWay}" IsHitTestVisible="False"/>
             </Border>
-            <c:BalloonButton x:Name="PlayAction" Grid.Row="1" Grid.Column="1" Style="{StaticResource OHsSampleRowPlayStyle}" Command="{Binding PlayCommand, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" CommandParameter="{Binding PlayCommandParameter, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" AutomationProperties.Name="{Binding FileName, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay, StringFormat=Play or pause {0}}" ToolTip="{Binding FileName, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay, StringFormat=Play or pause {0}}"/>
-            <ContentPresenter Grid.Row="1" Grid.Column="2" ContentTemplate="{Binding ActionsTemplate, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Style="{StaticResource OHsSampleRowActionsStyle}"/>
+            <c:BalloonButton x:Name="PlayAction" Grid.Column="1" Style="{StaticResource OHsSampleRowPlayStyle}" Command="{Binding PlayCommand, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" CommandParameter="{Binding PlayCommandParameter, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" AutomationProperties.Name="{Binding FileName, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay, StringFormat=Play or pause {0}}" ToolTip="{Binding FileName, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay, StringFormat=Play or pause {0}}"/>
+            <ContentPresenter Grid.Column="2" ContentTemplate="{Binding ActionsTemplate, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Style="{StaticResource OHsSampleRowActionsStyle}"/>
         </Grid>
     </Border>
 </UserControl>

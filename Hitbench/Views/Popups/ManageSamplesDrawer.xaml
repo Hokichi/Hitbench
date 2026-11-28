@@ -6,9 +6,34 @@
     xmlns:h="clr-namespace:Hitbench.Resources.Helpers"
     Style="{StaticResource BaseControlStyle}">
     <UserControl.Resources>
+        <Style x:Key="OHsManageSamplesSupportingTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextStyle}">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        </Style>
+        <Style x:Key="OHsManageSamplesSectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextStyle}">
+            <Setter Property="FontFamily" Value="{DynamicResource Bold}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Title}" />
+        </Style>
+        <DataTemplate x:Key="OHsManageSamplesSectionHeaderTemplate">
+            <Grid Style="{StaticResource BaseGridStyle}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource OHsManageSamplesSectionTitleStyle}" Text="{Binding Mode=OneWay}" />
+                <TextBlock Grid.Column="1" Margin="8,0" VerticalAlignment="Center"
+                           AutomationProperties.Name="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}, Mode=OneWay, StringFormat=Sample count {0}}"
+                           Style="{StaticResource OHsManageSamplesSupportingTextStyle}"
+                           Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}, Mode=OneWay}" />
+            </Grid>
+        </DataTemplate>
+        <Style x:Key="OHsManageSamplesFooterDividerStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
+        </Style>
         <Style
             x:Key="OHsManageSamplesEmptyTextStyle"
-            BasedOn="{StaticResource BodyTextStyle}"
+            BasedOn="{StaticResource OHsManageSamplesSupportingTextStyle}"
             TargetType="TextBlock">
             <Setter Property="Visibility" Value="Collapsed" />
             <Style.Triggers>
@@ -42,6 +67,16 @@
             BasedOn="{StaticResource BaseControlStyle}"
             TargetType="c:OHsSampleRow">
             <Setter Property="WaveformMargin" Value="0,4" />
+            <Setter Property="ShowWaveformBacking" Value="False" />
+            <Setter Property="UseSideActionsLayout" Value="True" />
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="{StaticResource Opacity.Disabled}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
         <Style
             x:Key="OHsManageSamplesDragSourceStyle"
@@ -80,18 +115,7 @@
                 <TextBlock Style="{StaticResource OHsManageSamplesDragTagNameStyle}" Text="{Binding SampleName, Mode=OneWay}" />
             </Border>
         </DataTemplate>
-        <DataTemplate x:Key="OHsManageSamplesSkinRowTemplate">
-            <c:OHsSampleRow
-                FileName="{Binding DisplayFileName, Mode=OneWay}"
-                FileToolTip="{Binding DisplayFileName, Mode=OneWay}"
-                IsEnabled="{Binding IsInteractionEnabled, Mode=OneWay}"
-                IsPlaying="{Binding IsPlaying, Mode=OneWay}"
-                PlayCommand="{Binding DataContext.PlayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
-                PlayCommandParameter="{Binding Mode=OneWay}"
-                Style="{StaticResource OHsManageSamplesRowStyle}"
-                Waveform="{Binding Waveform, Mode=OneWay}"
-                WaveformRequested="OnSharedWaveformRequested" />
-        </DataTemplate>
+
         <ObjectDataProvider x:Key="OHsManageSamplesOwner" />
         <Style
             x:Key="OHsManageSamplesPrimaryActionStyle"
@@ -163,6 +187,22 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <DataTemplate x:Key="OHsManageSamplesSkinActionsTemplate">
+            <c:BalloonMenu IsEnabled="False" Style="{StaticResource OHsManageSamplesMenuStyle}" />
+        </DataTemplate>
+        <DataTemplate x:Key="OHsManageSamplesSkinRowTemplate">
+            <c:OHsSampleRow
+                ActionsTemplate="{StaticResource OHsManageSamplesSkinActionsTemplate}"
+                FileName="{Binding DisplayFileName, Mode=OneWay}"
+                FileToolTip="{Binding DisplayFileName, Mode=OneWay}"
+                IsEnabled="{Binding IsInteractionEnabled, Mode=OneWay}"
+                IsPlaying="{Binding IsPlaying, Mode=OneWay}"
+                PlayCommand="{Binding DataContext.PlayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
+                PlayCommandParameter="{Binding Mode=OneWay}"
+                Style="{StaticResource OHsManageSamplesRowStyle}"
+                Waveform="{Binding Waveform, Mode=OneWay}"
+                WaveformRequested="OnSharedWaveformRequested" />
+        </DataTemplate>
         <Style
             x:Key="OHsManageSamplesConfirmRenameStyle"
             BasedOn="{StaticResource OHsManageSamplesActionStyle}"
@@ -309,6 +349,8 @@
                     Grid.Row="0"
                     AutomationProperties.Name="Skin Defaults"
                     Header="Skin Defaults"
+                    HeaderTemplate="{StaticResource OHsManageSamplesSectionHeaderTemplate}"
+                    Tag="{Binding SkinDefaultEntries.Count, Mode=OneWay}"
                     IsExpanded="True"
                     Style="{StaticResource OHsManageSamplesSkinExpanderStyle}">
                     <Grid Style="{StaticResource BaseGridStyle}">
@@ -320,10 +362,9 @@
                         <TextBlock
                             Margin="0,4"
                             DataContext="{Binding ElementName=SkinDefaultRows, Mode=OneWay}"
-                            Foreground="{StaticResource Brush.Text.Secondary}"
                             Style="{StaticResource OHsManageSamplesEmptyTextStyle}"
                             Text="No samples found"
-                            TextAlignment="Center" />
+                            TextAlignment="Left" />
                     </Grid>
                 </Expander>
                 <Expander
@@ -331,6 +372,8 @@
                     Grid.Row="1"
                     AutomationProperties.Name="Mapset Samples"
                     Header="Mapset Samples"
+                    HeaderTemplate="{StaticResource OHsManageSamplesSectionHeaderTemplate}"
+                    Tag="{Binding MapsetEntries.Count, Mode=OneWay}"
                     IsExpanded="True"
                     Style="{StaticResource {x:Type Expander}}">
                     <Grid Style="{StaticResource BaseGridStyle}">
@@ -342,10 +385,9 @@
                         <TextBlock
                             Margin="0,4"
                             DataContext="{Binding ElementName=MapsetSampleRows, Mode=OneWay}"
-                            Foreground="{StaticResource Brush.Text.Secondary}"
                             Style="{StaticResource OHsManageSamplesEmptyTextStyle}"
-                            Text="No samples found"
-                            TextAlignment="Center" />
+                            Text="This mapset has no samples."
+                            TextAlignment="Left" />
                     </Grid>
                 </Expander>
                 <Expander
@@ -353,6 +395,8 @@
                     Grid.Row="2"
                     AutomationProperties.Name="Project Samples"
                     Header="Project Samples"
+                    HeaderTemplate="{StaticResource OHsManageSamplesSectionHeaderTemplate}"
+                    Tag="{Binding Entries.Count, Mode=OneWay}"
                     IsExpanded="True"
                     Style="{StaticResource {x:Type Expander}}">
                     <Grid Style="{StaticResource BaseGridStyle}">
@@ -364,13 +408,13 @@
                         <TextBlock
                             Margin="0,4"
                             DataContext="{Binding ElementName=SampleRows, Mode=OneWay}"
-                            Foreground="{StaticResource Brush.Text.Secondary}"
                             Style="{StaticResource OHsManageSamplesEmptyTextStyle}"
-                            Text="No samples found"
-                            TextAlignment="Center" />
+                            Text="No project samples yet. Add one to build a track."
+                            TextAlignment="Left" />
                     </Grid>
                 </Expander>
             </Grid>
+            <Border Grid.Row="3" Style="{StaticResource OHsManageSamplesFooterDividerStyle}" />
             <Grid
                 Grid.Row="3"
                 Margin="0,16,0,0"

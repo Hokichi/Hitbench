@@ -22,12 +22,23 @@ public sealed class ManageSamplesGroupStateTests
             var drawer = new ManageSamplesDrawer(vm);
             vm.AllowDefaults = true;
             UiTestPump.Layout(drawer, 500, 600);
-            var messages = Children(drawer).OfType<TextBlock>().Where(t => t.Text == "No samples found").ToArray();
+            void AssertCounts(params int[] expected)
+            {
+                var actual = new[] { "SkinDefaultsExpander", "MapsetSamplesExpander", "ProjectSamplesExpander" }
+                    .Select(name => Children((Expander)drawer.FindName(name)).OfType<TextBlock>()
+                        .Single(text => System.Windows.Automation.AutomationProperties.GetName(text)
+                            .StartsWith("Sample count ", StringComparison.Ordinal)).Text);
+                Assert.That(actual, Is.EqualTo(expected.Select(count => count.ToString())));
+            }
+
+            AssertCounts(0, 0, 0);
+            var messages = Children(drawer).OfType<TextBlock>().Where(t => t.Text is "No samples found" or "This mapset has no samples." or "No project samples yet. Add one to build a track.").ToArray();
             Assert.That(messages, Has.Length.EqualTo(3));
             Assert.That(messages.All(t => t.Visibility == Visibility.Visible), Is.True);
             vm.MapsetEntries.Add(new("Mapset/drum-hitclap.wav"));
             UiTestPump.Layout(drawer, 500, 600);
             Assert.That(messages.Count(t => t.Visibility == Visibility.Visible), Is.EqualTo(2));
+            AssertCounts(0, 1, 0);
             vm.MapsetEntries.Clear();
             UiTestPump.Layout(drawer, 500, 600);
             Assert.That(messages.All(t => t.Visibility == Visibility.Visible), Is.True);

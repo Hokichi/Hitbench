@@ -5,6 +5,14 @@ namespace Hitbench.Resources.CustomControls;
 
 public partial class OHsSampleRow : UserControl
 {
+    public static readonly DependencyProperty ShowWaveformBackingProperty = DependencyProperty.Register(
+        nameof(ShowWaveformBacking), typeof(bool), typeof(OHsSampleRow), new PropertyMetadata(true));
+    public bool ShowWaveformBacking { get => (bool)GetValue(ShowWaveformBackingProperty); set => SetValue(ShowWaveformBackingProperty, value); }
+
+    public static readonly DependencyProperty UseSideActionsLayoutProperty = DependencyProperty.Register(
+        nameof(UseSideActionsLayout), typeof(bool), typeof(OHsSampleRow), new PropertyMetadata(false));
+    public bool UseSideActionsLayout { get => (bool)GetValue(UseSideActionsLayoutProperty); set => SetValue(UseSideActionsLayoutProperty, value); }
+
     public static readonly DependencyProperty WaveformMarginProperty = DependencyProperty.Register(nameof(WaveformMargin), typeof(Thickness), typeof(OHsSampleRow), new PropertyMetadata(new Thickness(8, 4, 8, 4)));
     public Thickness WaveformMargin { get => (Thickness)GetValue(WaveformMarginProperty); set => SetValue(WaveformMarginProperty, value); }
     public static readonly DependencyProperty ShowPlayButtonProperty = DependencyProperty.Register(nameof(ShowPlayButton), typeof(bool), typeof(OHsSampleRow), new PropertyMetadata(true));
