@@ -83,6 +83,7 @@ public sealed class OuterGlowAdorner : Adorner
     }
 
     protected override int VisualChildrenCount => children?.Count ?? 0;
+
     protected override Visual GetVisualChild(int index) => children[index];
 
     protected override Size MeasureOverride(Size constraint)

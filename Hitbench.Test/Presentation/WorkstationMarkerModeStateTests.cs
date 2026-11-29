@@ -1,7 +1,6 @@
-using Hitbench.Test;
+using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
-using Hitbench.Core.Entities;
 
 namespace Hitbench.Test.Presentation;
 
@@ -12,8 +11,11 @@ public class WorkstationMarkerModeStateTests
     {
         var node = new Sample { FileName = "a.wav", Timestamp = 100 };
         var track = new Track { SelectedSampleFileName = "a.wav", Samples = [node] };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "audio",
-            new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map", "audio",
+            new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] }))
+        };
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), new StubSampleFileService(["a.wav"]));
         try
@@ -25,6 +27,7 @@ public class WorkstationMarkerModeStateTests
         }
         finally { await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task ModePreservesTransportHistoryAndFollowPreference()
     {

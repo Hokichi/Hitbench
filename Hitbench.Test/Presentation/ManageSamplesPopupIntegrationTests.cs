@@ -5,7 +5,8 @@ using Hitbench.Views.Popups;
 
 namespace Hitbench.Test.Presentation;
 
-[Apartment(ApartmentState.STA)] [NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[NonParallelizable]
 public sealed class ManageSamplesPopupIntegrationTests
 {
     private static System.Windows.Window CreateHost(ManageSamplesDrawer drawer) => new() { Content = drawer, Width = 720, Height = 480 };
@@ -117,7 +118,7 @@ public sealed class ManageSamplesPopupIntegrationTests
             UiTestPump.Run(vm.EditCommand.ExecuteAsync(vm.Entries.Single())); view.UpdateLayout();
             var input = Descendants(view.Root).OfType<System.Windows.Controls.TextBox>().Single(); input.Text = "kick";
             input.RaiseEvent(new System.Windows.Input.KeyboardFocusChangedEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, Environment.TickCount, input, drawer)
-                { RoutedEvent = System.Windows.Input.Keyboard.LostKeyboardFocusEvent });
+            { RoutedEvent = System.Windows.Input.Keyboard.LostKeyboardFocusEvent });
             Assert.That(vm.ActiveEdit, Is.Not.Null); Assert.That(vm.Entries.Single().FileName, Is.EqualTo("hit.wav"));
             Assert.That(drawer.HandleEscape(), Is.True); Assert.That(vm.ActiveEdit, Is.Null); Assert.That(closeRequests, Is.Zero);
             Assert.That(drawer.HandleEscape(), Is.True); Assert.That(closeRequests, Is.EqualTo(1));
@@ -186,46 +187,51 @@ public sealed class ManageSamplesPopupIntegrationTests
         new StubSampleFileDialogService([]), new StubSampleRemovalDialogService(), new WeakReferenceMessenger(),
         new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher));
 
-    [Test] public void RowPlayBindsToPreviewAndRowUsesHoverContract()
+    [Test]
+    public void RowPlayBindsToPreviewAndRowUsesHoverContract()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var files=new StubSampleFileService(["hit.wav"]); var preview=new StubSamplePreviewService();
-        var vm=new ManageSamplesPopupVM(new("project.json",null,Guid.NewGuid()),files,new(files),new StubSampleFileDialogService(Array.Empty<string>()),new StubSampleRemovalDialogService(),new WeakReferenceMessenger(),new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher),preview);
-        var drawer=new ManageSamplesDrawer(vm); var popup=CreateHost(drawer);
+        var files = new StubSampleFileService(["hit.wav"]); var preview = new StubSamplePreviewService();
+        var vm = new ManageSamplesPopupVM(new("project.json", null, Guid.NewGuid()), files, new(files), new StubSampleFileDialogService(Array.Empty<string>()), new StubSampleRemovalDialogService(), new WeakReferenceMessenger(), new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher), preview);
+        var drawer = new ManageSamplesDrawer(vm); var popup = CreateHost(drawer);
         try
         {
-            UiTestPump.Run(vm.InitializeAsync(default)); using var view=new InMemoryView(popup,scheduleLayout:false);
-            var play=Descendants(view.Root).OfType<BalloonButton>().Single(b=>b.ButtonText=="Play");
-            Assert.That(play.Command,Is.SameAs(vm.PlayCommand)); Assert.That(play.CommandParameter,Is.SameAs(vm.Entries.Single()));
-            Assert.That(play.ButtonIcon,Is.SameAs(drawer.FindResource("MediaPlay")));
-            UiTestPump.Run(vm.PlayCommand.ExecuteAsync(play.CommandParameter)); Assert.That(preview.Playing,Is.True);
-            Assert.That(play.ButtonIcon,Is.SameAs(drawer.FindResource("MediaPause")));
-            Assert.That(play.ButtonText,Is.EqualTo("Pause"));
+            UiTestPump.Run(vm.InitializeAsync(default)); using var view = new InMemoryView(popup, scheduleLayout: false);
+            var play = Descendants(view.Root).OfType<BalloonButton>().Single(b => b.ButtonText == "Play");
+            Assert.That(play.Command, Is.SameAs(vm.PlayCommand)); Assert.That(play.CommandParameter, Is.SameAs(vm.Entries.Single()));
+            Assert.That(play.ButtonIcon, Is.SameAs(drawer.FindResource("MediaPlay")));
+            UiTestPump.Run(vm.PlayCommand.ExecuteAsync(play.CommandParameter)); Assert.That(preview.Playing, Is.True);
+            Assert.That(play.ButtonIcon, Is.SameAs(drawer.FindResource("MediaPause")));
+            Assert.That(play.ButtonText, Is.EqualTo("Pause"));
             var menu = Descendants(view.Root).OfType<BalloonMenu>().Single();
             WorkstationActionMenus.Prepare(menu);
             Assert.That(menu.Options.All(item => item.IsEnabled), Is.True);
-            var row=Descendants(view.Root).OfType<System.Windows.Controls.Border>().Single(b=>ReferenceEquals(b.DataContext,vm.Entries.Single()) && b.Style==b.FindResource("OHsSampleRowBorderStyle"));
-            Assert.That(row.Style.BasedOn,Is.SameAs(drawer.FindResource("BaseBorderStyle")));
+            var row = Descendants(view.Root).OfType<System.Windows.Controls.Border>().Single(b => ReferenceEquals(b.DataContext, vm.Entries.Single()) && b.Style == b.FindResource("OHsSampleRowBorderStyle"));
+            Assert.That(row.Style.BasedOn, Is.SameAs(drawer.FindResource("BaseBorderStyle")));
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); popup.Close(); }
     }
-    [Test] public void LongCatalogUsesVirtualizedContainers()
+
+    [Test]
+    public void LongCatalogUsesVirtualizedContainers()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var names = Enumerable.Range(0,2000).Select(i=>$"sample{i}.wav").ToArray(); var files=new StubSampleFileService(names);
-        var vm=new ManageSamplesPopupVM(new("project.json",null,Guid.NewGuid()),files,new(files),new StubSampleFileDialogService(Array.Empty<string>()),new StubSampleRemovalDialogService(),new WeakReferenceMessenger(),new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher));
-        var drawer=new ManageSamplesDrawer(vm); var popup=CreateHost(drawer);
+        var names = Enumerable.Range(0, 2000).Select(i => $"sample{i}.wav").ToArray(); var files = new StubSampleFileService(names);
+        var vm = new ManageSamplesPopupVM(new("project.json", null, Guid.NewGuid()), files, new(files), new StubSampleFileDialogService(Array.Empty<string>()), new StubSampleRemovalDialogService(), new WeakReferenceMessenger(), new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+        var drawer = new ManageSamplesDrawer(vm); var popup = CreateHost(drawer);
         try
         {
-            UiTestPump.Run(vm.InitializeAsync(default)); using var view=new InMemoryView(popup,scheduleLayout:false);
-            var list=(System.Windows.Controls.ItemsControl)drawer.FindName("SampleRows");
-            Assert.That(list.Items.Count,Is.EqualTo(2000));
-            Assert.That(list.ItemContainerGenerator.ContainerFromIndex(1999),Is.Null);
-            Assert.That(list.ItemContainerGenerator.ContainerFromIndex(0),Is.Not.Null);
+            UiTestPump.Run(vm.InitializeAsync(default)); using var view = new InMemoryView(popup, scheduleLayout: false);
+            var list = (System.Windows.Controls.ItemsControl)drawer.FindName("SampleRows");
+            Assert.That(list.Items.Count, Is.EqualTo(2000));
+            Assert.That(list.ItemContainerGenerator.ContainerFromIndex(1999), Is.Null);
+            Assert.That(list.ItemContainerGenerator.ContainerFromIndex(0), Is.Not.Null);
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); popup.Close(); }
     }
-    [Test] public void RowEditUpdatesDraftThroughRealBinding()
+
+    [Test]
+    public void RowEditUpdatesDraftThroughRealBinding()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var files = new StubSampleFileService(["hit.wav"]);
@@ -234,7 +240,7 @@ public sealed class ManageSamplesPopupIntegrationTests
         var drawer = new ManageSamplesDrawer(vm); var popup = CreateHost(drawer);
         try
         {
-            UiTestPump.Run(vm.InitializeAsync(default)); using var view = new InMemoryView(popup, scheduleLayout:false); view.UpdateLayout();
+            UiTestPump.Run(vm.InitializeAsync(default)); using var view = new InMemoryView(popup, scheduleLayout: false); view.UpdateLayout();
             var menu = Descendants(view.Root).OfType<BalloonMenu>().Single();
             WorkstationActionMenus.Prepare(menu);
             var edit = menu.Options[0];
@@ -247,9 +253,12 @@ public sealed class ManageSamplesPopupIntegrationTests
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); popup.Close(); }
     }
+
     private static IEnumerable<System.Windows.DependencyObject> Descendants(System.Windows.DependencyObject root)
-    { yield return root; for(var i=0;i<System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);i++) foreach(var c in Descendants(System.Windows.Media.VisualTreeHelper.GetChild(root,i))) yield return c; }
-    [Test] public void AddActionAndRowsBindToManagerCommands()
+    { yield return root; for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++) foreach (var c in Descendants(System.Windows.Media.VisualTreeHelper.GetChild(root, i))) yield return c; }
+
+    [Test]
+    public void AddActionAndRowsBindToManagerCommands()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var files = new StubSampleFileService([]);

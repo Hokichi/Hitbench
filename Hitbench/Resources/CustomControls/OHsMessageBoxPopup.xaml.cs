@@ -1,3 +1,4 @@
+using Hitbench.Services.Ui;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
@@ -6,7 +7,6 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Hitbench.Services.Ui;
 
 namespace Hitbench.Resources.CustomControls;
 

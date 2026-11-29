@@ -1,13 +1,13 @@
+using Hitbench.Core.Entities;
+using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Helpers;
+using Hitbench.Views.Shell;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using Hitbench.Core.Entities;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Resources.Helpers;
-using Hitbench.Views.Shell;
 
 namespace Hitbench.Test.Presentation;
 
@@ -19,9 +19,17 @@ public sealed class OHsWaveformOverviewTests
 
     private static OHsWaveformOverview Create(object? context = null)
     {
-        var header = new OHsShellHeader { DataContext = context, IsWorkstationVisible = true, CanNavigateOverview = true,
-            Data = new WaveformData(TimeSpan.FromSeconds(10), [.2f, .8f]), TimelineContentWidth = 1000,
-            TimelineViewportWidth = 200, HorizontalOffset = 400, MaximumOverviewOffset = 800 };
+        var header = new OHsShellHeader
+        {
+            DataContext = context,
+            IsWorkstationVisible = true,
+            CanNavigateOverview = true,
+            Data = new WaveformData(TimeSpan.FromSeconds(10), [.2f, .8f]),
+            TimelineContentWidth = 1000,
+            TimelineViewportWidth = 200,
+            HorizontalOffset = 400,
+            MaximumOverviewOffset = 800
+        };
         var overview = (OHsWaveformOverview)header.FindName("PlaybackOverview");
         UiTestPump.Layout(overview, 500, 40);
         return overview;
@@ -149,8 +157,12 @@ public sealed class OHsWaveformOverviewTests
         Assert.That(requests.Count, Is.EqualTo(2), "presentation updates are not pan requests");
     }
 
-    [TestCase(Key.Left, 380)] [TestCase(Key.Right, 420)] [TestCase(Key.PageUp, 200)]
-    [TestCase(Key.PageDown, 600)] [TestCase(Key.Home, 0)] [TestCase(Key.End, 800)]
+    [TestCase(Key.Left, 380)]
+    [TestCase(Key.Right, 420)]
+    [TestCase(Key.PageUp, 200)]
+    [TestCase(Key.PageDown, 600)]
+    [TestCase(Key.Home, 0)]
+    [TestCase(Key.End, 800)]
     public void KeyboardPansWithinMeaningfulBounds(Key key, double target)
     {
         var control = Create(); double? request = null;
@@ -185,7 +197,8 @@ public sealed class OHsWaveformOverviewTests
         Assert.That(control.VisibleRegionWidth, Is.Zero);
     }
 
-    [TestCase("Dark")] [TestCase("Light")]
+    [TestCase("Dark")]
+    [TestCase("Light")]
     public void ResourceContractsAndFullSongMappingSurviveThemeAndRtl(string theme)
     {
         Application.Current.Resources.MergedDictionaries[0] = new ResourceDictionary { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };

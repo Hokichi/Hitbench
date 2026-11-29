@@ -1,16 +1,17 @@
-using Hitbench.Test;
-using System.Diagnostics;
+using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
+using Hitbench.Resources.DataModels;
 using Hitbench.Services;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.ProjectFiles;
-using Hitbench.Resources.DataModels;
 using Hitbench.Test.Presentation;
 using Hitbench.ViewModels.Shell;
 using Hitbench.ViewModels.Shell.HomePage;
-using CommunityToolkit.Mvvm.Messaging;
 using NAudio.Wave;
+using System.Diagnostics;
+
 namespace Hitbench.Test.Services;
+
 [Explicit("Local comparative measurements, no CI latency threshold")]
 public sealed class UxPerformanceMeasurements
 {
@@ -105,15 +106,15 @@ public sealed class UxPerformanceMeasurements
     [Test]
     public void MeasureIndexedTimestampQueries()
     {
-        Sample[] samples = Enumerable.Range(0,50000).Select(i => new Sample { Timestamp = i * 10 }).ToArray();
-        var index = new SampleTimeIndex(); index.Update(samples,0);
+        Sample[] samples = Enumerable.Range(0, 50000).Select(i => new Sample { Timestamp = i * 10 }).ToArray();
+        var index = new SampleTimeIndex(); index.Update(samples, 0);
         var reference = new List<double>(); var indexed = new List<double>();
         for (var run = 0; run < 6; run++)
         {
             var timer = Stopwatch.StartNew(); var count = 0;
             for (var i = 0; i < 100; i++) count += samples.Where(sample => sample.Timestamp >= 200000 && sample.Timestamp <= 201000).ToArray().Length;
             var scan = timer.Elapsed.TotalMilliseconds; timer.Restart(); var found = 0;
-            for (var i = 0; i < 100; i++) found += index.Query(200000,201000).Count;
+            for (var i = 0; i < 100; i++) found += index.Query(200000, 201000).Count;
             Assert.That(found, Is.EqualTo(count));
             if (run > 0) { reference.Add(scan); indexed.Add(timer.Elapsed.TotalMilliseconds); }
         }
@@ -132,17 +133,17 @@ public sealed class UxPerformanceMeasurements
             for (var i = 0; i < count; i++)
             {
                 var folder = songs.CreateSubdirectory(i.ToString());
-                await File.WriteAllTextAsync(Path.Combine(folder.FullName,"map.osu"), $"[Metadata]\nTitle:Song {i}\n");
+                await File.WriteAllTextAsync(Path.Combine(folder.FullName, "map.osu"), $"[Metadata]\nTitle:Song {i}\n");
             }
             var cold = new List<double>(); var refresh = new List<double>();
             for (var run = 0; run < 6; run++)
             {
-                File.Delete(Path.Combine(app.FullName,"data.json"));
+                File.Delete(Path.Combine(app.FullName, "data.json"));
                 var service = new HomeFolderService(app.FullName); var timer = Stopwatch.StartNew();
-                await service.LoadSongsAsync(Path.Combine(osu.FullName, "Songs"),default);
+                await service.LoadSongsAsync(Path.Combine(osu.FullName, "Songs"), default);
                 var elapsed = timer.Elapsed.TotalMilliseconds;
                 Assert.That(service.MetadataReadCount, Is.EqualTo(count));
-                timer.Restart(); await service.ReloadSongsAsync(Path.Combine(osu.FullName, "Songs"),default);
+                timer.Restart(); await service.ReloadSongsAsync(Path.Combine(osu.FullName, "Songs"), default);
                 Assert.That(service.MetadataReadCount, Is.EqualTo(count), "Unchanged refresh must not parse metadata again.");
                 if (run > 0) { cold.Add(elapsed); refresh.Add(timer.Elapsed.TotalMilliseconds); }
             }

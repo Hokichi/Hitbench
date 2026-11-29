@@ -1,7 +1,7 @@
-using System.Windows.Threading;
 using Hitbench.Services.Dialogs;
 using Hitbench.Test.Services;
 using Hitbench.ViewModels.Popups;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 

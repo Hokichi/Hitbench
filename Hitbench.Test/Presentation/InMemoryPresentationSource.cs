@@ -8,6 +8,7 @@ public sealed class InMemoryPresentationSource : PresentationSource, IDisposable
 {
     private Visual? root;
     private bool disposed;
+
     public override Visual RootVisual
     {
         get => root!;
@@ -20,7 +21,9 @@ public sealed class InMemoryPresentationSource : PresentationSource, IDisposable
     }
 
     public override bool IsDisposed => disposed;
+
     protected override CompositionTarget GetCompositionTargetCore() => null!;
+
     public void Dispose()
     {
         if (disposed) return;

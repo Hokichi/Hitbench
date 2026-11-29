@@ -29,7 +29,11 @@ public class SampleFileNameAllocationTests
         Assert.That(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(saved)!, SampleFileNames.GetUniqueCopyName(name, 3))), Is.EqualTo(new byte[] { 9 }));
     }
 
-    [TestCase(2)] [TestCase(9)] [TestCase(10)] [TestCase(99)] [TestCase(100)]
+    [TestCase(2)]
+    [TestCase(9)]
+    [TestCase(10)]
+    [TestCase(99)]
+    [TestCase(100)]
     public void MaximumStemCollisionKeepsExtensionAndSuffix(long suffix)
     {
         var name = SampleFileNames.GetUniqueCopyName(new string('x', 251) + ".wav", suffix);

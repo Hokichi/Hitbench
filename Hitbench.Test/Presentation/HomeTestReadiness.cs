@@ -1,7 +1,8 @@
-using System.Windows.Controls;
 using Hitbench.Views.Pages;
-using Hitbench.Views.Shell;
+using System.Windows.Controls;
+
 namespace Hitbench.Test.Presentation;
+
 internal static class HomeTestReadiness
 {
     public static async Task LoadAllAsync(MainWindow window)

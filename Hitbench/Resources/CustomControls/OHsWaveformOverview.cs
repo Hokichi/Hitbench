@@ -1,10 +1,10 @@
+using Hitbench.Core.Constants;
+using Hitbench.Core.Entities;
+using Hitbench.Resources.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using Hitbench.Core.Constants;
-using Hitbench.Core.Entities;
-using Hitbench.Resources.Helpers;
 
 namespace Hitbench.Resources.CustomControls;
 
@@ -38,11 +38,17 @@ public sealed class OHsWaveformOverview : Slider
     public bool IsOverviewDragging => (bool)GetValue(IsOverviewDraggingProperty);
     internal bool IsViewportThumbDragging { get; private set; }
     internal bool IsViewportResizing => resize is not null;
+
     internal event EventHandler<(int ZoomFactor, double ViewportStartFraction)>? ViewportResizeRequested;
+
     public bool CanNavigate => (bool)GetValue(CanNavigateProperty);
+
     public event RoutedPropertyChangedEventHandler<double>? ViewportOffsetRequested;
+
     public event EventHandler? NavigationStarted;
+
     public event EventHandler? NavigationCompleted;
+
     private FrameworkElement? surface;
     private Thumb? thumb;
     private bool synchronizing;
@@ -101,6 +107,7 @@ public sealed class OHsWaveformOverview : Slider
         finally { synchronizing = false; }
         RefreshTimelineExtent();
     }
+
     protected override void OnMaximumChanged(double oldMaximum, double newMaximum)
     {
         synchronizing = true;
@@ -129,7 +136,9 @@ public sealed class OHsWaveformOverview : Slider
     }
 
     private void OnSurfaceSizeChanged(object sender, SizeChangedEventArgs e) => Refresh(true);
+
     private double Pointer(MouseEventArgs e) => surface is null ? double.NaN : e.GetPosition(surface).X;
+
     private bool Contains(double x) => VisibleRegionWidth > 0 && x >= VisibleRegionLeft && x <= VisibleRegionLeft + VisibleRegionWidth;
 
     private (bool Left, double Anchor, double VisibleShare, int MinimumZoom, int InitialZoom)? FindResizeEdge(double x)
@@ -238,9 +247,13 @@ public sealed class OHsWaveformOverview : Slider
         if (!IsEnabled || !CanNavigate) return false;
         double? target = key switch
         {
-            Key.Left => Value - SmallChange, Key.Right => Value + SmallChange,
-            Key.PageUp => Value - LargeChange, Key.PageDown => Value + LargeChange,
-            Key.Home => Minimum, Key.End => Maximum, _ => null
+            Key.Left => Value - SmallChange,
+            Key.Right => Value + SmallChange,
+            Key.PageUp => Value - LargeChange,
+            Key.PageDown => Value + LargeChange,
+            Key.Home => Minimum,
+            Key.End => Maximum,
+            _ => null
         };
         if (target is null) return false;
         SetCurrentValue(ValueProperty, Math.Clamp(target.Value, Minimum, Maximum));
@@ -293,8 +306,16 @@ public sealed class OHsWaveformOverview : Slider
         if (!IsMouseCaptureWithin) EndNavigation();
     }
 
-    private void OnDragStarted(object sender, DragStartedEventArgs e) { BeginNavigation(surface is null ? double.NaN : Mouse.GetPosition(surface).X, fromViewportThumb: true); e.Handled = true; }
-    private void OnDragDelta(object sender, DragDeltaEventArgs e) { UpdateNavigation(surface is null ? double.NaN : Mouse.GetPosition(surface).X); e.Handled = true; }
+    private void OnDragStarted(object sender, DragStartedEventArgs e)
+    {
+        BeginNavigation(surface is null ? double.NaN : Mouse.GetPosition(surface).X, fromViewportThumb: true); e.Handled = true;
+    }
+
+    private void OnDragDelta(object sender, DragDeltaEventArgs e)
+    {
+        UpdateNavigation(surface is null ? double.NaN : Mouse.GetPosition(surface).X); e.Handled = true;
+    }
+
     private void OnDragCompleted(object sender, DragCompletedEventArgs e)
     {
         EndNavigation();

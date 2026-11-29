@@ -87,5 +87,4 @@ public class OHsExportSearchCancellationTests
         var plan = OHsExportPlanner.Plan(input, default);
         Assert.That(plan.Banks.Keys, Is.EqualTo(new[] { 999 }));
     }
-
 }

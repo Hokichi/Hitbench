@@ -1,23 +1,22 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
+using Hitbench.Services;
+using Hitbench.Services.Dialogs;
 using Hitbench.ViewModels.Popups;
+using Hitbench.ViewModels.Shell;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
 using Hitbench.Views.Popups;
-using Hitbench.Core.Entities;
-using Hitbench.Services;
-using Hitbench.Services.Dialogs;
-using Hitbench.ViewModels.Shell;
-using System.Windows.Input;
+using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
@@ -139,7 +138,9 @@ public sealed class WorkstationDrawerCoexistenceTests
                 var showing = shell.PresentSampleManagerAsync(samples, token, (_, _) => Task.CompletedTask);
                 managerOpened.TrySetResult(); await showing;
             }, (_, _) => shell.RequestSampleManagerCloseAsync(samples));
-        var dialogs = new StubInstrumentalTrackDialogService { Arrangement = async (data, token) =>
+        var dialogs = new StubInstrumentalTrackDialogService
+        {
+            Arrangement = async (data, token) =>
         {
             var vm = new InstrumentalArrangementDrawerVM(data, messenger, new ImmediateUiScheduler());
             arrangement = vm; await vm.InitializeAsync(token); piano = new(vm);
@@ -149,9 +150,13 @@ public sealed class WorkstationDrawerCoexistenceTests
                 pianoOpened.TrySetResult(); await showing;
             }
             finally { await vm.DeactivateAsync(); }
-        } };
-        var owner = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song",
-            new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new()] })) },
+        }
+        };
+        var owner = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song",
+            new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new()] }))
+        },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), files, picker,
             messenger: messenger, sampleManagementDialog: service, instrumentDialogs: dialogs);
         page = new(owner);
@@ -160,7 +165,8 @@ public sealed class WorkstationDrawerCoexistenceTests
         return (owner, track, pianoOpened.Task, managerOpened.Task);
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void LauncherAndAuthoritativeSampleRefreshPreserveLiveArrangement(bool expanded)
     {
         var (owner, track, pianoOpened, managerOpened) = UseCoordinatedDrawers();
@@ -206,7 +212,9 @@ public sealed class WorkstationDrawerCoexistenceTests
         UiTestPump.Run(owner.SettleWorkstationDrawersAsync()); UiTestPump.Run(editing); UiTestPump.Run(owner.FlushSavesAsync());
     }
 
-    [TestCase("accept")] [TestCase("cancel")] [TestCase("failure")]
+    [TestCase("accept")]
+    [TestCase("cancel")]
+    [TestCase("failure")]
     public void ManagerImportReleasesBusyStateWithoutCancellingExpandedPiano(string outcome)
     {
         var (owner, track, pianoOpened, managerOpened) = UseCoordinatedDrawers(outcome);
@@ -265,7 +273,9 @@ public sealed class WorkstationDrawerCoexistenceTests
         UiTestPump.Run(owner.SettleWorkstationDrawersAsync());
     }
 
-    [TestCase(false, false)] [TestCase(true, false)] [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
     public void ClosingEitherDrawerPreservesOtherPresentation(bool expanded, bool closePiano)
     {
         var editing = ShowPiano();
@@ -286,7 +296,8 @@ public sealed class WorkstationDrawerCoexistenceTests
         Assert.That(page.IsPianoRollExpanded, Is.EqualTo(expanded && !closePiano));
     }
 
-    [TestCase(FlowDirection.LeftToRight)] [TestCase(FlowDirection.RightToLeft)]
+    [TestCase(FlowDirection.LeftToRight)]
+    [TestCase(FlowDirection.RightToLeft)]
     public void SamplesRoundTripRetainsPianoSelectionPitchAndViewportBindings(FlowDirection flow)
     {
         shell.FlowDirection = flow; page.FlowDirection = flow;
@@ -325,7 +336,8 @@ public sealed class WorkstationDrawerCoexistenceTests
         Assert.That(((ContentControl)shell.FindName("SampleManagerHost")).Content, Is.SameAs(samples));
     }
 
-    [TestCase(true)] [TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public void IndependentTransitionsAndExpansionSettleWithoutRendering(bool animations)
     {
         ShowPiano(); var showing = ShowSamples(); Assert.That(showing.IsFaulted, Is.False);

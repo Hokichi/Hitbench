@@ -1,9 +1,10 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Input;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
+using System.Windows;
+using System.Windows.Input;
+
 namespace Hitbench.Test.Presentation;
+
 [Apartment(ApartmentState.STA)]
 public class PianoRollSelectionTests
 {
@@ -15,9 +16,15 @@ public class PianoRollSelectionTests
         var note = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1500);
         var roll = new PianoRollView
         {
-            IsAdditionMode = false, IsPlaybackMarkerStatic = isStatic, Notes = [locked, note],
-            Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, HorizontalOffset = 100,
-            KeyColumnWidth = 80, LaneHeight = 36, VerticalOffset = 71 * 36,
+            IsAdditionMode = false,
+            IsPlaybackMarkerStatic = isStatic,
+            Notes = [locked, note],
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1000,
+            HorizontalOffset = 100,
+            KeyColumnWidth = 80,
+            LaneHeight = 36,
+            VerticalOffset = 71 * 36,
             UninheritedPoints = TimingTestData.Points([0], [120])
         };
         UiTestPump.Layout(roll, 400, 150);
@@ -57,9 +64,14 @@ public class PianoRollSelectionTests
         var next = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1125);
         var roll = new PianoRollView
         {
-            IsAdditionMode = false, Notes = [later, locked, early, next],
-            Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, HorizontalOffset = 100,
-            LaneHeight = 36, VerticalOffset = 71 * 36, UninheritedPoints = TimingTestData.Points([0], [120])
+            IsAdditionMode = false,
+            Notes = [later, locked, early, next],
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1000,
+            HorizontalOffset = 100,
+            LaneHeight = 36,
+            VerticalOffset = 71 * 36,
+            UninheritedPoints = TimingTestData.Points([0], [120])
         };
         UiTestPump.Layout(roll, 400, 150);
         roll.InitializeActiveCell();
@@ -88,9 +100,14 @@ public class PianoRollSelectionTests
         var next = new InstrumentalNoteSnapshot(Guid.NewGuid(), "D4", 146);
         var roll = new PianoRollView
         {
-            IsAdditionMode = false, Notes = [nearEnd, next],
-            Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, Subdivision = 3,
-            LaneHeight = 36, VerticalOffset = 69 * 36, UninheritedPoints = TimingTestData.Points([0], [137])
+            IsAdditionMode = false,
+            Notes = [nearEnd, next],
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1000,
+            Subdivision = 3,
+            LaneHeight = 36,
+            VerticalOffset = 69 * 36,
+            UninheritedPoints = TimingTestData.Points([0], [137])
         };
         UiTestPump.Layout(roll, 400, 150);
         roll.InitializeActiveCell();
@@ -115,6 +132,7 @@ public class PianoRollSelectionTests
         roll.CancelInteraction();
         Assert.That(roll.PressedKey, Is.Null);
     }
+
     [Test]
     public void PlaceholderKeyFollowsDrawPointerAndClearsOnModeChange()
     {
@@ -125,6 +143,7 @@ public class PianoRollSelectionTests
         roll.IsAdditionMode = false;
         Assert.That(roll.PlaceholderKey, Is.Null);
     }
+
     [Test]
     public void HorizontalArrowsLeaveTimelineNavigationToOwner()
     {
@@ -132,41 +151,45 @@ public class PianoRollSelectionTests
         Assert.That(roll.HandleEditorKey(Key.Left, ModifierKeys.None, false), Is.False);
         Assert.That(roll.HandleEditorKey(Key.Right, ModifierKeys.None, false), Is.False);
     }
+
     [Test]
     public void RightRemovalTargetsOnlyClickedNoteInSelectedFormation()
     {
         var a = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1000); var b = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C#4", 1250);
-        var roll=new PianoRollView{Notes=[a,b],SelectedNoteIds=[a.Id,b.Id],UninheritedPoints = TimingTestData.Points([0], [120]),Duration=TimeSpan.FromSeconds(10),ContentWidth=1000,HorizontalOffset=50,VerticalOffset=70*36};UiTestPump.Layout(roll,400,150);
-        InstrumentalNoteEditRequestedEventArgs? request=null;roll.NoteEditRequested+=(_,e)=>request=e;
-        Assert.That(roll.RemoveNoteAt(new Point(127,54)),Is.True);Assert.That(request!.NoteIds,Is.EqualTo(new[]{a.Id}));
+        var roll = new PianoRollView { Notes = [a, b], SelectedNoteIds = [a.Id, b.Id], UninheritedPoints = TimingTestData.Points([0], [120]), Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, HorizontalOffset = 50, VerticalOffset = 70 * 36 }; UiTestPump.Layout(roll, 400, 150);
+        InstrumentalNoteEditRequestedEventArgs? request = null; roll.NoteEditRequested += (_, e) => request = e;
+        Assert.That(roll.RemoveNoteAt(new Point(127, 54)), Is.True); Assert.That(request!.NoteIds, Is.EqualTo(new[] { a.Id }));
     }
+
     [Test]
     public void SnapshotChangeCancelsPendingPlacement()
     {
-        var roll=new PianoRollView{UninheritedPoints = TimingTestData.Points([0], [120]),Duration=TimeSpan.FromSeconds(10),ContentWidth=1000};UiTestPump.Layout(roll,400,150);
-        var count=0;roll.NoteEditRequested+=(_,_)=>count++;
+        var roll = new PianoRollView { UninheritedPoints = TimingTestData.Points([0], [120]), Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000 }; UiTestPump.Layout(roll, 400, 150);
+        var count = 0; roll.NoteEditRequested += (_, _) => count++;
         roll.BeginPointerInteraction(new Point(122, 54)); roll.Notes = [new(Guid.NewGuid(), "C4", 500)];
-        Assert.That(roll.CompletePointerInteraction(),Is.False);Assert.That(count,Is.Zero);
+        Assert.That(roll.CompletePointerInteraction(), Is.False); Assert.That(count, Is.Zero);
     }
+
     [Test]
     public void ControlClickAndRectangleSelectionCommitIdsWithoutEdits()
     {
         var a = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1000); var b = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C#4", 1250);
-        var roll=new PianoRollView{Notes=[a,b],SelectedNoteIds=[a.Id],UninheritedPoints = TimingTestData.Points([0], [120]),Duration=TimeSpan.FromSeconds(10),ContentWidth=1000,HorizontalOffset=50,VerticalOffset=70*36,IsAdditionMode=false};UiTestPump.Layout(roll,400,150);
-        InstrumentalNoteSelectionRequestedEventArgs? selection=null;var edits=0;roll.NoteSelectionRequested+=(_,e)=>selection=e;roll.NoteEditRequested+=(_,_)=>edits++;
-        roll.BeginPointerInteraction(new Point(152,18),ModifierKeys.Control);roll.CompletePointerInteraction();Assert.That(selection!.NoteIds,Is.EquivalentTo(new[]{a.Id,b.Id}));
-        roll.BeginPointerInteraction(new Point(100,5));roll.UpdatePointerPosition(new Point(170,80));roll.CompletePointerInteraction();Assert.That(selection.NoteIds,Is.EquivalentTo(new[]{a.Id,b.Id}));Assert.That(edits,Is.Zero);
+        var roll = new PianoRollView { Notes = [a, b], SelectedNoteIds = [a.Id], UninheritedPoints = TimingTestData.Points([0], [120]), Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, HorizontalOffset = 50, VerticalOffset = 70 * 36, IsAdditionMode = false }; UiTestPump.Layout(roll, 400, 150);
+        InstrumentalNoteSelectionRequestedEventArgs? selection = null; var edits = 0; roll.NoteSelectionRequested += (_, e) => selection = e; roll.NoteEditRequested += (_, _) => edits++;
+        roll.BeginPointerInteraction(new Point(152, 18), ModifierKeys.Control); roll.CompletePointerInteraction(); Assert.That(selection!.NoteIds, Is.EquivalentTo(new[] { a.Id, b.Id }));
+        roll.BeginPointerInteraction(new Point(100, 5)); roll.UpdatePointerPosition(new Point(170, 80)); roll.CompletePointerInteraction(); Assert.That(selection.NoteIds, Is.EquivalentTo(new[] { a.Id, b.Id })); Assert.That(edits, Is.Zero);
     }
+
     [Test]
     public void FocusEntryKeepsViewportAndSelectionModeCannotPlace()
     {
-        var roll=new PianoRollView{UninheritedPoints = TimingTestData.Points([0], [120]),Duration=TimeSpan.FromSeconds(10),ContentWidth=1000,VerticalOffset=30*36,HorizontalOffset=50,IsAdditionMode=false};
-        UiTestPump.Layout(roll,400,150);var vertical=roll.VerticalOffset;var horizontal=roll.HorizontalOffset;
-        roll.InitializeActiveCell(); Assert.That(roll.VerticalOffset,Is.EqualTo(vertical));Assert.That(roll.HorizontalOffset,Is.EqualTo(horizontal));
-        var requests=new List<InstrumentalNoteEditRequestedEventArgs>();roll.NoteEditRequested+=(_,e)=>requests.Add(e);
-        roll.BeginPointerInteraction(new Point(122,54));roll.CompletePointerInteraction();roll.HandleEditorKey(Key.Enter,ModifierKeys.None,false);
-        Assert.That(requests,Is.Empty);
-        roll.IsAdditionMode=true;roll.BeginPointerInteraction(new Point(122,54));roll.CompletePointerInteraction();
-        Assert.That(requests.Single().Key,Is.EqualTo("E7"));
+        var roll = new PianoRollView { UninheritedPoints = TimingTestData.Points([0], [120]), Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, VerticalOffset = 30 * 36, HorizontalOffset = 50, IsAdditionMode = false };
+        UiTestPump.Layout(roll, 400, 150); var vertical = roll.VerticalOffset; var horizontal = roll.HorizontalOffset;
+        roll.InitializeActiveCell(); Assert.That(roll.VerticalOffset, Is.EqualTo(vertical)); Assert.That(roll.HorizontalOffset, Is.EqualTo(horizontal));
+        var requests = new List<InstrumentalNoteEditRequestedEventArgs>(); roll.NoteEditRequested += (_, e) => requests.Add(e);
+        roll.BeginPointerInteraction(new Point(122, 54)); roll.CompletePointerInteraction(); roll.HandleEditorKey(Key.Enter, ModifierKeys.None, false);
+        Assert.That(requests, Is.Empty);
+        roll.IsAdditionMode = true; roll.BeginPointerInteraction(new Point(122, 54)); roll.CompletePointerInteraction();
+        Assert.That(requests.Single().Key, Is.EqualTo("E7"));
     }
 }

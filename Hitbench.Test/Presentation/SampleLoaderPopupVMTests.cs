@@ -30,6 +30,7 @@ public sealed class SampleLoaderPopupVMTests
         }
         finally { await model.DeactivateAsync(); }
     }
+
     [Test]
     public async Task SavedDirectoryFailureKeepsSongAndDriveNavigationAndCanRetry()
     {
@@ -49,6 +50,7 @@ public sealed class SampleLoaderPopupVMTests
         }
         finally { await model.DeactivateAsync(); }
     }
+
     [Test]
     public async Task SavedDirectoryCancellationIsObserved()
     {
@@ -60,6 +62,7 @@ public sealed class SampleLoaderPopupVMTests
         await model.DeactivateAsync(); await loading;
         Assert.That(model.CanNavigate, Is.False);
     }
+
     [Test]
     public async Task MappingFolderShowsAudioWithoutSelectingFiles()
     {
@@ -74,10 +77,12 @@ public sealed class SampleLoaderPopupVMTests
         }
         finally { await model.DeactivateAsync(); }
     }
+
     private StubSampleBrowserService browser = null!;
     private StubSamplePreviewService preview = null!;
     private SampleLoaderPopupVM vm = null!;
     private SampleBrowserEntry a = null!, b = null!, first = null!, second = null!;
+
     [SetUp]
     public async Task SetUp()
     {
@@ -91,6 +96,7 @@ public sealed class SampleLoaderPopupVMTests
         vm = new(browser, preview, new ImmediateUiScheduler(), new PlaybackVolumeSettings());
         await vm.InitializeAsync(CancellationToken.None);
     }
+
     [TearDown] public Task TearDown() => vm.DeactivateAsync();
 
     [Test]
@@ -146,8 +152,8 @@ public sealed class SampleLoaderPopupVMTests
         try
         {
             await model.InitializeAsync(default);
-        await model.NavigateCommand.ExecuteAsync(nextPath);
-        await model.NavigateCommand.ExecuteAsync(firstPath);
+            await model.NavigateCommand.ExecuteAsync(nextPath);
+            await model.NavigateCommand.ExecuteAsync(firstPath);
             Assert.That(model.Breadcrumbs.Last().FullPath, Is.EqualTo(firstPath));
             Assert.That(model.CurrentDirectory, Is.EqualTo(firstPath));
             Assert.That(model.DirectoryError, Is.Null);
@@ -211,6 +217,7 @@ public sealed class SampleLoaderPopupVMTests
         Assert.That(first.IsChecked, Is.True);
         Assert.That(vm.CheckedCount, Is.EqualTo(1));
     }
+
     [Test]
     public async Task InvalidPathPreservesCommittedFolderAndChecks()
     {
@@ -220,6 +227,7 @@ public sealed class SampleLoaderPopupVMTests
         Assert.That(first.IsChecked, Is.True);
         Assert.That(vm.DirectoryError, Is.Not.Empty);
     }
+
     [Test]
     public async Task CheckingDifferentBranchNavigatesBeforeChecking()
     {
@@ -229,6 +237,7 @@ public sealed class SampleLoaderPopupVMTests
         Assert.That(vm.CurrentDirectory, Is.EqualTo(b.FullPath));
         Assert.That(await vm.ConfirmAsync(), Is.EqualTo(new[] { first.FullPath, second.FullPath }));
     }
+
     [Test]
     public async Task SelectionLoadsMetadataWithoutTogglingOrPlaying()
     {
@@ -239,6 +248,7 @@ public sealed class SampleLoaderPopupVMTests
         Assert.That(vm.IsPreviewPlaying, Is.False);
         Assert.That(vm.CanPreview, Is.True);
     }
+
     [Test]
     public async Task LateNavigationAndMetadataCannotOverwriteNewSelection()
     {
@@ -251,6 +261,7 @@ public sealed class SampleLoaderPopupVMTests
         Assert.That(vm.Metadata!.Name, Is.EqualTo("second.wav"));
         Assert.That(vm.CurrentDirectory, Is.EqualTo(b.FullPath));
     }
+
     [Test]
     public async Task PreviewStopsOnSelectionNavigationConfirmAndDeactivate()
     {
@@ -271,6 +282,7 @@ public sealed class SampleLoaderPopupVMTests
         Assert.That(vm.CanImport, Is.False);
         Assert.That(vm.CanPreview, Is.False);
     }
+
     [Test]
     public async Task DecodeFailureDisablesPlayButKeepsImportAvailable()
     {
@@ -280,6 +292,7 @@ public sealed class SampleLoaderPopupVMTests
         Assert.That(vm.CanPreview, Is.False);
         Assert.That(vm.CanImport, Is.True);
     }
+
     [Test]
     public async Task ConfirmationReturnsCheckedPathsOnly()
     {
@@ -288,6 +301,7 @@ public sealed class SampleLoaderPopupVMTests
         first.IsChecked = false;
         Assert.That(result, Is.EqualTo(new[] { first.FullPath }));
     }
+
     [Test]
     public async Task DeactivateCancelsPendingPlayAndRejectsLateResults()
     {

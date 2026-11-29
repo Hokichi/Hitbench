@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Services.ProjectFiles;
 
@@ -15,6 +14,7 @@ public class ProjectDataSerializerTests
         Assert.That(ProjectDataSerializer.Deserialize(ProjectDataSerializer.Serialize(value)).ShouldInstTracksAutoPlay, Is.True);
         Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize("{\"ShouldInstTracksAutoPlay\":\"yes\"}"));
     }
+
     [Test]
     public void VariantCasingPreservesSamplesAndAddition()
     {
@@ -94,6 +94,7 @@ public class ProjectDataSerializerTests
         Assert.That(restored.SampleType, Is.EqualTo(original.SampleType));
         Assert.That(ProjectDataSerializer.Deserialize("{\"Tracks\":[{\"SampleType\":null}]}").Tracks.Single().SampleType, Is.EqualTo(Hitbench.Core.Enums.SampleType.Normal));
     }
+
     [TestCase("99")]
     [TestCase("true")]
     public void InvalidSampleTypeIsRejected(string token) =>
@@ -105,8 +106,11 @@ public class ProjectDataSerializerTests
     [TestCase(true, true)]
     public void TrackFlagsRoundTripAllCombinations(bool muted, bool soloed)
     {
-        var project = new ProjectData { Tracks = [new Track { IsTrackMuted = muted, IsTrackSoloed = soloed,
-            Name = "Kick", Volume = 70, Samples = [new Sample { FileName = "kick.wav", Timestamp = 125 }] }] };
+        var project = new ProjectData
+        {
+            Tracks = [new Track { IsTrackMuted = muted, IsTrackSoloed = soloed,
+            Name = "Kick", Volume = 70, Samples = [new Sample { FileName = "kick.wav", Timestamp = 125 }] }]
+        };
         var track = ProjectDataSerializer.Deserialize(ProjectDataSerializer.Serialize(project)).Tracks.Single();
         Assert.That(track.IsTrackMuted, Is.EqualTo(muted));
         Assert.That(track.IsTrackSoloed, Is.EqualTo(soloed));
@@ -153,7 +157,9 @@ public class ProjectDataSerializerTests
     [TestCase("Normal", "Drum")]
     public void MetadataDefaultsAndRoundTripsAllChoices(string sampleset, string addition)
     {
-        var project = new ProjectData { Tracks = [new Track { Addition = addition,
+        var project = new ProjectData
+        {
+            Tracks = [new Track { Addition = addition,
             Name = "Kick", SelectedSampleFileName = "kick.wav", Volume = 75,
             Samples = [new Sample { FileName = "kick.wav", Timestamp = 125}] }]
         };
@@ -182,8 +188,11 @@ public class ProjectDataSerializerTests
     {
         Assert.That(new Track().Name, Is.Empty);
         var name = "กลอง " + new string('a', 1024);
-        var project = new ProjectData { Tracks = [new Track { Name = name, SelectedSampleFileName = "kick.wav" },
-            new Track { Name = name }, new Track()] };
+        var project = new ProjectData
+        {
+            Tracks = [new Track { Name = name, SelectedSampleFileName = "kick.wav" },
+            new Track { Name = name }, new Track()]
+        };
         var restored = ProjectDataSerializer.Deserialize(ProjectDataSerializer.Serialize(project));
         Assert.That(restored.Tracks.Select(track => track.Name), Is.EqualTo(new[] { name, name, "" }));
         Assert.That(restored.Tracks[0].SelectedSampleFileName, Is.EqualTo("kick.wav"));

@@ -10,11 +10,14 @@ public sealed class WorkstationPlaybackStartTests
 {
     private static async Task<WorkstationPageVM> Load(StubWorkstationAudioService audio, WeakReferenceMessenger messenger, ImmediateUiScheduler? scheduler = null)
     {
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "audio", new ProjectData
+        var source = new StubWorkstationSourceService
         {
-            UninheritedPoints = TimingTestData.Points([0], [120]),
-            Tracks = [new Track { SelectedSampleFileName = "hit.wav", Samples = [new Sample { Timestamp = 0, FileName = "hit.wav" }] }]
-        })) };
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map", "audio", new ProjectData
+            {
+                UninheritedPoints = TimingTestData.Points([0], [120]),
+                Tracks = [new Track { SelectedSampleFileName = "hit.wav", Samples = [new Sample { Timestamp = 0, FileName = "hit.wav" }] }]
+            }))
+        };
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(audio, (_, token) => Task.Delay(Timeout.Infinite, token)), scheduler ?? new ImmediateUiScheduler(), messenger: messenger);
         await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
         return vm;
@@ -42,7 +45,10 @@ public sealed class WorkstationPlaybackStartTests
         finally { await vm.DeactivateAsync(); GC.KeepAlive(recipient); }
     }
 
-    [TestCase("stop")] [TestCase("seek")] [TestCase("deactivate")] [TestCase("reload")]
+    [TestCase("stop")]
+    [TestCase("seek")]
+    [TestCase("deactivate")]
+    [TestCase("reload")]
     public async Task CancelledPreparationCannotNotifyOrStart(string action)
     {
         var audio = new StubWorkstationAudioService(); var messenger = new WeakReferenceMessenger(); var vm = await Load(audio, messenger);
@@ -54,8 +60,10 @@ public sealed class WorkstationPlaybackStartTests
         {
             var cancel = action switch
             {
-                "stop" => vm.StopCommand.ExecuteAsync(null), "seek" => vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(2)),
-                "reload" => vm.LoadAsync("replacement.json", default), _ => vm.DeactivateAsync()
+                "stop" => vm.StopCommand.ExecuteAsync(null),
+                "seek" => vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(2)),
+                "reload" => vm.LoadAsync("replacement.json", default),
+                _ => vm.DeactivateAsync()
             };
             release.TrySetResult(); await cancel; await play;
             Assert.That(audio.PlayCalls, Is.Zero); Assert.That(starts, Is.Zero);

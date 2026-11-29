@@ -5,8 +5,8 @@ using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.ProjectFiles;
-using Hitbench.ViewModels.Shell;
 using Hitbench.Test.Services;
+using Hitbench.ViewModels.Shell;
 using Melanchall.DryWetMidi.Common;
 using Melanchall.DryWetMidi.Core;
 
@@ -203,11 +203,16 @@ public class WorkstationMidiImportIntegrationTests
     }
 
     private static NoteOnEvent Note(byte number, long delta) => new((SevenBitNumber)number, (SevenBitNumber)100) { DeltaTime = delta };
+
     private static WorkstationPageVM Create(ProjectData project, IProjectFileService saves, StubOHsMidiImportDialogService dialogs,
         IMessenger? messenger = null, StubInstrumentalTrackDialogService? instrumentDialogs = null) =>
         new(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", project)) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService { Analyze = (_, _) => Task.FromResult(new WaveformData(TimeSpan.FromSeconds(1), [.5f])) }, Task.Delay),
             new ImmediateUiScheduler(), projectFiles: saves, messenger: messenger, instrumentDialogs: instrumentDialogs,
             saveDelay: (_, _) => Task.CompletedTask, midiReader: new OHsMidiFileReader(), midiDialogs: dialogs);
-    private static async Task Ready(WorkstationPageVM vm) { await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); }
+
+    private static async Task Ready(WorkstationPageVM vm)
+    {
+        await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
+    }
 }

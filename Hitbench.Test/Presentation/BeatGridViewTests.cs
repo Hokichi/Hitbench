@@ -1,8 +1,7 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Media;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
+using System.Windows;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -56,7 +55,6 @@ public class BeatGridViewTests
         Assert.That(requested, Is.EqualTo(timestamp).Within(.5));
     }
 
-
     [Test]
     public void CenteredStartNodeHitTestingClipsToViewport()
     {
@@ -71,6 +69,7 @@ public class BeatGridViewTests
         Assert.That(grid.RequestSampleRemoval(-1), Is.False);
         Assert.That(grid.Samples[0].Timestamp, Is.Zero);
     }
+
     [Test]
     public void PointerSelectsContainingIntervalAndMarkerTracksTimeScale()
     {
@@ -195,10 +194,16 @@ public class BeatGridViewTests
     {
         var grid = new BeatGridView
         {
-            UninheritedPoints = TimingTestData.Points([0], [60]), Subdivision = 4,
-            Duration = TimeSpan.FromMilliseconds(2000), ContentWidth = 400,
-            HorizontalOffset = 40, ViewportWidth = 200, Width = 200, Height = 72,
-            CanPlaceSamples = true, Samples = [new Sample { Timestamp = 250 }]
+            UninheritedPoints = TimingTestData.Points([0], [60]),
+            Subdivision = 4,
+            Duration = TimeSpan.FromMilliseconds(2000),
+            ContentWidth = 400,
+            HorizontalOffset = 40,
+            ViewportWidth = 200,
+            Width = 200,
+            Height = 72,
+            CanPlaceSamples = true,
+            Samples = [new Sample { Timestamp = 250 }]
         };
         grid.Measure(new Size(200, 72));
         grid.Arrange(new Rect(0, 0, 200, 72));

@@ -1,6 +1,6 @@
-using System.Numerics;
-using Melanchall.DryWetMidi.Core;
 using Hitbench.Services.FileSystem;
+using Melanchall.DryWetMidi.Core;
+using System.Numerics;
 
 namespace Hitbench.Test.Services;
 

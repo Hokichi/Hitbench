@@ -1,12 +1,12 @@
+using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.DataModels;
+using Hitbench.ViewModels.Popups;
+using Hitbench.Views.Popups;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Resources.DataModels;
-using Hitbench.ViewModels.Popups;
-using Hitbench.Views.Popups;
 
 namespace Hitbench.Test.Presentation;
 
@@ -38,7 +38,8 @@ public class OHsHitNormalPopupIntegrationTests
         });
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void RealSelectionsAssignOnceWithoutPlayAndKeyboardCompletesDraft(bool save)
     {
         var vm = new OHsHitNormalPopupVM(new(), [new("a.wav", "Samples/a.wav"),
@@ -81,7 +82,8 @@ public class OHsHitNormalPopupIntegrationTests
         });
     }
 
-    [TestCase("Dark", FlowDirection.LeftToRight)] [TestCase("Light", FlowDirection.RightToLeft)]
+    [TestCase("Dark", FlowDirection.LeftToRight)]
+    [TestCase("Light", FlowDirection.RightToLeft)]
     public void DefaultsPillsGroupingAndKeyboardRemainAvailableWithEmptyCollapsedSections(string theme, FlowDirection flow)
     {
         var vm = new OHsHitNormalPopupVM(new("a.wav"), [new("a.wav", "a.wav")]);
@@ -116,7 +118,8 @@ public class OHsHitNormalPopupIntegrationTests
         }, theme, flow);
     }
 
-    [TestCase(FlowDirection.LeftToRight)] [TestCase(FlowDirection.RightToLeft)]
+    [TestCase(FlowDirection.LeftToRight)]
+    [TestCase(FlowDirection.RightToLeft)]
     public void LargeGroupedCatalogRecyclesAndStillAssignsInExplicitSmallWorkArea(FlowDirection direction)
     {
         var vm = new OHsHitNormalPopupVM(new(), Enumerable.Range(0, 3000)
@@ -149,9 +152,9 @@ public class OHsHitNormalPopupIntegrationTests
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary
-            { Source = new Uri("/Hitbench;component/Resources/Styles/GroupItem.xaml", UriKind.Relative) });
+        { Source = new Uri("/Hitbench;component/Resources/Styles/GroupItem.xaml", UriKind.Relative) });
         Application.Current.Resources.MergedDictionaries[0] = new ResourceDictionary
-            { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
+        { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
         UiTestPump.Run(vm.InitializeAsync(default));
         bool? accepted = null;
         var popup = new OHsHitNormalPopup(vm, value => accepted = value) { FlowDirection = flow };

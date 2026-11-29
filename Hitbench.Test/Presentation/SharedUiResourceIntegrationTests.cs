@@ -1,6 +1,6 @@
+using Hitbench.Resources.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
-using Hitbench.Resources.CustomControls;
 
 namespace Hitbench.Test.Presentation;
 
@@ -53,6 +53,7 @@ public sealed class SharedUiResourceIntegrationTests
         Assert.Throws<System.Windows.Automation.ElementNotEnabledException>(() => disabled.Select());
         Assert.That(group.SelectedValue, Is.EqualTo("first"));
     }
+
     [TestCase(typeof(BalloonButton), "BalloonControlTemplate")]
     [TestCase(typeof(BalloonMenu), "BalloonMenuControlTemplate")]
     [TestCase(typeof(BalloonMenuOption), "BalloonControlTemplate")]
@@ -196,4 +197,3 @@ public sealed class SharedUiResourceIntegrationTests
         UiControlContract.AssertTemplate(button, "BalloonControlTemplate");
     }
 }
-

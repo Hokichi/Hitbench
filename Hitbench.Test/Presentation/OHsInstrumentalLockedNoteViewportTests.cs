@@ -1,11 +1,11 @@
-using System.Windows;
-using System.Windows.Input;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Helpers;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -23,9 +23,19 @@ public class OHsInstrumentalLockedNoteViewportTests
     public void ReadOnlyNotesKeepBoundsButCannotBeHitOrKeyboardEdited()
     {
         var note = new InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 1000, true);
-        var roll = new PianoRollView { Notes = [note], SelectedNoteId = note.Id, IsAdditionMode = false,
-            UninheritedPoints = TimingTestData.Points([0], [120]), Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000,
-            HorizontalOffset = 50, VerticalOffset = 70 * 36, KeyColumnWidth = 72, LaneHeight = 36 };
+        var roll = new PianoRollView
+        {
+            Notes = [note],
+            SelectedNoteId = note.Id,
+            IsAdditionMode = false,
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1000,
+            HorizontalOffset = 50,
+            VerticalOffset = 70 * 36,
+            KeyColumnWidth = 72,
+            LaneHeight = 36
+        };
         UiTestPump.Layout(roll, 400, 150);
         var bounds = roll.GetNoteBounds(note);
         Assert.That(bounds.IsEmpty, Is.False);

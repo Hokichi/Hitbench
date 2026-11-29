@@ -1,7 +1,3 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
@@ -10,6 +6,10 @@ using Hitbench.ViewModels.Shell;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
 using Hitbench.Views.Popups;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -77,7 +77,7 @@ public class WorkstationShellVolumeTests
         vm.SelectNode(track, node, false);
         view.UpdateLayout();
         var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
-            { RoutedEvent = Mouse.PreviewMouseDownEvent };
+        { RoutedEvent = Mouse.PreviewMouseDownEvent };
         ((UIElement)drawer.Content).RaiseEvent(click);
         Assert.That(vm.SelectedTrack, Is.SameAs(track));
         Assert.That(vm.SelectedSamples, Does.Contain(node));
@@ -204,7 +204,7 @@ public class WorkstationShellVolumeTests
     {
         page.ShowVolumeOverlay(false, default, false, false);
         var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
-            { RoutedEvent = Mouse.PreviewMouseDownEvent, Source = drawer };
+        { RoutedEvent = Mouse.PreviewMouseDownEvent, Source = drawer };
         Assert.That(shell.HandleWorkstationInput(true, click, ModifierKeys.None), Is.True);
         Assert.That(page.IsVolumeOverlayOpen, Is.False);
         Assert.That(drawer.IsEnabled, Is.True);

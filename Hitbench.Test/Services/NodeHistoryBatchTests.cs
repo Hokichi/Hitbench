@@ -24,6 +24,7 @@ public class NodeHistoryBatchTests
             Assert.That(track.Samples[i].FileName, Is.EqualTo($"keys/nested/{i}.wav"));
         }
     }
+
     [TestCase(false, false)]
     [TestCase(false, true)]
     [TestCase(true, false)]
@@ -40,6 +41,7 @@ public class NodeHistoryBatchTests
         Assert.That(source.Samples.Count, Is.EqualTo(redo ? 1 : 0));
         Assert.That(destination.Samples.Count, Is.EqualTo(redo ? 0 : 1));
     }
+
     [Test]
     public void PlacementRedoUsesCurrentTrackFileInsteadOfSnapshot()
     {

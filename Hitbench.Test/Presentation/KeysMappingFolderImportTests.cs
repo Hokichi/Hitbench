@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
@@ -40,13 +39,16 @@ public sealed class KeysMappingFolderImportTests
         using var cancellation = new CancellationTokenSource();
         var calls = 0;
         string? committed = null;
-        var files = new StubSampleFileService([]) { Import = (_, path, _) =>
+        var files = new StubSampleFileService([])
+        {
+            Import = (_, path, _) =>
         {
             calls++;
             committed = "Piano/" + Path.GetFileName(path);
             cancellation.Cancel();
             return Task.FromResult(committed);
-        } };
+        }
+        };
         await RunOwnerAsync(track, files, async vm =>
         {
             await vm.OpenFolderAsync(cancellation.Token);
@@ -58,7 +60,9 @@ public sealed class KeysMappingFolderImportTests
     }
 
     private string root = null!, source = null!, project = null!;
-    [SetUp] public void Setup()
+
+    [SetUp]
+    public void Setup()
     {
         root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         source = Directory.CreateDirectory(Path.Combine(root, "Source")).FullName;
@@ -67,6 +71,7 @@ public sealed class KeysMappingFolderImportTests
         File.WriteAllBytes(Path.Combine(source, "C3.wav"), [3]); File.WriteAllBytes(Path.Combine(source, "c#4.ogg"), [4]);
         File.WriteAllBytes(Path.Combine(source, "unknown.wav"), [5]);
     }
+
     [TearDown] public void Cleanup() => Directory.Delete(root, true);
 
     [TestCase(false, false, ".ogg")]
@@ -154,7 +159,9 @@ public sealed class KeysMappingFolderImportTests
         Assert.That(File.Exists(oldPath), Is.EqualTo(failSave));
     }
 
-    [TestCase("incoming")][TestCase("existing")][TestCase("cancel")]
+    [TestCase("incoming")]
+    [TestCase("existing")]
+    [TestCase("cancel")]
     public async Task ConflictChoiceControlsCopiedFilesAndPreservesOtherKeys(string choice)
     {
         var track = new InstrumentalTrack { Name = "R&B", KeyFiles = new() { ["C3"] = "old.wav", ["B9"] = "unrelated.wav" } };
@@ -178,23 +185,28 @@ public sealed class KeysMappingFolderImportTests
         }, picker, conflicts);
     }
 
-    [Test] public async Task ConflictsAreLoggedBeforeModalOpens()
+    [Test]
+    public async Task ConflictsAreLoggedBeforeModalOpens()
     {
         File.WriteAllBytes(Path.Combine(source, "C3.mp3"), [6]);
         using var output = new StringWriter();
         using var listener = new System.Diagnostics.TextWriterTraceListener(output);
         System.Diagnostics.Trace.Listeners.Add(listener);
-        var conflicts = new StubMappingConflictDialogService { Select = (rows, _) =>
+        var conflicts = new StubMappingConflictDialogService
+        {
+            Select = (rows, _) =>
         {
             listener.Flush();
             Assert.That(output.ToString(), Does.Contain("C3").And.Contain("C3.mp3").And.Contain("C3.wav"));
-            return Task.FromResult<IReadOnlyDictionary<string,string>?>(null);
-        } };
+            return Task.FromResult<IReadOnlyDictionary<string, string>?>(null);
+        }
+        };
         try { await RunOwnerAsync(new InstrumentalTrack { Name = "Piano" }, new SampleFileService(), vm => vm.OpenFolderAsync(default), new(source), conflicts); }
         finally { System.Diagnostics.Trace.Listeners.Remove(listener); }
     }
 
-    [Test] public async Task DuplicateKeysReachChooserAndNoCandidatesAllocateNothing()
+    [Test]
+    public async Task DuplicateKeysReachChooserAndNoCandidatesAllocateNothing()
     {
         File.WriteAllBytes(Path.Combine(source, "C3.mp3"), [6]);
         var track = new InstrumentalTrack { Name = "Piano" }; var conflicts = new StubMappingConflictDialogService();
@@ -213,7 +225,8 @@ public sealed class KeysMappingFolderImportTests
         }, new(source), new());
     }
 
-    [Test] public async Task CopyFailureRetainsOldMappingButOtherKeysSucceed()
+    [Test]
+    public async Task CopyFailureRetainsOldMappingButOtherKeysSucceed()
     {
         var track = new InstrumentalTrack { Name = "Piano", KeyFiles = new() { ["C3"] = "old.wav" } };
         var files = new StubSampleFileService(["old.wav"]) { Import = (_, path, _) => Path.GetFileName(path) == "C3.wav" ? Task.FromException<string>(new IOException("read failed")) : Task.FromResult("Piano/c#4.ogg") };
@@ -225,7 +238,8 @@ public sealed class KeysMappingFolderImportTests
         }, new(source), new());
     }
 
-    [Test] public async Task LateConflictCompletionAfterCloseCannotImport()
+    [Test]
+    public async Task LateConflictCompletionAfterCloseCannotImport()
     {
         var track = new InstrumentalTrack { Name = "Piano", KeyFiles = new() { ["C3"] = "old.wav" } };
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -242,16 +256,20 @@ public sealed class KeysMappingFolderImportTests
         }, new(source), conflicts);
     }
 
-    [Test] public async Task AcceptedSuccessfulKeysSurviveCancellationDuringLaterCopy()
+    [Test]
+    public async Task AcceptedSuccessfulKeysSurviveCancellationDuringLaterCopy()
     {
         var track = new InstrumentalTrack { Name = "Piano" };
         using var cancellation = new CancellationTokenSource();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var files = new StubSampleFileService(["Piano/c#4.ogg"]) { Import = async (_, path, token) =>
+        var files = new StubSampleFileService(["Piano/c#4.ogg"])
+        {
+            Import = async (_, path, token) =>
         {
             if (Path.GetFileName(path) == "C3.wav") { entered.TrySetResult(); await Task.Delay(Timeout.Infinite, token); }
             return "Piano/" + Path.GetFileName(path);
-        } };
+        }
+        };
         await RunOwnerAsync(track, files, async vm =>
         {
             var importing = vm.OpenFolderAsync(cancellation.Token); await entered.Task;
@@ -262,13 +280,17 @@ public sealed class KeysMappingFolderImportTests
         }, new(source), new());
     }
 
-    [Test] public async Task ClosingQueuedManualEditsFlushesDirtyDrafts()
+    [Test]
+    public async Task ClosingQueuedManualEditsFlushesDirtyDrafts()
     {
         var track = new InstrumentalTrack { Name = "Piano" };
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
-        var files = new StubSampleFileService(["new.wav"]) { Import = async (_, _, token) =>
-        { if (Interlocked.Increment(ref calls) == 1) { entered.TrySetResult(); await Task.Delay(Timeout.Infinite, token); } return "Piano/new.wav"; } };
+        var files = new StubSampleFileService(["new.wav"])
+        {
+            Import = async (_, _, token) =>
+        { if (Interlocked.Increment(ref calls) == 1) { entered.TrySetResult(); await Task.Delay(Timeout.Infinite, token); } return "Piano/new.wav"; }
+        };
         await RunOwnerAsync(track, files, async vm =>
         {
             vm.Rows.Single(r => r.Key == "C3").DraftFileName = "new.wav";
@@ -283,7 +305,8 @@ public sealed class KeysMappingFolderImportTests
         }, new(source), new());
     }
 
-    [Test] public async Task MissingManualMappingStaysMissingWhenFolderRefreshFails()
+    [Test]
+    public async Task MissingManualMappingStaysMissingWhenFolderRefreshFails()
     {
         var track = new InstrumentalTrack { Name = "Piano" };
         var files = new StubSampleFileService([]);

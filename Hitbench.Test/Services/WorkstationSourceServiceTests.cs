@@ -1,8 +1,7 @@
-using Hitbench.Test;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using Hitbench.Core.Entities;
 using Hitbench.Services.FileSystem;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Hitbench.Test.Services;
 
@@ -22,13 +21,17 @@ public class WorkstationSourceServiceTests
         Assert.That(File.ReadAllText(Path.Combine(app, "saved", "keep.wav")), Is.EqualTo("keep"));
         Assert.That(Directory.Exists(Path.Combine(Path.GetDirectoryName(projectPath)!, "Samples")), Is.True);
     }
+
     [Test]
     public async Task LoadsPersistedTrackFlagsWithoutRewritingProject()
     {
         File.WriteAllText(Path.Combine(songFolder, "a.osu"), "[General]\nAudioFilename: song.wav\n[TimingPoints]\n0,500,4,1,0,100,1,0\n");
         File.WriteAllText(Path.Combine(songFolder, "song.wav"), "audio");
-        var json = JsonConvert.SerializeObject(new { BeatmapPath = songFolder,
-            Tracks = new[] { new { IsTrackMuted = true, IsTrackSoloed = true } } });
+        var json = JsonConvert.SerializeObject(new
+        {
+            BeatmapPath = songFolder,
+            Tracks = new[] { new { IsTrackMuted = true, IsTrackSoloed = true } }
+        });
         File.WriteAllText(projectPath, json);
         var result = await new WorkstationSourceService().LoadAsync(projectPath, CancellationToken.None);
         Assert.That(result.Project.Tracks.Single().IsTrackMuted, Is.True);

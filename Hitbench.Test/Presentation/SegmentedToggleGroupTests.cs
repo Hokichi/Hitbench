@@ -68,7 +68,7 @@ public sealed class SegmentedToggleGroupTests
         var (group, select, draw) = Create();
         var host = new Border { Tag = "Select" };
         group.SetBinding(SegmentedToggleGroup.SelectedValueProperty, new Binding(nameof(FrameworkElement.Tag))
-            { Source = host, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
+        { Source = host, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
         var changes = 0;
         group.OptionSelected += (_, _) => changes++;
         draw.Activate();
@@ -141,7 +141,7 @@ public sealed class SegmentedToggleGroupTests
         group.OptionSelected += (_, _) => changes++;
         using var source = new InMemoryPresentationSource { RootVisual = group };
         void Press(UIElement origin, Key key) => origin.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key)
-            { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         Press(select, forward);
         Assert.That(group.SelectedValue, Is.EqualTo("Draw"));
         Press(draw, forward);
@@ -161,8 +161,12 @@ public sealed class SegmentedToggleGroupTests
     public void LegacyOptionPropertiesKeepTheirContract()
     {
         var executions = 0;
-        var option = new StubSegmentedToggleOption { SelectOnClick = false, CommandParameter = "Draw",
-            Command = new RelayCommand<string>(value => { Assert.That(value, Is.EqualTo("Draw")); executions++; }) };
+        var option = new StubSegmentedToggleOption
+        {
+            SelectOnClick = false,
+            CommandParameter = "Draw",
+            Command = new RelayCommand<string>(value => { Assert.That(value, Is.EqualTo("Draw")); executions++; })
+        };
         option.Activate();
         Assert.That(option.IsSelected, Is.False);
         Assert.That(executions, Is.EqualTo(1));
@@ -179,7 +183,7 @@ public sealed class SegmentedToggleGroupTests
         var host = new Border { Tag = false };
         var option = new StubSegmentedToggleOption();
         option.SetBinding(SegmentedToggleOption.IsSelectedProperty, new Binding(nameof(FrameworkElement.Tag))
-            { Source = host, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
+        { Source = host, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
         option.Activate();
         Assert.That(host.Tag, Is.True);
         host.Tag = false;

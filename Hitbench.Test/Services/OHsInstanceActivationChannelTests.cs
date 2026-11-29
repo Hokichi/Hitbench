@@ -1,5 +1,5 @@
-using System.IO.Pipes;
 using Hitbench.Services.Ui;
+using System.IO.Pipes;
 
 namespace Hitbench.Test.Services;
 

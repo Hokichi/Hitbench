@@ -1,7 +1,7 @@
-using System.Windows;
-using System.Windows.Input;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
+using System.Windows;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 

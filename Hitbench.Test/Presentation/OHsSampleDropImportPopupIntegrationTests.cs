@@ -1,13 +1,14 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Automation;
-using System.Windows.Input;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.Helpers;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
@@ -301,6 +302,7 @@ public sealed class OHsSampleDropImportPopupIntegrationTests
         try { var list = (ListBox)popup.FindName("FileList"); var container = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0); var checkbox = Children(container).OfType<CheckBox>().Single(); Assert.That(checkbox.Style.BasedOn, Is.SameAs(popup.FindResource("RegularCheckBoxStyle"))); Assert.That(System.Windows.Input.KeyboardNavigation.GetIsTabStop(checkbox), Is.False); checkbox.IsChecked = false; Assert.That(vm.CanConfirm, Is.False); Assert.That(((BalloonButton)popup.FindName("ImportAction")).IsEnabled, Is.False); popup.HandleKey(System.Windows.Input.Key.Enter); Assert.That(accepted, Is.Null); checkbox.IsChecked = true; popup.HandleKey(System.Windows.Input.Key.Enter); Assert.That(accepted, Is.True); popup.HandleKey(System.Windows.Input.Key.Escape); Assert.That(accepted, Is.True); }
         finally { popup.ReleaseOwner(); UiTestPump.Run(vm.DeactivateAsync()); popup.Close(); }
     }
+
     private static void WithPopup(OHsSampleDropImportPopupVM vm, Action<OHsSampleDropImportPopup, InMemoryView> check,
         string theme = "Dark", FlowDirection flow = FlowDirection.LeftToRight)
     {
@@ -332,5 +334,8 @@ public sealed class OHsSampleDropImportPopupIntegrationTests
         }
     }
 
-    private static IEnumerable<DependencyObject> Children(DependencyObject parent) { yield return parent; for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++) foreach (var child in Children(System.Windows.Media.VisualTreeHelper.GetChild(parent, i))) yield return child; }
+    private static IEnumerable<DependencyObject> Children(DependencyObject parent)
+    {
+        yield return parent; for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++) foreach (var child in Children(System.Windows.Media.VisualTreeHelper.GetChild(parent, i))) yield return child;
+    }
 }

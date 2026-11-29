@@ -1,10 +1,9 @@
+using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
-using Hitbench.Core.Entities;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Resources.Helpers;
 
 namespace Hitbench.Test.Presentation;
 

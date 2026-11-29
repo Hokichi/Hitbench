@@ -1,8 +1,11 @@
 using Hitbench.Services.FileSystem;
+
 namespace Hitbench.Test.Services;
+
 public sealed class MapsetSampleOverwriteTests
 {
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task BlockedDestinationPreservesExistingData(bool directory)
     {
         var root = Directory.CreateTempSubdirectory("Hitbench-overwrite-blocked-");
@@ -39,7 +42,10 @@ public sealed class MapsetSampleOverwriteTests
         }
         finally { root.Delete(true); }
     }
-    [TestCase("success")] [TestCase("cancel")] [TestCase("failure")]
+
+    [TestCase("success")]
+    [TestCase("cancel")]
+    [TestCase("failure")]
     public async Task StagedReplacementPreservesOldBytesUntilPublication(string mode)
     {
         var root = Directory.CreateTempSubdirectory("Hitbench-overwrite-");

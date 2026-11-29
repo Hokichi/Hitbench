@@ -8,6 +8,7 @@ namespace Hitbench.Resources.CustomControls;
 public class SegmentedToggleGroup : ItemsControl
 {
     private bool reconciling;
+
     static SegmentedToggleGroup()
     {
         DefaultStyleKeyProperty.OverrideMetadata(
@@ -122,5 +123,3 @@ public class SegmentedToggleGroup : ItemsControl
         e.Handled = true;
     }
 }
-
-

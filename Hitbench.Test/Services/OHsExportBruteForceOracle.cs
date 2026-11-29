@@ -1,4 +1,5 @@
 using Hitbench.Resources.DataModels;
+
 namespace Hitbench.Test.Services;
 
 public static class OHsExportBruteForceOracle

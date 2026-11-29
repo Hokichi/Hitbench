@@ -1,6 +1,6 @@
+using Hitbench.Resources.DataModels;
 using System.Globalization;
 using System.Windows.Data;
-using Hitbench.Resources.DataModels;
 
 namespace Hitbench.Resources.Converters;
 

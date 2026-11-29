@@ -141,7 +141,6 @@
             <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
                 <Setter TargetName="DisplayText" Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
             </DataTrigger>
-
         </ControlTemplate.Triggers>
     </ControlTemplate>
     <Style

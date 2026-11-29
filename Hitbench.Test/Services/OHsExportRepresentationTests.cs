@@ -1,6 +1,7 @@
 using Hitbench.Core.Enums;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
+
 namespace Hitbench.Test.Services;
 
 public class OHsExportRepresentationTests
@@ -26,6 +27,7 @@ public class OHsExportRepresentationTests
                 }
             }
     }
+
     [Test]
     public void MultipleConflictsAndOverflowKeepOtherPlayableSourcesIndependent()
     {
@@ -35,8 +37,11 @@ public class OHsExportRepresentationTests
         Assert.That(overflow.All(r => r.MergeCount == 1 && r.MixedComponentCount == 2), Is.True);
         Assert.That(OHsExportRepresentations.Build([Voice("Soft", SampleType.Clap, "zero.wav", 0)], default).All(r => r.MergeCount == 0), Is.True);
     }
+
     private static OHsExportVoice Voice(string set, SampleType type, string file = "a.wav", int gain = 100) => new(100, file, gain, set, type, 0);
-    [TestCase(false)] [TestCase(true)]
+
+    [TestCase(false)]
+    [TestCase(true)]
     public void PianoChordKeepsExactSolutionsWithinCancellationBudget(bool additionalType)
     {
         var voices = Enumerable.Range(0, 36).Select(i => Voice("Soft", additionalType && i == 35 ? SampleType.Clap : SampleType.Whistle, $"note{i}.wav")).ToArray();
@@ -47,8 +52,14 @@ public class OHsExportRepresentationTests
         Assert.That(result.All(r => r.MixedComponentCount == (additionalType ? 35 : 36)), Is.True);
     }
 
-    [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
-    [TestCase(4)] [TestCase(5)] [TestCase(6)] [TestCase(7)]
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(4)]
+    [TestCase(5)]
+    [TestCase(6)]
+    [TestCase(7)]
     public void AllAdditionMasksRemainIndependent(int mask)
     {
         var voices = new List<OHsExportVoice> { Voice("Drum", SampleType.Normal) };

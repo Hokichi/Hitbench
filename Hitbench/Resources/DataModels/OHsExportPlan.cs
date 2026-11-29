@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+
 namespace Hitbench.Resources.DataModels;
+
 public sealed record OHsExportPlan
 {
     public IReadOnlyList<OHsExportCircle> Circles { get; }

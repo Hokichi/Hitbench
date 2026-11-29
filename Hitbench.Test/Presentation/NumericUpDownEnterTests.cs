@@ -1,11 +1,10 @@
+using CommunityToolkit.Mvvm.Input;
+using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Messages;
+using Hitbench.Views.Popups;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Resources.DataModels;
-using Hitbench.Resources.Messages;
-using Hitbench.Views.Popups;
-using CommunityToolkit.Mvvm.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -26,6 +25,7 @@ public class NumericUpDownEnterTests
         numeric.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         Assert.That(sourceValue.Volume, Is.EqualTo(75));
     }
+
     [Test]
     public void InvalidDecimalEnterDoesNotNotifyOwner()
     {
@@ -38,6 +38,7 @@ public class NumericUpDownEnterTests
         numeric.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         Assert.That(commits, Is.Zero); Assert.That(numeric.Value, Is.EqualTo(10));
     }
+
     [TestCase("75", 1)]
     [TestCase("bad", 0)]
     [TestCase("101", 0)]

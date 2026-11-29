@@ -4,5 +4,9 @@ public sealed class DisposableSampleBrowserService : StubSampleBrowserService, I
 {
     public int DisposeCalls { get; private set; }
     public Action? DisposeAction { get; set; }
-    public void Dispose() { DisposeCalls++; DisposeAction?.Invoke(); }
+
+    public void Dispose()
+    {
+        DisposeCalls++; DisposeAction?.Invoke();
+    }
 }

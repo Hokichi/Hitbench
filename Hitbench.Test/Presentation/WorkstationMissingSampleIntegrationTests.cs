@@ -1,18 +1,20 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 using Hitbench.Core.Entities;
+using Hitbench.Resources.CustomControls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
-using Hitbench.Resources.CustomControls;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
-[Apartment(ApartmentState.STA)] [NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[NonParallelizable]
 public sealed class WorkstationMissingSampleIntegrationTests
 {
-    [Test] public void MissingGridRetainsSelectorAndRecoversWhenReassigned()
+    [Test]
+    public void MissingGridRetainsSelectorAndRecoversWhenReassigned()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var track = new Track { SelectedSampleFileName = "absent.wav", Samples = [new() { FileName = "absent.wav" }] };
@@ -31,6 +33,7 @@ public sealed class WorkstationMissingSampleIntegrationTests
         }
         finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
+
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    { yield return root; for(var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++) foreach(var child in Descendants(VisualTreeHelper.GetChild(root,i))) yield return child; }
+    { yield return root; for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) foreach (var child in Descendants(VisualTreeHelper.GetChild(root, i))) yield return child; }
 }

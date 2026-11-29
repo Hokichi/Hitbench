@@ -7,7 +7,9 @@ namespace Hitbench.Resources.CustomControls;
 public sealed class BalloonComboBoxAutomationPeer(BalloonComboBox owner) : FrameworkElementAutomationPeer(owner), IInvokeProvider
 {
     protected override string GetClassNameCore() => nameof(BalloonComboBox);
+
     protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
+
     protected override string GetNameCore()
     {
         var name = base.GetNameCore();

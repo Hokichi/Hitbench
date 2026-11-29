@@ -201,4 +201,3 @@ public class FadingScrollViewer : ScrollViewer
         scrollContentPresentationContainer.OpacityMask = opacityMaskBrush;
     }
 }
-

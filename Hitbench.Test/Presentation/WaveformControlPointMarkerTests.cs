@@ -1,13 +1,10 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Data;
-using System.Windows.Media;
-using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows.Data;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -17,9 +14,11 @@ public class WaveformControlPointMarkerTests
     private static WaveformView Create() => new()
     {
         Data = new WaveformData(TimeSpan.FromSeconds(10), [0, 0]),
-        ViewportWidth = 400, ZoomFactor = 8,
+        ViewportWidth = 400,
+        ZoomFactor = 8,
         ControlPointTimestamps = [-1, 0, 1000, 1250, 1500, 2500, 2500, 10000, 10001]
     };
+
     private static IEnumerable<LineGeometry> Lines(Drawing drawing)
     {
         if (drawing is GeometryDrawing { Geometry: LineGeometry line } && line.StartPoint.X == line.EndPoint.X && line.EndPoint.Y > line.StartPoint.Y)
@@ -29,7 +28,10 @@ public class WaveformControlPointMarkerTests
                 foreach (var descendant in Lines(child)) yield return descendant;
     }
 
-    [TestCase(8, 0)][TestCase(8, 400)][TestCase(16, 400)][TestCase(16, 6000)]
+    [TestCase(8, 0)]
+    [TestCase(8, 400)]
+    [TestCase(16, 400)]
+    [TestCase(16, 6000)]
     public void DistinctMarkersFollowTimestampMappingAndVisibleViewport(double zoom, double offset)
     {
         var view = Create(); view.ZoomFactor = zoom; view.HorizontalOffset = offset;
@@ -61,7 +63,9 @@ public class WaveformControlPointMarkerTests
         view.ControlPointTimestamps = []; view.PrepareDrawing(); Assert.That(Lines(view.ContentDrawing!), Is.Empty);
     }
 
-    [TestCase("null")][TestCase("duration")][TestCase("peaks")]
+    [TestCase("null")]
+    [TestCase("duration")]
+    [TestCase("peaks")]
     public void MissingWaveformProducesNoTimestampMarkers(string kind)
     {
         var view = Create(); view.Data = kind switch

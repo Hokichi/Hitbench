@@ -1,12 +1,13 @@
-using NAudio.Wave;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
+using NAudio.Wave;
 
 namespace Hitbench.Test.Services;
 
 public class WorkstationAudioTimingTests
 {
     private static readonly int[] Rates = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000];
+
     private static string Fixture(string name) => Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "Audio", name);
 
     [TestCase(1000, 44100)]
@@ -33,7 +34,7 @@ public class WorkstationAudioTimingTests
         var pairs = Rates.SelectMany(rate => new[] { (44100, rate), (rate, 44100), (rate, rate) })
             .Append((48000, 96000)).Append((96000, 48000)).Distinct();
         foreach (var (song, sample) in pairs)
-        foreach (var padded in new[] { false, true }) yield return [song, sample, padded];
+            foreach (var padded in new[] { false, true }) yield return [song, sample, padded];
     }
 
     [TestCaseSource(nameof(RateCases))]
@@ -63,18 +64,18 @@ public class WorkstationAudioTimingTests
         {
             var suffix = padded ? "100" : "0";
             foreach (var rate in Rates)
-            foreach (var format in Formats(rate))
-            {
-                var song = Name(rate, "song" + suffix, format);
-                var sample = Name(rate, "sample" + suffix, format);
-                pairs.Add((Name(44100, "song" + suffix, "wav"), sample));
-                pairs.Add((song, Name(44100, "sample" + suffix, "wav")));
-                pairs.Add((song, sample));
-            }
+                foreach (var format in Formats(rate))
+                {
+                    var song = Name(rate, "song" + suffix, format);
+                    var sample = Name(rate, "sample" + suffix, format);
+                    pairs.Add((Name(44100, "song" + suffix, "wav"), sample));
+                    pairs.Add((song, Name(44100, "sample" + suffix, "wav")));
+                    pairs.Add((song, sample));
+                }
             foreach (var rate in new[] { 44100, 48000 })
-            foreach (var songFormat in new[] { "wav", "ogg", "mp3" })
-            foreach (var sampleFormat in new[] { "wav", "ogg", "mp3" })
-                pairs.Add((Name(rate, "song" + suffix, songFormat), Name(rate, "sample" + suffix, sampleFormat)));
+                foreach (var songFormat in new[] { "wav", "ogg", "mp3" })
+                    foreach (var sampleFormat in new[] { "wav", "ogg", "mp3" })
+                        pairs.Add((Name(rate, "song" + suffix, songFormat), Name(rate, "sample" + suffix, sampleFormat)));
             pairs.Add((Name(96000, "song" + suffix, "ogg"), Name(48000, "sample" + suffix, "mp3")));
             pairs.Add((Name(48000, "song" + suffix, "mp3"), Name(96000, "sample" + suffix, "ogg")));
         }
@@ -113,9 +114,9 @@ public class WorkstationAudioTimingTests
     private static IEnumerable<object[]> LifecycleCases()
     {
         foreach (var rate in new[] { 44100, 48000, 88200, 96000 })
-        foreach (var seek in new[] { 750, 1000 }) yield return [rate, "pcm", seek];
+            foreach (var seek in new[] { 750, 1000 }) yield return [rate, "pcm", seek];
         foreach (var format in new[] { "wav", "ogg", "mp3", "no-xing.mp3" })
-        foreach (var seek in new[] { 750, 1000 }) yield return [48000, format, seek];
+            foreach (var seek in new[] { 750, 1000 }) yield return [48000, format, seek];
     }
 
     [TestCaseSource(nameof(LifecycleCases))]
@@ -145,6 +146,7 @@ public class WorkstationAudioTimingTests
         : (AudioDecoder.Open, Fixture(Name(rate, "song0", format)), Fixture(Name(rate, "sample0", format)));
 
     private static string[] Formats(int rate) => rate <= 48000 ? ["wav", "ogg", "mp3", "no-xing.mp3"] : ["wav", "ogg"];
+
     private static string Name(int rate, string role, string format) => format == "no-xing.mp3"
         ? $"timing-{rate}-{role}-no-xing.mp3" : $"timing-{rate}-{role}.{format}";
 

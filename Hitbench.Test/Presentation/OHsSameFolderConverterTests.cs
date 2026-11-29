@@ -1,7 +1,7 @@
-using System.Globalization;
-using System.Windows.Data;
 using Hitbench.Resources.Converters;
 using Hitbench.Resources.DataModels;
+using System.Globalization;
+using System.Windows.Data;
 
 namespace Hitbench.Test.Presentation;
 

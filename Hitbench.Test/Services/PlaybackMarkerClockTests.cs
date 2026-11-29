@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Services;
 
 namespace Hitbench.Test.Services;

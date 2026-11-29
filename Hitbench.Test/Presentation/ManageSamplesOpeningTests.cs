@@ -1,11 +1,11 @@
-using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.CustomControls;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 

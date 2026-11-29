@@ -1,7 +1,5 @@
-using Hitbench.Test;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
-using Hitbench.Resources.DataModels;
 using Hitbench.Services;
 using Hitbench.ViewModels.Popups;
 using Hitbench.ViewModels.Shell;
@@ -10,7 +8,8 @@ namespace Hitbench.Test.Presentation;
 
 public class InstrumentalControlPointPlaybackTests
 {
-    [TestCase(true)][TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public async Task ArrangementUsesWorkstationControlPointsAndKeepsMappedFiles(bool hasPoints)
     {
         var instrument = new InstrumentalTrack { KeyFiles = new() { ["C4"] = "piano.wav" }, Notes = [new() { Key = "C4", Timestamp = 1500 }] };

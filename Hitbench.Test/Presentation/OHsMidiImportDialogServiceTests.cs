@@ -1,6 +1,6 @@
-using System.Windows.Threading;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services.Dialogs;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
@@ -38,5 +38,8 @@ public class OHsMidiImportDialogServiceTests
             [new() { Offset = 0, BPM = 180 }], [], canceled.Token)), Throws.InstanceOf<OperationCanceledException>());
     }
 
-    private static T Complete<T>(Task<T> task) { UiTestPump.Run(task); return task.GetAwaiter().GetResult(); }
+    private static T Complete<T>(Task<T> task)
+    {
+        UiTestPump.Run(task); return task.GetAwaiter().GetResult();
+    }
 }

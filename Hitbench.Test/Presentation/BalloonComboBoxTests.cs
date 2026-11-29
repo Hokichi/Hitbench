@@ -16,21 +16,24 @@ namespace Hitbench.Test.Presentation;
 public sealed class BalloonComboBoxTests
 {
     private static void Drain() => UiTestPump.Run(Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task);
+
     private static void Load(FrameworkElement control) => control.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+
     private static void Unload(FrameworkElement control) => control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+
     private static IInvokeProvider Provider(MenuItem item) => (IInvokeProvider)new MenuItemAutomationPeer(item).GetPattern(PatternInterface.Invoke);
 
     private static StubBalloonComboBox Create(params MenuItem[] items)
     {
         var control = new StubBalloonComboBox { ButtonText = "Actions", ContextMenu = new ContextMenu() };
         control.ContextMenu.SetBinding(UIElement.IsEnabledProperty, new Binding(nameof(BalloonComboBox.IsMenuOwnerActive))
-            { Source = control, Mode = BindingMode.OneWay });
+        { Source = control, Mode = BindingMode.OneWay });
         foreach (var item in items)
         {
             control.ContextMenu.Items.Add(item);
             // Native visual inheritance is tested with the actual template in the resource fixture.
             item.SetBinding(UIElement.IsEnabledProperty, new Binding(nameof(UIElement.IsEnabled))
-                { Source = control.ContextMenu, Mode = BindingMode.OneWay });
+            { Source = control.ContextMenu, Mode = BindingMode.OneWay });
         }
         Load(control);
         return control;

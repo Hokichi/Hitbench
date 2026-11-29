@@ -1,10 +1,13 @@
-using System.Windows.Threading;
 using Hitbench.Services.Dialogs;
+using System.Windows.Threading;
+
 namespace Hitbench.Test.Presentation;
-[Apartment(ApartmentState.STA),NonParallelizable]
+
+[Apartment(ApartmentState.STA), NonParallelizable]
 public class OHsTrackAppearanceDialogServiceTests
 {
-    [TestCase("Dark", "#FFFFFF")] [TestCase("Light", "#000000")]
+    [TestCase("Dark", "#FFFFFF")]
+    [TestCase("Light", "#000000")]
     public void DefaultAppearanceAcceptPreservesNull(string theme, string expected)
     {
         new VolumeWheelTests().SetUp();
@@ -18,12 +21,13 @@ public class OHsTrackAppearanceDialogServiceTests
         Assert.That(task.GetAwaiter().GetResult()!.Color, Is.Null);
     }
 
-    [Test] public void CancellationAfterPresentationCannotAccept()
+    [Test]
+    public void CancellationAfterPresentationCannotAccept()
     {
-        new VolumeWheelTests().SetUp(); using var cancellation=new CancellationTokenSource();
-        var service=new OHsTrackAppearanceDialogService(()=>null,Dispatcher.CurrentDispatcher,(r,c)=>new(r,c),
-            (_,_)=>{ cancellation.Cancel(); return Task.FromResult(true); });
-        var task=service.RequestAsync(new("#123456", 0),cancellation.Token);
-        Assert.Throws<OperationCanceledException>(()=>UiTestPump.Run(task));
+        new VolumeWheelTests().SetUp(); using var cancellation = new CancellationTokenSource();
+        var service = new OHsTrackAppearanceDialogService(() => null, Dispatcher.CurrentDispatcher, (r, c) => new(r, c),
+            (_, _) => { cancellation.Cancel(); return Task.FromResult(true); });
+        var task = service.RequestAsync(new("#123456", 0), cancellation.Token);
+        Assert.Throws<OperationCanceledException>(() => UiTestPump.Run(task));
     }
 }

@@ -1,13 +1,14 @@
 using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.DataModels;
+using Hitbench.ViewModels.Popups;
+using Hitbench.Views.Popups;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Resources.DataModels;
-using Hitbench.ViewModels.Popups;
-using Hitbench.Views.Popups;
+
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
@@ -29,14 +30,14 @@ public class OHsExportPopupIntegrationTests
             var show = (CheckBox)popup.FindName("ShowFilesAfterExportInput"); var export = (BalloonButton)popup.FindName("ExportButton");
             var destination = (SegmentedToggleGroup)popup.FindName("DestinationInput");
             var overwrite = (CheckBox)popup.FindName("OverwriteEverythingInput");
-            UiControlContract.AssertStyle<SegmentedToggleGroup>(destination,"OHsExportDestinationGroupStyle");
-            UiControlContract.AssertStyle<CheckBox>(overwrite,"OHsExportShowFilesStyle");
-            destination.SelectedValue=OHsExportDestination.Beatmap; view.UpdateLayout();
-            Assert.That(vm.Destination,Is.EqualTo(OHsExportDestination.Beatmap));
-            Assert.That(overwrite.IsEnabled,Is.False);
-            destination.SelectedValue=OHsExportDestination.Project; view.UpdateLayout();
-            Assert.That(overwrite.IsEnabled,Is.True);
-            overwrite.IsChecked=true; Assert.That(vm.OverwriteEverything,Is.True);
+            UiControlContract.AssertStyle<SegmentedToggleGroup>(destination, "OHsExportDestinationGroupStyle");
+            UiControlContract.AssertStyle<CheckBox>(overwrite, "OHsExportShowFilesStyle");
+            destination.SelectedValue = OHsExportDestination.Beatmap; view.UpdateLayout();
+            Assert.That(vm.Destination, Is.EqualTo(OHsExportDestination.Beatmap));
+            Assert.That(overwrite.IsEnabled, Is.False);
+            destination.SelectedValue = OHsExportDestination.Project; view.UpdateLayout();
+            Assert.That(overwrite.IsEnabled, Is.True);
+            overwrite.IsChecked = true; Assert.That(vm.OverwriteEverything, Is.True);
             var progress = (ProgressBar)popup.FindName("ExportProgressBar");
             UiControlContract.AssertStyle<TextBox>(name, "OHsExportNameInputStyle"); UiControlContract.AssertStyle<NumericUpDown>(index, "OHsExportIndexInputStyle");
             UiControlContract.AssertStyle<ComboBox>(single, "OHsExportFormatInputStyle"); UiControlContract.AssertStyle<ComboBox>(mixed, "OHsExportFormatInputStyle");

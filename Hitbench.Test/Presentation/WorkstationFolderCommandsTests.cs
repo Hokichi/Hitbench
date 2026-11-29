@@ -1,7 +1,9 @@
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
+
 namespace Hitbench.Test.Presentation;
+
 public class WorkstationFolderCommandsTests
 {
     [Test]

@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.IO;
+
 namespace Hitbench.Resources.DataModels;
+
 public sealed partial class OHsMapsetSampleEntry(string sourcePath, bool isDuplicate = false) : ObservableObject
 {
     public bool IsDuplicate { get; } = isDuplicate;

@@ -1,9 +1,8 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
-using Hitbench.ViewModels.Shell;
-using NAudio.Wave;
 using Hitbench.Services;
 using Hitbench.Test.Services;
+using Hitbench.ViewModels.Shell;
+using NAudio.Wave;
 
 namespace Hitbench.Test.Presentation;
 
@@ -128,6 +127,7 @@ public class WorkstationPageVMTests
         Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(250)));
         await vm.DeactivateAsync();
     }
+
     [Test]
     public async Task GridCommandsSeekFromCurrentAudioPositionAndPreservePlayback()
     {
@@ -152,6 +152,7 @@ public class WorkstationPageVMTests
         Assert.That(audio.Snapshot.Position, Is.EqualTo(TimeSpan.FromMilliseconds(125)));
         await vm.DeactivateAsync();
     }
+
     [Test]
     public async Task ZoomButtonsUseEightToOneHundredTwentyEightBounds()
     {

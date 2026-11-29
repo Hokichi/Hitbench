@@ -1,9 +1,9 @@
-using Hitbench.Test;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
-using Hitbench.ViewModels.Shell;
 using Hitbench.ViewModels.Popups;
+using Hitbench.ViewModels.Shell;
+
 namespace Hitbench.Test.Presentation;
 
 public class KeysMappingDrawerVMTests
@@ -24,6 +24,7 @@ public class KeysMappingDrawerVMTests
         }
         finally { await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task ConcurrentTeardownWaitsForCancelledImport()
     {
@@ -42,6 +43,7 @@ public class KeysMappingDrawerVMTests
         finally { release.SetResult(["late.wav"]); await Task.WhenAll(first, second, import); messenger.UnregisterAll(this); }
         Assert.That(requests, Is.Zero);
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task ValidMappingAutosavesAndInvalidDraftPreservesOldFile(bool folderScanFails)

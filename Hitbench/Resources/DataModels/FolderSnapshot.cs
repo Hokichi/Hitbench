@@ -5,8 +5,11 @@ namespace Hitbench.Resources.DataModels;
 public sealed class FolderSnapshot
 {
     private readonly FolderEntry[] entries;
+
     private FolderSnapshot(FolderEntry[] orderedEntries) => entries = orderedEntries;
+
     public int Count => entries.Length;
+
     public static FolderSnapshot ForProjects(IEnumerable<FolderEntry> entries, bool groupPinned, CancellationToken token = default) =>
         new(entries, token, (left, right) =>
         {
@@ -42,6 +45,7 @@ public sealed class FolderSnapshot
                 entry.MapsetName.Contains(query, StringComparison.OrdinalIgnoreCase) || entry.MapsetFolderName.Contains(query, StringComparison.OrdinalIgnoreCase);
         }), query.Length == 0, token);
     }
+
     public FolderSnapshot FilterSongs(string query, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

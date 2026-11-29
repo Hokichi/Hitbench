@@ -26,7 +26,8 @@ public sealed class SampleFolderSelectionTests
         finally { await vm.DeactivateAsync(); root.Delete(true); }
     }
 
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task ConfirmsCurrentOrSelectedFolderWithoutAudio(bool selectChild)
     {
         var browser = new StubSampleBrowserService();
@@ -50,7 +51,8 @@ public sealed class SampleFolderSelectionTests
         finally { await vm.DeactivateAsync(); }
     }
 
-    [Test] public async Task ThisPcAndFailedNavigationCannotBeConfirmed()
+    [Test]
+    public async Task ThisPcAndFailedNavigationCannotBeConfirmed()
     {
         var browser = new StubSampleBrowserService(); browser.Entries[browser.RootPath] = [];
         var vm = new SampleLoaderPopupVM(browser, new StubSamplePreviewService(), new ImmediateUiScheduler(), new PlaybackVolumeSettings());

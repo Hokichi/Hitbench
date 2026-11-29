@@ -1,5 +1,7 @@
 using Hitbench.Views.Pages;
+
 namespace Hitbench.Test.Presentation;
+
 public sealed class OHsWorkstationTimelineTests
 {
     [TestCase(250d, 200d)]

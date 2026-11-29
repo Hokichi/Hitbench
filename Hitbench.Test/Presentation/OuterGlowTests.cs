@@ -1,10 +1,10 @@
+using CommunityToolkit.Mvvm.Input;
+using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media.Effects;
-using CommunityToolkit.Mvvm.Input;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Resources.Helpers;
 
 namespace Hitbench.Test.Presentation;
 

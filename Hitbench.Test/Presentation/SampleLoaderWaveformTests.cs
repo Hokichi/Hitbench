@@ -27,6 +27,7 @@ public sealed class SampleLoaderWaveformTests
         }
         finally { metadata.TrySetCanceled(); await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task LateWaveformCannotReplaceANewerSelection()
     {
@@ -50,6 +51,7 @@ public sealed class SampleLoaderWaveformTests
         }
         finally { older.TrySetCanceled(); await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task WaveformAndSeparatePlayStopUseActiveSample()
     {

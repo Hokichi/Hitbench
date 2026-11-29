@@ -1,9 +1,8 @@
+using Hitbench.Resources.CustomControls;
+using Hitbench.ViewModels.Shell;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Hitbench.Resources.CustomControls;
-using Hitbench.ViewModels.Shell;
-using Hitbench.Views.Pages;
 
 namespace Hitbench.Test.Presentation;
 
@@ -70,7 +69,9 @@ public class WorkstationMarkerModeTransitionTests
         finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
-    [TestCase("deactivate")] [TestCase("reload")] [TestCase("unload")]
+    [TestCase("deactivate")]
+    [TestCase("reload")]
+    [TestCase("unload")]
     public void CancellationPreventsLateApplication(string action)
     {
         var page = WorkstationTestPage.Create(); var vm = (WorkstationPageVM)page.DataContext;

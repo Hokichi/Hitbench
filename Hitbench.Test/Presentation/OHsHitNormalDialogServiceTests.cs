@@ -1,14 +1,15 @@
-using System.Windows.Threading;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services.Dialogs;
 using Hitbench.Services.FileSystem;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
 public class OHsHitNormalDialogServiceTests
 {
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void PresenterFailureOrCancellationJoinsWaveformsBeforeDisposingReader(bool cancel)
     {
         using var cancellation = new CancellationTokenSource();
@@ -40,7 +41,8 @@ public class OHsHitNormalDialogServiceTests
         Assert.That(reader.DisposeCalls, Is.EqualTo(1));
     }
 
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void InjectedPresenterCommitsOnlyAcceptedDraft(bool accept)
     {
         var service = new OHsHitNormalDialogService(() => throw new AssertionException("Native owner accessed"), Dispatcher.CurrentDispatcher,

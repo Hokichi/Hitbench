@@ -1,22 +1,23 @@
-using Hitbench.Test;
-using Hitbench.Views.Pages;
-using Hitbench.ViewModels.Shell;
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.DataModels;
 using Hitbench.Services;
+using Hitbench.ViewModels.Popups;
+using Hitbench.ViewModels.Shell;
+using Hitbench.Views.Pages;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Media;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Threading;
-using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
-using Hitbench.Resources.DataModels;
-using Hitbench.ViewModels.Popups;
+
 namespace Hitbench.Test.Presentation;
+
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class OHsWorkstationAudioCardTests
 {
@@ -25,8 +26,11 @@ public sealed class OHsWorkstationAudioCardTests
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var messenger = new WeakReferenceMessenger();
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]),
-            ControlPoints = [new() { Timestamp = 0 }, new() { Timestamp = 8000 }] };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints = [new() { Timestamp = 0 }, new() { Timestamp = 8000 }]
+        };
         var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", project)) };
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new Hitbench.Services.Ui.UiScheduler(Dispatcher.CurrentDispatcher), messenger: messenger);
@@ -166,6 +170,7 @@ public sealed class OHsWorkstationAudioCardTests
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
+
     [Test]
     public void HitnormalMenuFollowsExistingEligibility()
     {
@@ -209,6 +214,7 @@ public sealed class OHsWorkstationAudioCardTests
 
         UiTestPump.Run(vm.DeactivateAsync());
     }
+
     [TestCase(false, false)]
     [TestCase(false, true)]
     [TestCase(true, false)]
@@ -340,8 +346,11 @@ public sealed class OHsWorkstationAudioCardTests
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var node = new Sample { FileName = "hit.wav", Timestamp = 125 };
         var track = new Track { SelectedSampleFileName = "hit.wav", Samples = [node] };
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) }))
+        },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), new StubSampleFileService(["hit.wav"]));
         var context = new InstrumentalTrackContext("project.json", null, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var snapshot = new InstrumentalTrackSnapshot(context, "Piano", 100, new Dictionary<string, string>(), [], null, 0);
@@ -388,12 +397,15 @@ public sealed class OHsWorkstationAudioCardTests
             Arrangement = async (_, token) => { pianoOpened.TrySetResult(); await Task.Delay(Timeout.Infinite, token); },
             Mapping = async (_, token) => { mappingOpened.TrySetResult(); await Task.Delay(Timeout.Infinite, token); }
         };
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) }))
+        },
             new MarkerPlaybackCoordinator(audio, Task.Delay), new ImmediateUiScheduler(),
             new StubSampleFileService([]), new StubSampleFileDialogService(Array.Empty<string>()), messenger: new WeakReferenceMessenger(),
             instrumentDialogs: dialogs, sampleManagementDialog: new StubSampleManagementDialogService
-                { Present = (_, _) => { sampleRequests++; samplesOpened.TrySetResult(); return Task.CompletedTask; } });
+            { Present = (_, _) => { sampleRequests++; samplesOpened.TrySetResult(); return Task.CompletedTask; } });
         var card = new OHsWorkstationToolbar { DataContext = vm };
         using var view = new InMemoryView(new Window { Content = card, Width = 900, Height = 300 }, processFrames: false, scheduleLayout: false);
         try
@@ -425,8 +437,11 @@ public sealed class OHsWorkstationAudioCardTests
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var track = new InstrumentalTrack { KeyFiles = new() { ["C4"] = "piano.wav" } };
         var opened = new TaskCompletionSource(); var release = new TaskCompletionSource();
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) }))
+        },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
             messenger: new WeakReferenceMessenger(), instrumentDialogs: new StubInstrumentalTrackDialogService
             { Mapping = async (_, token) => { opened.TrySetResult(); await release.Task.WaitAsync(token); } });

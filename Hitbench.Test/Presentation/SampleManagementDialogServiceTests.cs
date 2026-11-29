@@ -1,11 +1,12 @@
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Services.Dialogs;
 using Hitbench.ViewModels.Popups;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
-[Apartment(ApartmentState.STA)] [NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[NonParallelizable]
 public sealed class SampleManagementDialogServiceTests
 {
     [Test]
@@ -126,7 +127,8 @@ public sealed class SampleManagementDialogServiceTests
         Assert.That(manager, Is.Not.Null); Assert.That(manager!.AddNewSampleCommand.CanExecute(null), Is.False);
     }
 
-    [Test] public void ContextLoadsBeforeSubstitutedPresentation()
+    [Test]
+    public void ContextLoadsBeforeSubstitutedPresentation()
     {
         var files = new StubSampleFileService(["hit.wav"]); var presented = false;
         var service = new SampleManagementDialogService(() => null, Dispatcher.CurrentDispatcher,

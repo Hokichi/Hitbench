@@ -1,11 +1,13 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.Helpers;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
 namespace Hitbench.Test.Presentation;
+
 [Apartment(ApartmentState.STA), NonParallelizable]
 public class OHsTrackAppearancePopupIntegrationTests
 {
@@ -191,8 +193,13 @@ public class OHsTrackAppearancePopupIntegrationTests
     {
         new VolumeWheelTests().SetUp();
         var popup = new OHsTrackAppearancePopup(new(new(null, 0), "#FF0000"), _ => { });
-        var slider = new ValueSlider { Style = (System.Windows.Style)popup.FindResource("OHsTrackHueSliderStyle"),
-            Minimum = 0, Maximum = 360, FlowDirection = direction };
+        var slider = new ValueSlider
+        {
+            Style = (System.Windows.Style)popup.FindResource("OHsTrackHueSliderStyle"),
+            Minimum = 0,
+            Maximum = 360,
+            FlowDirection = direction
+        };
         var host = new Border { Child = slider, FlowDirection = System.Windows.FlowDirection.LeftToRight };
         UiTestPump.Layout(host, width, 40);
         var track = (System.Windows.Controls.Primitives.Track)slider.Template.FindName("PART_Track", slider);
@@ -202,29 +209,33 @@ public class OHsTrackAppearancePopupIntegrationTests
         var right = track.ValueFromPoint(host.TranslatePoint(new System.Windows.Point(width, 20), track));
         Assert.That(direction == System.Windows.FlowDirection.LeftToRight ? right > left : left > right, Is.True);
     }
-    [Test] public void CleanEscapeAndExplicitCancelCompleteWithoutSaving()
+
+    [Test]
+    public void CleanEscapeAndExplicitCancelCompleteWithoutSaving()
     {
-        new VolumeWheelTests().SetUp();bool? accepted=null;
-        var vm=new OHsTrackAppearancePopupVM(new(null, 0),"#123456");
-        var popup=new OHsTrackAppearancePopup(vm,v=>accepted=v);
-        using var view=new InMemoryView(popup,scheduleLayout:false);
-        popup.HandleKey(Key.Escape);Assert.That(accepted,Is.False);
-        accepted=null;
-        popup=new OHsTrackAppearancePopup(vm,v=>accepted=v);
-        using var secondView=new InMemoryView(popup,scheduleLayout:false);
-        vm.Color="#ABCDEF";
+        new VolumeWheelTests().SetUp(); bool? accepted = null;
+        var vm = new OHsTrackAppearancePopupVM(new(null, 0), "#123456");
+        var popup = new OHsTrackAppearancePopup(vm, v => accepted = v);
+        using var view = new InMemoryView(popup, scheduleLayout: false);
+        popup.HandleKey(Key.Escape); Assert.That(accepted, Is.False);
+        accepted = null;
+        popup = new OHsTrackAppearancePopup(vm, v => accepted = v);
+        using var secondView = new InMemoryView(popup, scheduleLayout: false);
+        vm.Color = "#ABCDEF";
         var cancel = Descendants(secondView.Root).OfType<BalloonButton>().Single(button =>
             System.Windows.Automation.AutomationProperties.GetName(button) == "Cancel");
         cancel.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-        Assert.That(accepted,Is.False);
+        Assert.That(accepted, Is.False);
     }
-    [Test] public void DraftBindingAndEscapeAreIntentional()
+
+    [Test]
+    public void DraftBindingAndEscapeAreIntentional()
     {
-        new VolumeWheelTests().SetUp(); bool? accepted=null;
-        var vm=new OHsTrackAppearancePopupVM(new(null, 0),"#123456");
-        var popup=new OHsTrackAppearancePopup(vm,v=>accepted=v);
-        using var view=new InMemoryView(popup,scheduleLayout:false);
-        var picker=(OHsColorPicker)popup.FindName("ColorInput");
+        new VolumeWheelTests().SetUp(); bool? accepted = null;
+        var vm = new OHsTrackAppearancePopupVM(new(null, 0), "#123456");
+        var popup = new OHsTrackAppearancePopup(vm, v => accepted = v);
+        using var view = new InMemoryView(popup, scheduleLayout: false);
+        var picker = (OHsColorPicker)popup.FindName("ColorInput");
         view.Root.Resources.MergedDictionaries.Add(popup.Resources);
         var name = (TextBox)popup.FindName("NameInput");
         UiControlContract.AssertStyle<TextBox>(name, "OHsTrackAppearanceNameInputStyle");
@@ -232,13 +243,13 @@ public class OHsTrackAppearancePopupIntegrationTests
         UiControlContract.AssertStyle<Border>((Border)popup.FindName("ColorSwatch"), "OHsTrackAppearanceSwatchStyle");
         name.Text = "Edited";
         Assert.That(vm.Name, Is.EqualTo("Edited"));
-        Assert.That(picker.Style,Is.SameAs(popup.FindResource("OHsTrackColorPickerStyle")));
-        picker.SelectedColor="#ABCDEF"; view.UpdateLayout(); Assert.That(vm.Color,Is.EqualTo("#ABCDEF"));
+        Assert.That(picker.Style, Is.SameAs(popup.FindResource("OHsTrackColorPickerStyle")));
+        picker.SelectedColor = "#ABCDEF"; view.UpdateLayout(); Assert.That(vm.Color, Is.EqualTo("#ABCDEF"));
         picker.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, picker, null) { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
         Assert.That(accepted, Is.Null, "Leaving the picker must not commit the popup draft.");
-        Assert.That(popup.HandleKey(Key.Escape),Is.True); Assert.That(accepted,Is.Null);
-        popup.HandleKey(Key.Enter); Assert.That(accepted,Is.True);
-        Assert.That(vm.CreateResult().Color,Is.EqualTo("#ABCDEF"));
+        Assert.That(popup.HandleKey(Key.Escape), Is.True); Assert.That(accepted, Is.Null);
+        popup.HandleKey(Key.Enter); Assert.That(accepted, Is.True);
+        Assert.That(vm.CreateResult().Color, Is.EqualTo("#ABCDEF"));
     }
 
     private static IEnumerable<System.Windows.DependencyObject> Descendants(System.Windows.DependencyObject owner)

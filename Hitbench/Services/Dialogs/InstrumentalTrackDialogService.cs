@@ -1,8 +1,9 @@
-using System.Windows;
-using System.Windows.Threading;
 using Hitbench.Resources.DataModels;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
+using System.Windows;
+using System.Windows.Threading;
+
 namespace Hitbench.Services.Dialogs;
 
 public sealed class InstrumentalTrackDialogService(Func<Window?> getOwner, Dispatcher dispatcher,
@@ -28,6 +29,7 @@ public sealed class InstrumentalTrackDialogService(Func<Window?> getOwner, Dispa
          }
          finally { await vm.DeactivateAsync(); }
      }).Task.Unwrap();
+
     public async Task ShowKeysMappingAsync(InstrumentalTrackSnapshot snapshot, CancellationToken token) =>
      await dispatcher.InvokeAsync(async () =>
      {

@@ -12,6 +12,7 @@ public sealed class MappingConflictEntry
     public IReadOnlyList<MappingConflictChoice> ExistingChoices { get; }
     public IReadOnlyList<MappingConflictChoice> IncomingChoices { get; }
     public string ExistingStatus => ExistingChoices.Count == 0 ? "Unmapped" : "";
+
     public MappingConflictEntry(MappingConflict conflict)
     {
         Key = conflict.Key;
@@ -27,6 +28,7 @@ public sealed class MappingConflictEntry
         if (first is not null) first.IsChecked = true;
         foreach (var choice in choices) choice.PropertyChanged += ChoiceChanged;
     }
+
     private void ChoiceChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (changing || e.PropertyName != nameof(MappingConflictChoice.IsChecked) || sender is not MappingConflictChoice selected) return;

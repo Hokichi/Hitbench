@@ -9,8 +9,11 @@ public sealed class HomeMapsetScanningTests
     [Test]
     public async Task SearchSupersedingPublicationReleasesOldBusyOwnership()
     {
-        var vm = Create(new StubHomeFolderService { Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot(
-            Enumerable.Range(0, 100).Select(i => new FolderEntry(i.ToString(), "map", default)))) });
+        var vm = Create(new StubHomeFolderService
+        {
+            Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot(
+            Enumerable.Range(0, 100).Select(i => new FolderEntry(i.ToString(), "map", default))))
+        });
         try
         {
             await vm.LoadAsync(default);
@@ -30,6 +33,7 @@ public sealed class HomeMapsetScanningTests
         }
         finally { vm.Deactivate(); }
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task FailedOrCancelledReloadRetainsInventoryBehindPreparation(bool cancel)
@@ -63,8 +67,11 @@ public sealed class HomeMapsetScanningTests
     [Test]
     public async Task SuspendAndLaterPagingUseDifferentReadinessBoundaries()
     {
-        var vm = Create(new StubHomeFolderService { Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot(
-            Enumerable.Range(0, 100).Select(i => new FolderEntry(i.ToString(), "map", default)))) });
+        var vm = Create(new StubHomeFolderService
+        {
+            Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot(
+            Enumerable.Range(0, 100).Select(i => new FolderEntry(i.ToString(), "map", default))))
+        });
         try
         {
             await vm.LoadAsync(default);
@@ -79,6 +86,7 @@ public sealed class HomeMapsetScanningTests
         }
         finally { vm.Deactivate(); }
     }
+
     [Test]
     public async Task HiddenMapsetsRejectDirectSelectionUntilPresentation()
     {
@@ -101,6 +109,7 @@ public sealed class HomeMapsetScanningTests
         }
         finally { vm.Deactivate(); }
     }
+
     [Test]
     public async Task FolderPickerDoesNotScanUntilConfirmationAndLateLoadCannotReactivateHome()
     {
@@ -155,7 +164,8 @@ public sealed class HomeMapsetScanningTests
         finally { vm.Deactivate(); }
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task FailureAndCancellationEndScanning(bool cancel)
     {
         var pending = new TaskCompletionSource<FolderSnapshot?>();
@@ -174,8 +184,11 @@ public sealed class HomeMapsetScanningTests
     [Test]
     public async Task ReloadOwnsScanButSearchAndPagingDoNot()
     {
-        var folders = new StubHomeFolderService { Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot(
-            Enumerable.Range(0, 100).Select(i => new FolderEntry(i.ToString(), "map", default)))) };
+        var folders = new StubHomeFolderService
+        {
+            Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot(
+            Enumerable.Range(0, 100).Select(i => new FolderEntry(i.ToString(), "map", default))))
+        };
         var vm = Create(folders);
         try
         {

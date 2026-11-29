@@ -249,8 +249,6 @@
                 </MultiDataTrigger.Conditions>
                 <Setter TargetName="InputRoot" Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
             </MultiDataTrigger>
-
-
         </ControlTemplate.Triggers>
     </ControlTemplate>
     <Style
@@ -295,4 +293,3 @@
         </Style.Triggers>
     </Style>
 </ResourceDictionary>
-

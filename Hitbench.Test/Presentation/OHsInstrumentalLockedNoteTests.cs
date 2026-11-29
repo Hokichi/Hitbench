@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
-using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;

@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.Services.ProjectFiles;
@@ -37,6 +36,7 @@ public sealed class WorkstationLastChangedTests
         }
         finally { await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task BurstKeepsOnlyLatestPendingSnapshotAndFlushDrainsNewWork()
     {
@@ -65,12 +65,15 @@ public sealed class WorkstationLastChangedTests
         var files = new DelayedProjectFileService(); files.Release();
         var clock = new ManualTimeProvider(); clock.SetUtcNow(Instant);
         var copied = 0;
-        var samples = new StubSampleFileService([]) { Import = (_, _, token) =>
+        var samples = new StubSampleFileService([])
+        {
+            Import = (_, _, token) =>
         {
             if (++copied == 1) return Task.FromResult("first.wav");
             cancellation.Cancel();
             return Task.FromCanceled<string>(token);
-        } };
+        }
+        };
         var vm = await Ready(files, clock, samples, new StubSampleFileDialogService(["first.wav", "second.wav"]), cancellation.Token);
         try
         {

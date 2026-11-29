@@ -7,6 +7,7 @@ public sealed class TestSampleProvider(float[] samples, int sampleRate, int chan
     private int position;
     public bool FailRead { get; set; }
     public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, channels);
+
     public int Read(float[] buffer, int offset, int count)
     {
         if (FailRead) throw new IOException("Sample source failed");

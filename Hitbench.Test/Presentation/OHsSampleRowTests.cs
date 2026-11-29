@@ -1,9 +1,9 @@
+using CommunityToolkit.Mvvm.Input;
+using Hitbench.Resources.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
-using CommunityToolkit.Mvvm.Input;
-using Hitbench.Resources.CustomControls;
 
 namespace Hitbench.Test.Presentation;
 
@@ -88,7 +88,9 @@ public sealed class OHsSampleRowTests
         object? invoked = null;
         var row = new OHsSampleRow
         {
-            DataContext = first, FileName = "hit.wav", ActionsTemplate = template,
+            DataContext = first,
+            FileName = "hit.wav",
+            ActionsTemplate = template,
             PlayCommand = new RelayCommand<object>(value => invoked = value)
         };
         UiTestPump.Layout(row, 500, 120);

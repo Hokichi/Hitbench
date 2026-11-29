@@ -1,18 +1,17 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Data;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Threading;
-using Newtonsoft.Json;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using Newtonsoft.Json;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Track = Hitbench.Core.Entities.Track;
 
 namespace Hitbench.Test.Presentation;
@@ -30,46 +29,46 @@ public class WorkstationTrackCollapseTests
     public void CollapseAndRecyclingPreserveEveryRealizedRow(int width, int height, string theme, FlowDirection direction)
     {
         Application.Current.Resources.MergedDictionaries[0] = new ResourceDictionary
-            { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
+        { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
         var files = Enumerable.Range(0, 10).Select(i => $"sample{i}.wav").ToArray();
         var tracks = CreateTracks(files);
         var saves = new DelayedProjectFileService();
         saves.Release();
         var (page, vm, view) = Create(direction, new ProjectData { Tracks = tracks, UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new()] }, files, width, height, saves);
         using (view)
-        try
-        {
-            Assert.That(vm.SelectNode(tracks[0], tracks[0].Samples[0], false), Is.True);
-            vm.Position = TimeSpan.FromMilliseconds(375);
-            var snapshot = JsonConvert.SerializeObject(tracks);
-            var nodes = tracks.Select(t => t.Samples[0]).ToArray();
-            var undo = vm.CanUndo;
-            var redo = vm.CanRedo;
-            for (var cycle = 0; cycle < 6; cycle++)
+            try
             {
-                vm.ToggleTracksCollapsedCommand.Execute(null);
-                foreach (var target in new[] { 0, 6, 16, 40, 79, 30, 0 })
+                Assert.That(vm.SelectNode(tracks[0], tracks[0].Samples[0], false), Is.True);
+                vm.Position = TimeSpan.FromMilliseconds(375);
+                var snapshot = JsonConvert.SerializeObject(tracks);
+                var nodes = tracks.Select(t => t.Samples[0]).ToArray();
+                var undo = vm.CanUndo;
+                var redo = vm.CanRedo;
+                for (var cycle = 0; cycle < 6; cycle++)
                 {
-                    ScrollTo(page, view, tracks[target]);
-                    AssertRealizedTrackState(page, vm);
+                    vm.ToggleTracksCollapsedCommand.Execute(null);
+                    foreach (var target in new[] { 0, 6, 16, 40, 79, 30, 0 })
+                    {
+                        ScrollTo(page, view, tracks[target]);
+                        AssertRealizedTrackState(page, vm);
+                    }
                 }
+                UiTestPump.Run(vm.FlushSavesAsync());
+                Assert.Multiple(() =>
+                {
+                    Assert.That(JsonConvert.SerializeObject(tracks), Is.EqualTo(snapshot));
+                    for (var i = 0; i < tracks.Count; i++) Assert.That(tracks[i].Samples.Single(), Is.SameAs(nodes[i]));
+                    Assert.That(vm.SelectedTrack, Is.SameAs(tracks[0]));
+                    Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { nodes[0] }));
+                    Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(375)));
+                    Assert.That(vm.SamplesRevision, Is.Zero);
+                    Assert.That(vm.HasPendingSaves, Is.False);
+                    Assert.That(saves.Writes, Is.EqualTo(6));
+                    Assert.That(vm.CanUndo, Is.EqualTo(undo));
+                    Assert.That(vm.CanRedo, Is.EqualTo(redo));
+                });
             }
-            UiTestPump.Run(vm.FlushSavesAsync());
-            Assert.Multiple(() =>
-            {
-                Assert.That(JsonConvert.SerializeObject(tracks), Is.EqualTo(snapshot));
-                for (var i = 0; i < tracks.Count; i++) Assert.That(tracks[i].Samples.Single(), Is.SameAs(nodes[i]));
-                Assert.That(vm.SelectedTrack, Is.SameAs(tracks[0]));
-                Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { nodes[0] }));
-                Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(375)));
-                Assert.That(vm.SamplesRevision, Is.Zero);
-                Assert.That(vm.HasPendingSaves, Is.False);
-                Assert.That(saves.Writes, Is.EqualTo(6));
-                Assert.That(vm.CanUndo, Is.EqualTo(undo));
-                Assert.That(vm.CanRedo, Is.EqualTo(redo));
-            });
-        }
-        finally { UiTestPump.Run(page.DeactivateAsync()); }
+            finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
     [Test]
@@ -78,29 +77,29 @@ public class WorkstationTrackCollapseTests
         var tracks = CreateTracks(["kick.wav"]);
         var (page, vm, view) = Create(project: new ProjectData { Tracks = tracks, UninheritedPoints = TimingTestData.Points([0], [120]) });
         using (view)
-        try
-        {
-            Settle(page, view);
-            vm.IncreaseTrackHeightCommand.Execute(null);
-            vm.IncreaseTrackHeightCommand.Execute(null);
-            var growth = vm.TrackHeight - vm.MinimumTrackHeight;
-            Assert.That(growth, Is.GreaterThan(0));
-            vm.ToggleTracksCollapsedCommand.Execute(null);
-            Settle(page, view);
-            var minimum = vm.MinimumTrackHeight;
-            foreach (var target in new[] { 6, 16, 40, 79, 30, 0 })
+            try
             {
-                ScrollTo(page, view, tracks[target]);
-                Assert.That(vm.MinimumTrackHeight, Is.EqualTo(minimum));
-                Assert.That(vm.TrackHeight, Is.EqualTo(minimum));
+                Settle(page, view);
+                vm.IncreaseTrackHeightCommand.Execute(null);
+                vm.IncreaseTrackHeightCommand.Execute(null);
+                var growth = vm.TrackHeight - vm.MinimumTrackHeight;
+                Assert.That(growth, Is.GreaterThan(0));
+                vm.ToggleTracksCollapsedCommand.Execute(null);
+                Settle(page, view);
+                var minimum = vm.MinimumTrackHeight;
+                foreach (var target in new[] { 6, 16, 40, 79, 30, 0 })
+                {
+                    ScrollTo(page, view, tracks[target]);
+                    Assert.That(vm.MinimumTrackHeight, Is.EqualTo(minimum));
+                    Assert.That(vm.TrackHeight, Is.EqualTo(minimum));
+                }
+                vm.ToggleTracksCollapsedCommand.Execute(null);
+                Settle(page, view);
+                Assert.That(vm.TrackHeight - vm.MinimumTrackHeight, Is.EqualTo(growth));
+                Assert.That(vm.SamplesRevision, Is.Zero);
+                Assert.That(vm.HasPendingSaves, Is.False);
             }
-            vm.ToggleTracksCollapsedCommand.Execute(null);
-            Settle(page, view);
-            Assert.That(vm.TrackHeight - vm.MinimumTrackHeight, Is.EqualTo(growth));
-            Assert.That(vm.SamplesRevision, Is.Zero);
-            Assert.That(vm.HasPendingSaves, Is.False);
-        }
-        finally { UiTestPump.Run(page.DeactivateAsync()); }
+            finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
     [Test]
@@ -115,64 +114,64 @@ public class WorkstationTrackCollapseTests
         saves.Release();
         var (page, vm, view) = Create(project: new ProjectData { Tracks = tracks, UninheritedPoints = TimingTestData.Points([0], [120]) }, files: files, saves: saves);
         using (view)
-        try
-        {
-            vm.ToggleTracksCollapsedCommand.Execute(null);
-            vm.AddSampleTrackCommand.Execute(null);
-            vm.AddPianoTrackCommand.Execute(null);
-            var addedSample = vm.Tracks[^2];
-            var addedInstrument = vm.Tracks[^1];
-            foreach (var target in new[] { missing, tracks[40], addedSample, addedInstrument, tracks[0], missing })
-            {
-                ScrollTo(page, view, target);
-                AssertRealizedTrackState(page, vm);
-            }
-            var list = (ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList");
-            var missingRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(missing);
-            Assert.That(Find<ComboBox>(missingRow, "TrackSampleFileSelector").SelectedItem, Is.Null);
-            Assert.That(Find<Grid>(missingRow, "TrackGridContent").IsEnabled, Is.False);
-            Assert.That(missing.SelectedSampleFileName, Is.EqualTo("missing.wav"));
-            Assert.That(missing.Samples[0].FileName, Is.EqualTo("missing.wav"));
-
-            UiTestPump.Run(vm.FlushSavesAsync());
-            var writes = saves.Writes;
-            var edited = tracks[40];
-            var others = JsonConvert.SerializeObject(vm.Tracks.Where(t => !ReferenceEquals(t, edited)));
-            ScrollTo(page, view, edited);
-            var editedRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(edited);
-            var editingRow = Descendants<OHsWorkstationTrackRow>(editedRow).Single();
-            editingRow.PresentSampleConfiguration = (_, _) => { };
-            editingRow.OpenSampleConfiguration();
-            var selector = Find<ComboBox>(editedRow, "TrackSampleFileSelector");
-            selector.SelectedItem = selector.Items.Cast<Hitbench.Resources.DataModels.OHsTrackSampleChoice>().Single(choice => choice.FileName == "snare.wav");
-            editingRow.CloseSampleConfiguration();
-            Assert.That(edited.SelectedSampleFileName, Is.EqualTo("snare.wav"));
-            Assert.That(edited.Samples[0].FileName, Is.EqualTo("snare.wav"));
-            Assert.That(JsonConvert.SerializeObject(vm.Tracks.Where(t => !ReferenceEquals(t, edited))), Is.EqualTo(others));
-            UiTestPump.Run(vm.FlushSavesAsync());
-            Assert.That(saves.Writes, Is.GreaterThan(writes));
-            writes = saves.Writes;
-            var revision = vm.SamplesRevision;
-            vm.ToggleTracksCollapsedCommand.Execute(null);
-            ScrollTo(page, view, tracks[0]);
-            ScrollTo(page, view, edited);
-            AssertRealizedTrackState(page, vm);
-            UiTestPump.Run(vm.FlushSavesAsync());
-            Assert.That(saves.Writes, Is.EqualTo(writes + 1));
-            Assert.That(vm.SamplesRevision, Is.EqualTo(revision));
-
-            var (otherPage, otherVm, otherView) = Create(files: ["other.wav"]);
-            using (otherView)
             try
             {
-                otherVm.AddSampleTrackCommand.Execute(null);
-                Settle(otherPage, otherView);
-                Assert.That(Find<ComboBox>(otherPage, "TrackSampleFileSelector").Items.Cast<Hitbench.Resources.DataModels.OHsTrackSampleChoice>(), Is.EqualTo(otherVm.TrackSampleChoices));
-                Assert.That(Find<ComboBox>(editedRow, "TrackSampleFileSelector").Items.Cast<Hitbench.Resources.DataModels.OHsTrackSampleChoice>(), Is.EqualTo(vm.TrackSampleChoices));
+                vm.ToggleTracksCollapsedCommand.Execute(null);
+                vm.AddSampleTrackCommand.Execute(null);
+                vm.AddPianoTrackCommand.Execute(null);
+                var addedSample = vm.Tracks[^2];
+                var addedInstrument = vm.Tracks[^1];
+                foreach (var target in new[] { missing, tracks[40], addedSample, addedInstrument, tracks[0], missing })
+                {
+                    ScrollTo(page, view, target);
+                    AssertRealizedTrackState(page, vm);
+                }
+                var list = (ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList");
+                var missingRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(missing);
+                Assert.That(Find<ComboBox>(missingRow, "TrackSampleFileSelector").SelectedItem, Is.Null);
+                Assert.That(Find<Grid>(missingRow, "TrackGridContent").IsEnabled, Is.False);
+                Assert.That(missing.SelectedSampleFileName, Is.EqualTo("missing.wav"));
+                Assert.That(missing.Samples[0].FileName, Is.EqualTo("missing.wav"));
+
+                UiTestPump.Run(vm.FlushSavesAsync());
+                var writes = saves.Writes;
+                var edited = tracks[40];
+                var others = JsonConvert.SerializeObject(vm.Tracks.Where(t => !ReferenceEquals(t, edited)));
+                ScrollTo(page, view, edited);
+                var editedRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(edited);
+                var editingRow = Descendants<OHsWorkstationTrackRow>(editedRow).Single();
+                editingRow.PresentSampleConfiguration = (_, _) => { };
+                editingRow.OpenSampleConfiguration();
+                var selector = Find<ComboBox>(editedRow, "TrackSampleFileSelector");
+                selector.SelectedItem = selector.Items.Cast<Hitbench.Resources.DataModels.OHsTrackSampleChoice>().Single(choice => choice.FileName == "snare.wav");
+                editingRow.CloseSampleConfiguration();
+                Assert.That(edited.SelectedSampleFileName, Is.EqualTo("snare.wav"));
+                Assert.That(edited.Samples[0].FileName, Is.EqualTo("snare.wav"));
+                Assert.That(JsonConvert.SerializeObject(vm.Tracks.Where(t => !ReferenceEquals(t, edited))), Is.EqualTo(others));
+                UiTestPump.Run(vm.FlushSavesAsync());
+                Assert.That(saves.Writes, Is.GreaterThan(writes));
+                writes = saves.Writes;
+                var revision = vm.SamplesRevision;
+                vm.ToggleTracksCollapsedCommand.Execute(null);
+                ScrollTo(page, view, tracks[0]);
+                ScrollTo(page, view, edited);
+                AssertRealizedTrackState(page, vm);
+                UiTestPump.Run(vm.FlushSavesAsync());
+                Assert.That(saves.Writes, Is.EqualTo(writes + 1));
+                Assert.That(vm.SamplesRevision, Is.EqualTo(revision));
+
+                var (otherPage, otherVm, otherView) = Create(files: ["other.wav"]);
+                using (otherView)
+                    try
+                    {
+                        otherVm.AddSampleTrackCommand.Execute(null);
+                        Settle(otherPage, otherView);
+                        Assert.That(Find<ComboBox>(otherPage, "TrackSampleFileSelector").Items.Cast<Hitbench.Resources.DataModels.OHsTrackSampleChoice>(), Is.EqualTo(otherVm.TrackSampleChoices));
+                        Assert.That(Find<ComboBox>(editedRow, "TrackSampleFileSelector").Items.Cast<Hitbench.Resources.DataModels.OHsTrackSampleChoice>(), Is.EqualTo(vm.TrackSampleChoices));
+                    }
+                    finally { UiTestPump.Run(otherPage.DeactivateAsync()); }
             }
-            finally { UiTestPump.Run(otherPage.DeactivateAsync()); }
-        }
-        finally { UiTestPump.Run(page.DeactivateAsync()); }
+            finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
     [Test]
@@ -183,38 +182,41 @@ public class WorkstationTrackCollapseTests
         var samples = new StubSampleFileService(files);
         var (page, vm, view) = Create(project: new ProjectData { Tracks = tracks, UninheritedPoints = TimingTestData.Points([0], [120]) }, sampleFiles: samples);
         using (view)
-        try
-        {
-            vm.ToggleTracksCollapsedCommand.Execute(null);
-            ScrollTo(page, view, tracks[40]);
-            var snapshot = JsonConvert.SerializeObject(tracks);
-            var revision = vm.SamplesRevision;
-            var listing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var choices = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
-            samples.List = (_, _) => { listing.TrySetResult(); return choices.Task; };
-            var refresh = vm.ReloadSamplesCommand.ExecuteAsync(null);
-            UiTestPump.Run(listing.Task);
-            Settle(page, view);
-            Assert.That(vm.SampleFiles, Is.EqualTo(files));
-            choices.SetResult(files);
-            UiTestPump.Run(refresh);
-            foreach (var target in new[] { 40, 79, 0 })
+            try
             {
-                ScrollTo(page, view, tracks[target]);
-                AssertRealizedTrackState(page, vm);
+                vm.ToggleTracksCollapsedCommand.Execute(null);
+                ScrollTo(page, view, tracks[40]);
+                var snapshot = JsonConvert.SerializeObject(tracks);
+                var revision = vm.SamplesRevision;
+                var listing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                var choices = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+                samples.List = (_, _) => { listing.TrySetResult(); return choices.Task; };
+                var refresh = vm.ReloadSamplesCommand.ExecuteAsync(null);
+                UiTestPump.Run(listing.Task);
+                Settle(page, view);
+                Assert.That(vm.SampleFiles, Is.EqualTo(files));
+                choices.SetResult(files);
+                UiTestPump.Run(refresh);
+                foreach (var target in new[] { 40, 79, 0 })
+                {
+                    ScrollTo(page, view, tracks[target]);
+                    AssertRealizedTrackState(page, vm);
+                }
+                Assert.That(JsonConvert.SerializeObject(tracks), Is.EqualTo(snapshot));
+                Assert.That(vm.SamplesRevision, Is.EqualTo(revision + 1));
+                Assert.That(vm.HasPendingSaves, Is.False);
             }
-            Assert.That(JsonConvert.SerializeObject(tracks), Is.EqualTo(snapshot));
-            Assert.That(vm.SamplesRevision, Is.EqualTo(revision + 1));
-            Assert.That(vm.HasPendingSaves, Is.False);
-        }
-        finally { UiTestPump.Run(page.DeactivateAsync()); }
+            finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
     private static List<Track> CreateTracks(IReadOnlyList<string> files) => Enumerable.Range(0, 80).Select(i => new Track
     {
-        Name = $"Track {i}", SelectedSampleFileName = files[i % files.Count], Volume = 20 + i,
+        Name = $"Track {i}",
+        SelectedSampleFileName = files[i % files.Count],
+        Volume = 20 + i,
         Addition = Track.AdditionOptions[i % 4],
-        IsTrackMuted = i % 5 == 0, IsTrackSoloed = i % 7 == 0,
+        IsTrackMuted = i % 5 == 0,
+        IsTrackSoloed = i % 7 == 0,
         Samples = [new Sample { Timestamp = i * 100, FileName = files[i % files.Count] }]
     }).ToList();
 
@@ -270,7 +272,7 @@ public class WorkstationTrackCollapseTests
     public void AudioCardActionsBindExistingCommandsAndFollowAvailability(FlowDirection direction, string theme)
     {
         Application.Current.Resources.MergedDictionaries[0] = new ResourceDictionary
-            { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
+        { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
         var (page, vm, view) = Create(direction);
         using (view)
         {
@@ -352,10 +354,18 @@ public class WorkstationTrackCollapseTests
     public void CollapseHidesOnlySecondaryControlsAndPreservesTrackState(FlowDirection direction, string theme)
     {
         Application.Current.Resources.MergedDictionaries[0] = new ResourceDictionary
-            { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
+        { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
         var node = new Sample { Timestamp = 125, FileName = "kick.wav" };
-        var track = new Track { Name = "Kick", SelectedSampleFileName = "kick.wav", Volume = 64,
-            Addition = "Drum", IsTrackMuted = true, IsTrackSoloed = true, Samples = [node] };
+        var track = new Track
+        {
+            Name = "Kick",
+            SelectedSampleFileName = "kick.wav",
+            Volume = 64,
+            Addition = "Drum",
+            IsTrackMuted = true,
+            IsTrackSoloed = true,
+            Samples = [node]
+        };
         var (page, vm, view) = Create(direction, new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] });
         using (view)
         {
@@ -418,7 +428,7 @@ public class WorkstationTrackCollapseTests
             Assert.That(vm.SelectNode(track, node, false), Is.True);
             var toggle = WorkstationActionMenus.Find(page.Toolbar, vm.ToggleTracksCollapsedCommand);
             toggle.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
-                { RoutedEvent = Mouse.PreviewMouseDownEvent });
+            { RoutedEvent = Mouse.PreviewMouseDownEvent });
             InvokeMenuItem(toggle);
             view.UpdateLayout();
             Assert.That(vm.AreTracksCollapsed, Is.True);
@@ -432,7 +442,7 @@ public class WorkstationTrackCollapseTests
     public void CollapsedStateAppliesToAddedAndRecycledTracks()
     {
         var tracks = Enumerable.Range(0, 80).Select(index => new Track
-            { Name = $"Track {index}", SelectedSampleFileName = "kick.wav" }).ToList();
+        { Name = $"Track {index}", SelectedSampleFileName = "kick.wav" }).ToList();
         var (page, vm, view) = Create(project: new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = tracks });
         using (view)
         {
@@ -495,7 +505,7 @@ public class WorkstationTrackCollapseTests
     {
         using var source = new InMemoryPresentationSource();
         action.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.Enter)
-            { RoutedEvent = Keyboard.KeyDownEvent });
+        { RoutedEvent = Keyboard.KeyDownEvent });
     }
 
     private static T Find<T>(DependencyObject root, string name) where T : FrameworkElement

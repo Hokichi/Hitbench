@@ -1,17 +1,16 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Automation;
-using Hitbench.Resources.Helpers;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Helpers;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.Services.ProjectFiles;
 using Hitbench.ViewModels.Shell;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
 
 namespace Hitbench.Test.Presentation;
 

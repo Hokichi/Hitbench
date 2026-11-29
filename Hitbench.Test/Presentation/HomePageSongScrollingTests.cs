@@ -1,10 +1,10 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.DataModels;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -15,13 +15,16 @@ public class HomePageSongScrollingTests
     private HomePage page = null!;
     private Window window = null!;
     private InMemoryView view = null!;
+
     [SetUp]
     public void SetUp()
     {
         new SongsResponsiveLayoutTests().SetUp();
         vm = new HomePageVM(new StubHomeFolderService
-            { Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot(Enumerable.Range(0, 500).Select(i =>
-                new FolderEntry($@"C:\Songs\{i:D3}", $"{i:D3}", DateTimeOffset.MinValue)))) },
+        {
+            Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot(Enumerable.Range(0, 500).Select(i =>
+            new FolderEntry($@"C:\Songs\{i:D3}", $"{i:D3}", DateTimeOffset.MinValue))))
+        },
             new StubAppSettingsService(), new StubInstallationDialogService(), new ImmediateUiScheduler(), new StubProjectFileService((_, _, _) => Task.FromResult("saved.json")), new WeakReferenceMessenger());
         page = new HomePage(vm);
         window = new Window { Content = page, Width = 1920, Height = 1040 };
@@ -30,6 +33,7 @@ public class HomePageSongScrollingTests
         UiTestPump.Run(page.LoadSongsPresentationAsync(CancellationToken.None));
         view.UpdateLayout();
     }
+
     [TearDown]
     public void TearDown() { view.Dispose(); window.Close(); }
 

@@ -1,4 +1,3 @@
-using System;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -95,5 +94,3 @@ public sealed class SegmentedTogglePanel : Panel
             : 0;
     }
 }
-
-

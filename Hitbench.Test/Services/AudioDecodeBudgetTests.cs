@@ -20,7 +20,8 @@ public class AudioDecodeBudgetTests
         Assert.That(allocated, Is.LessThan(bytes.Length * 3L));
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void DecoderDisposalFailureReleasesPcmAndPreservesLimitFailure(bool exceedsLimit)
     {
         var budget = new AudioMemoryBudget(262144, exceedsLimit ? 4 : 64);

@@ -1,13 +1,10 @@
+using Hitbench.Resources.CustomControls;
 using System.Windows;
 using System.Windows.Automation;
-using System.Windows.Input;
-using System.Windows.Documents;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Threading;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Resources.DataModels;
-using Hitbench.Services.Dialogs;
+using System.Windows.Documents;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -120,8 +117,10 @@ public sealed class OHsMessageBoxPopupIntegrationTests
         finally { popup.Close(); }
     }
 
-    [TestCase("enter", MessageBoxResult.Cancel)][TestCase("escape", MessageBoxResult.Cancel)]
-    [TestCase("skip", MessageBoxResult.Cancel)][TestCase("replace", MessageBoxResult.OK)]
+    [TestCase("enter", MessageBoxResult.Cancel)]
+    [TestCase("escape", MessageBoxResult.Cancel)]
+    [TestCase("skip", MessageBoxResult.Cancel)]
+    [TestCase("replace", MessageBoxResult.OK)]
     public void ControlPointReplacementHasExplicitSafeActions(string action, MessageBoxResult expected)
     {
         EnsureResources();
@@ -163,6 +162,7 @@ public sealed class OHsMessageBoxPopupIntegrationTests
         }
         finally { popup.Close(); }
     }
+
     [Test]
     public void ButtonSetsUseAssignedBalloonStylesTextAndResults()
     {
@@ -296,9 +296,11 @@ public sealed class OHsMessageBoxPopupIntegrationTests
                 case "Decline":
                     (action == "Confirm" ? primary : secondary).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                     break;
+
                 case "FocusedEnter":
                     Assert.That(popup.TryHandleOffsetResnapKey(Key.Enter, ModifierKeys.None, primary), Is.True);
                     break;
+
                 default:
                     popup.RaiseEvent(CreateKeyEvent(source, action == "Escape" ? Key.Escape : Key.Enter));
                     break;

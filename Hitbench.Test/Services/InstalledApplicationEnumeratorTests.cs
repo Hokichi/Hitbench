@@ -1,5 +1,5 @@
-using Microsoft.Win32;
 using Hitbench.Services.FileSystem;
+using Microsoft.Win32;
 
 namespace Hitbench.Test.Services;
 

@@ -1,13 +1,12 @@
-using Hitbench.Test;
-using System.ComponentModel;
-using System.Windows;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Pages;
 using Hitbench.Views.Popups;
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -117,9 +116,20 @@ public class PianoRollViewportTests
 
     private static PianoRollView CreateRoll(double keys, double viewport, double content, double offset, IReadOnlyList<InstrumentalNoteSnapshot> notes)
     {
-        var roll = new PianoRollView { KeyColumnWidth = keys, ViewportWidth = viewport, ContentWidth = content,
-            HorizontalOffset = offset, Duration = TimeSpan.FromSeconds(10), UninheritedPoints = TimingTestData.Points([0], [120]),
-            Subdivision = 4, VerticalOffset = 70 * 36, LaneHeight = 36, CanEdit = true, Notes = notes };
+        var roll = new PianoRollView
+        {
+            KeyColumnWidth = keys,
+            ViewportWidth = viewport,
+            ContentWidth = content,
+            HorizontalOffset = offset,
+            Duration = TimeSpan.FromSeconds(10),
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            Subdivision = 4,
+            VerticalOffset = 70 * 36,
+            LaneHeight = 36,
+            CanEdit = true,
+            Notes = notes
+        };
         UiTestPump.Layout(roll, keys + viewport + 100, 150);
         return roll;
     }

@@ -1,6 +1,5 @@
-using NAudio.Wave;
-using Hitbench.Core.Entities;
 using Hitbench.Services;
+using NAudio.Wave;
 
 namespace Hitbench.Test.Services;
 
@@ -12,7 +11,7 @@ public class MarkerTriggerLifecycleTests
         using var project = new TestProjectFolder("hit.wav");
         var players = new List<StubWavePlayer>();
         using var audio = new WorkstationAudioService(path => path.EndsWith("hit.wav")
-            ? Stream([.1f,.1f,.2f,.2f,.3f,.3f,.4f,.4f]) : Stream(new float[40]),
+            ? Stream([.1f, .1f, .2f, .2f, .3f, .3f, .4f, .4f]) : Stream(new float[40]),
             () => { var player = new StubWavePlayer(); players.Add(player); return player; });
         audio.Open("song.wav");
         await audio.UpdateSamplesAsync(project.ProjectPath, [new(1, "hit.wav", 0, 100)], CancellationToken.None);
@@ -21,7 +20,7 @@ public class MarkerTriggerLifecycleTests
         players[^1].Position = 2 * 8;
         audio.Pause();
         audio.Play();
-        Assert.That(Read(players[^1], 6), Is.EqualTo(new[] { .3f,.3f,.4f,.4f,0f,0f }));
+        Assert.That(Read(players[^1], 6), Is.EqualTo(new[] { .3f, .3f, .4f, .4f, 0f, 0f }));
     }
 
     [Test]
@@ -65,7 +64,7 @@ public class MarkerTriggerLifecycleTests
             entered.TrySetResult();
             if (!release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException();
             if (action == "failure") throw new IOException("decode failed");
-            return Stream([.5f,.6f,.3f,.4f]);
+            return Stream([.5f, .6f, .3f, .4f]);
         }, () => { var p = new StubWavePlayer(); players.Add(p); return p; });
         audio.Open("song.wav");
         await audio.UpdateSamplesAsync(project.ProjectPath, [], CancellationToken.None);

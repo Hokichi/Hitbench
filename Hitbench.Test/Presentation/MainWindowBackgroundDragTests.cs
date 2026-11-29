@@ -1,11 +1,11 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Interop;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Services.Ui;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
 
 namespace Hitbench.Test.Presentation;
 
@@ -175,7 +175,8 @@ public class MainWindowBackgroundDragTests
         switch (reason)
         {
             case "release": Move(pressed: false); break;
-            case "capture": root.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0)
+            case "capture":
+                root.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0)
                 { RoutedEvent = Mouse.LostMouseCaptureEvent }); break;
             case "deactivate": window.OnWindowDeactivated(window, EventArgs.Empty); break;
             case "close": window.Close(); break;

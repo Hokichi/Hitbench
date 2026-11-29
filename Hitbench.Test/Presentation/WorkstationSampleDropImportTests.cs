@@ -1,8 +1,9 @@
 using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.Services.Ui;
-using Hitbench.Resources.Messages;
 using Hitbench.ViewModels.Shell;
+
 namespace Hitbench.Test.Presentation;
 
 public sealed class WorkstationSampleDropImportTests
@@ -22,11 +23,14 @@ public sealed class WorkstationSampleDropImportTests
         messenger.Register<OHsSampleDropImportFinishedMessage>(finished, (_, message) => finished.Add(message));
         var files = new StubSampleFileService(new[] { "old.wav" }) { Import = (_, _, _) => outcome == "copy" ? Task.FromException<string>(new IOException("copy failed")) : Task.FromResult("new.wav") };
         Hitbench.ViewModels.Popups.ManageSamplesPopupVM? manager = null;
-        var management = new StubSampleManagementDialogService { Present = async (context, _) =>
+        var management = new StubSampleManagementDialogService
+        {
+            Present = async (context, _) =>
         {
             manager = new(context, files, new(files), new StubSampleFileDialogService(Array.Empty<string>()), new StubSampleRemovalDialogService(), messenger, new ImmediateUiScheduler(), new StubSamplePreviewService());
             await manager.InitializeAsync(default); entered.TrySetResult(); await release.Task;
-        } };
+        }
+        };
         var picker = new StubOHsSampleDropImportDialogService { Select = (_, _) => outcome == "present" ? Task.FromException<IReadOnlyList<string>>(new IOException("presentation failed")) : Task.FromResult<IReadOnlyList<string>>(outcome == "cancel" ? Array.Empty<string>() : new[] { path }) };
         var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), MarkerPlaybackCoordinator.DelayAsync), new ImmediateUiScheduler(), files, new StubSampleFileDialogService(Array.Empty<string>()), messenger: messenger, sampleDropDialog: picker, sampleManagementDialog: management);
         Task? managing = null;
@@ -41,6 +45,7 @@ public sealed class WorkstationSampleDropImportTests
         }
         finally { release.TrySetResult(); if (managing is not null) await managing; if (manager is not null) await manager.DeactivateAsync(); await vm.DeactivateAsync(); File.Delete(path); }
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task LatePresenterCannotRefreshReplacementProject(bool fail)
@@ -65,6 +70,7 @@ public sealed class WorkstationSampleDropImportTests
         }
         finally { gate.TrySetResult(Array.Empty<string>()); await vm.DeactivateAsync(); File.Delete(path); }
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task CheckedFilesRefreshWithinOneProgressLifetime(bool failOne)
@@ -93,6 +99,7 @@ public sealed class WorkstationSampleDropImportTests
         }
         finally { gate.TrySetResult(); await vm.DeactivateAsync(); Directory.Delete(folder, true); }
     }
+
     [Test]
     public async Task CancellationDuringPopupSettlesAndDisablesNoReplacementProject()
     {
@@ -103,13 +110,15 @@ public sealed class WorkstationSampleDropImportTests
         try { await vm.LoadAsync("old.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); var import = vm.ImportDroppedSamplesAsync(new[] { path }); await entered.Task; await vm.LoadAsync("new.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); Assert.That(await import, Is.Empty); Assert.That(vm.CanImportDroppedSamples, Is.True); }
         finally { await vm.DeactivateAsync(); File.Delete(path); }
     }
- [Test] public async Task CancelAndCheckedSubsetNeverImportOtherFiles()
- {
-  var folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);var a=Path.Combine(folder,"a.wav");var b=Path.Combine(folder,"b.ogg");await File.WriteAllTextAsync(a,"");await File.WriteAllTextAsync(b,"");
-  var attempted=new List<string>();var files=new StubSampleFileService(new[]{"old.wav"}){Import=(_,path,_)=>{attempted.Add(path);return Task.FromResult(Path.GetFileName(path));}};
-  var picker=new StubOHsSampleDropImportDialogService {Select=(_,_)=>Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>())};
-  var vm=new WorkstationPageVM(new StubWorkstationSourceService(),new MarkerPlaybackCoordinator(new StubWorkstationAudioService(),MarkerPlaybackCoordinator.DelayAsync),new ImmediateUiScheduler(),files,new StubSampleFileDialogService(Array.Empty<string>()),sampleDropDialog:picker);
-  try {await vm.LoadAsync("project.json",default);vm.AcknowledgePresentationReady(vm.LoadGeneration);Assert.That(await vm.ImportDroppedSamplesAsync(new[]{a,b}),Is.Empty);Assert.That(attempted,Is.Empty);picker.Select=(_,_)=>Task.FromResult<IReadOnlyList<string>>(new[]{b,"C:/unrequested.mp3"});await vm.ImportDroppedSamplesAsync(new[]{a,b});Assert.That(attempted,Is.EqualTo(new[]{b}));}
-  finally {await vm.DeactivateAsync();Directory.Delete(folder,true);}
- }
+
+    [Test]
+    public async Task CancelAndCheckedSubsetNeverImportOtherFiles()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder); var a = Path.Combine(folder, "a.wav"); var b = Path.Combine(folder, "b.ogg"); await File.WriteAllTextAsync(a, ""); await File.WriteAllTextAsync(b, "");
+        var attempted = new List<string>(); var files = new StubSampleFileService(new[] { "old.wav" }) { Import = (_, path, _) => { attempted.Add(path); return Task.FromResult(Path.GetFileName(path)); } };
+        var picker = new StubOHsSampleDropImportDialogService { Select = (_, _) => Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>()) };
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), MarkerPlaybackCoordinator.DelayAsync), new ImmediateUiScheduler(), files, new StubSampleFileDialogService(Array.Empty<string>()), sampleDropDialog: picker);
+        try { await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); Assert.That(await vm.ImportDroppedSamplesAsync(new[] { a, b }), Is.Empty); Assert.That(attempted, Is.Empty); picker.Select = (_, _) => Task.FromResult<IReadOnlyList<string>>(new[] { b, "C:/unrequested.mp3" }); await vm.ImportDroppedSamplesAsync(new[] { a, b }); Assert.That(attempted, Is.EqualTo(new[] { b })); }
+        finally { await vm.DeactivateAsync(); Directory.Delete(folder, true); }
+    }
 }

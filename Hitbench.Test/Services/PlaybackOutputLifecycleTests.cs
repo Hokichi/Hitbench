@@ -1,5 +1,5 @@
-using NAudio.Wave;
 using Hitbench.Services;
+using NAudio.Wave;
 
 namespace Hitbench.Test.Services;
 

@@ -1,6 +1,6 @@
-using System.Diagnostics;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services.FileSystem;
+using System.Diagnostics;
 
 namespace Hitbench.Test.Services;
 
@@ -21,6 +21,7 @@ public sealed class OHsUpdateHandoffTests
         }
         finally { Directory.Delete(root, true); }
     }
+
     [Test]
     public async Task ReadyHelperIsHiddenAndCommitRequiresExplicitAuthorization()
     {

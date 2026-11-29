@@ -1,4 +1,3 @@
-using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.Services.ProjectFiles;
 
@@ -14,6 +13,7 @@ public class ControlPointRampTimelineTests
         var curve = new ControlPointVolumeTimeline([new(int.MinValue, 0, IsRamp: true), new(int.MaxValue, 100)]);
         Assert.That(curve.GetGain(0), Is.EqualTo(.5f).Within(1e-6));
     }
+
     [Test]
     public void RisingRampUsesPointOwnedEndpoints()
     {

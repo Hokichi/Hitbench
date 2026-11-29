@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
+
 namespace Hitbench.Resources.DataModels;
+
 public sealed record OHsExportAsset
 {
     public bool IsNativeFallback { get; }

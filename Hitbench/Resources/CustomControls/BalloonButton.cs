@@ -18,5 +18,3 @@ public class BalloonButton : BalloonControl
             new FrameworkPropertyMetadata(typeof(BalloonButton)));
     }
 }
-
-

@@ -21,6 +21,7 @@ public class InstrumentalProjectSerializerTests
         Assert.That(instrument.KeyFiles["C#4"], Is.EqualTo("piano.wav"));
         Assert.That(instrument.Volume, Is.EqualTo(75));
     }
+
     [TestCase("{\"Kind\":\"Other\"}")]
     [TestCase("{\"Kind\":\"Instrumental\",\"Notes\":[{\"Key\":\"C0\",\"Timestamp\":0}]}")]
     [TestCase("{\"Kind\":\"Instrumental\",\"Notes\":[{\"Key\":\"C4\",\"Timestamp\":-1}]}")]
@@ -33,6 +34,7 @@ public class InstrumentalProjectSerializerTests
     [TestCase("{\"Kind\":\"Instrumental\",\"Samples\":[{\"Timestamp\":0}]}")]
     [TestCase("{\"Kind\":\"Instrumental\",\"KeyFiles\":{\"C4\":\"../file.wav\"}}")]
     public void MalformedInstrumentIsRejected(string track) => Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize("{\"Tracks\":[" + track + "]}"));
+
     [Test]
     public void MetadataIsFixedAndLegacyTracksRemainSamples()
     {

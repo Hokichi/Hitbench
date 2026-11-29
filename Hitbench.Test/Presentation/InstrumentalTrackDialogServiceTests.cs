@@ -1,9 +1,8 @@
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.DataModels;
-using Hitbench.Services;
 using Hitbench.Services.Dialogs;
 using Hitbench.ViewModels.Popups;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 

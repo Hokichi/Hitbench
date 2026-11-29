@@ -1,11 +1,12 @@
-using NAudio.Wave;
 using Hitbench.Services;
+using NAudio.Wave;
 
 namespace Hitbench.Test.Services;
 
 public sealed class SamplePreviewServiceTests
 {
     private string path = "";
+
     [SetUp]
     public void CreateAudio()
     {
@@ -13,6 +14,7 @@ public sealed class SamplePreviewServiceTests
         using var writer = new WaveFileWriter(path, WaveFormat.CreateIeeeFloatWaveFormat(44_100, 1));
         writer.WriteSamples(Enumerable.Repeat(1f, 4410).ToArray(), 0, 4410);
     }
+
     [TearDown] public void DeleteAudio() => File.Delete(path);
 
     [Test]

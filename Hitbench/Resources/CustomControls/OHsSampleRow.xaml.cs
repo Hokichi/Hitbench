@@ -1,16 +1,19 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+
 namespace Hitbench.Resources.CustomControls;
 
 public partial class OHsSampleRow : UserControl
 {
     public static readonly DependencyProperty ShowWaveformBackingProperty = DependencyProperty.Register(
         nameof(ShowWaveformBacking), typeof(bool), typeof(OHsSampleRow), new PropertyMetadata(true));
+
     public bool ShowWaveformBacking { get => (bool)GetValue(ShowWaveformBackingProperty); set => SetValue(ShowWaveformBackingProperty, value); }
 
     public static readonly DependencyProperty UseSideActionsLayoutProperty = DependencyProperty.Register(
         nameof(UseSideActionsLayout), typeof(bool), typeof(OHsSampleRow), new PropertyMetadata(false));
+
     public bool UseSideActionsLayout { get => (bool)GetValue(UseSideActionsLayoutProperty); set => SetValue(UseSideActionsLayoutProperty, value); }
 
     public static readonly DependencyProperty WaveformMarginProperty = DependencyProperty.Register(nameof(WaveformMargin), typeof(Thickness), typeof(OHsSampleRow), new PropertyMetadata(new Thickness(8, 4, 8, 4)));
@@ -39,7 +42,13 @@ public partial class OHsSampleRow : UserControl
     public DataTemplate? NameEditorTemplate { get => (DataTemplate?)GetValue(NameEditorTemplateProperty); set => SetValue(NameEditorTemplateProperty, value); }
     public static readonly DependencyProperty ActionsTemplateProperty = DependencyProperty.Register(nameof(ActionsTemplate), typeof(DataTemplate), typeof(OHsSampleRow), new PropertyMetadata(null));
     public DataTemplate? ActionsTemplate { get => (DataTemplate?)GetValue(ActionsTemplateProperty); set => SetValue(ActionsTemplateProperty, value); }
+
     public event EventHandler? WaveformRequested;
-    public OHsSampleRow() { InitializeComponent(); Loaded += (_, _) => WaveformRequested?.Invoke(this, EventArgs.Empty); DataContextChanged += (_, _) => { if (IsLoaded) WaveformRequested?.Invoke(this, EventArgs.Empty); }; }
+
+    public OHsSampleRow()
+    {
+        InitializeComponent(); Loaded += (_, _) => WaveformRequested?.Invoke(this, EventArgs.Empty); DataContextChanged += (_, _) => { if (IsLoaded) WaveformRequested?.Invoke(this, EventArgs.Empty); };
+    }
+
     public bool FocusPreview() => ShowPlayButton && PlayAction.Focus();
 }

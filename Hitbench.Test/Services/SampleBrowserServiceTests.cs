@@ -1,5 +1,5 @@
-using NAudio.Wave;
 using Hitbench.Services.FileSystem;
+using NAudio.Wave;
 
 namespace Hitbench.Test.Services;
 
@@ -19,6 +19,7 @@ public sealed class SampleBrowserServiceTests
         }
         finally { root.Delete(true); }
     }
+
     [Test]
     public async Task UnavailableDriveResolvesToThisPc()
     {
@@ -42,6 +43,7 @@ public sealed class SampleBrowserServiceTests
         }
         finally { root.Delete(true); }
     }
+
     [TestCase("wav")]
     [TestCase("ogg")]
     [TestCase("mp3")]
@@ -52,11 +54,11 @@ public sealed class SampleBrowserServiceTests
         try
         {
             if (extension == "wav")
-            using (var writer = new WaveFileWriter(path, new WaveFormat(44100, 16, 1)))
-            {
-                var bytes = Enumerable.Range(0, 8820).Select(i => (byte)(i % 128)).ToArray();
-                writer.Write(bytes, 0, bytes.Length);
-            }
+                using (var writer = new WaveFileWriter(path, new WaveFormat(44100, 16, 1)))
+                {
+                    var bytes = Enumerable.Range(0, 8820).Select(i => (byte)(i % 128)).ToArray();
+                    writer.Write(bytes, 0, bytes.Length);
+                }
             else File.Copy(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "Audio", "tone." + extension), path);
             var data = await new SampleBrowserService().ReadWaveformAsync(path, default);
             Assert.That(data.Duration, Is.GreaterThan(TimeSpan.Zero));
@@ -66,6 +68,7 @@ public sealed class SampleBrowserServiceTests
         }
         finally { root.Delete(true); }
     }
+
     [Test]
     public async Task ListsDirectoriesFirstAndOnlySupportedAudioCaseInsensitively()
     {

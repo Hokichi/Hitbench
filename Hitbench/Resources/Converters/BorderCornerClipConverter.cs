@@ -27,5 +27,3 @@ public class BorderCornerClipConverter : IMultiValueConverter
         return Array.ConvertAll(targetTypes, _ => Binding.DoNothing);
     }
 }
-
-

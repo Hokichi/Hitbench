@@ -37,7 +37,7 @@ public sealed class SharedActionControlResourceTests
             "Styles/Border.xaml", "Styles/ContentPresenter.xaml", "Styles/Button.xaml", "Styles/ScrollViewer.xaml",
             "Styles/MenuItem.xaml", "Styles/ContextMenu.xaml", "Styles/BalloonComboBox.xaml", "Styles/SegmentedToggleGroup.xaml", "Styles/SegmentedToggleOption.xaml" })
             resources.MergedDictionaries.Add(new ResourceDictionary
-                { Source = new Uri($"/Hitbench;component/Resources/{path}", UriKind.Relative) });
+            { Source = new Uri($"/Hitbench;component/Resources/{path}", UriKind.Relative) });
         if (deferFonts) UiTestPump.EnsureFontResources(app);
     }
 
@@ -48,8 +48,12 @@ public sealed class SharedActionControlResourceTests
     public void AssignedControlContractsResolveInRuntimeScope(string theme, bool deferFonts)
     {
         LoadResources(theme, deferFonts);
-        var control = new BalloonComboBox { ButtonText = "Actions", ShouldShowText = true,
-            ButtonIcon = Application.Current.FindResource("AngleDown") };
+        var control = new BalloonComboBox
+        {
+            ButtonText = "Actions",
+            ShouldShowText = true,
+            ButtonIcon = Application.Current.FindResource("AngleDown")
+        };
         var host = new Grid { Resources = Application.Current.Resources, Children = { control } };
         UiTestPump.Layout(host, 300, 100);
         UiControlContract.AssertStyle<BalloonComboBox>(control, typeof(BalloonComboBox));
@@ -115,8 +119,14 @@ public sealed class SharedActionControlResourceTests
         var menu = new ContextMenu { Style = (Style)Application.Current.FindResource("OHsActionContextMenuStyle"), DataContext = menuContext };
         var item = new MenuItem { Header = "Action", DataContext = itemContext };
         menu.Items.Add(item);
-        var control = new StubBalloonComboBox { ContextMenu = menu, DataContext = new object(), ShouldShowText = false,
-            ButtonIcon = Application.Current.FindResource("AngleDown"), ToolTip = "More actions" };
+        var control = new StubBalloonComboBox
+        {
+            ContextMenu = menu,
+            DataContext = new object(),
+            ShouldShowText = false,
+            ButtonIcon = Application.Current.FindResource("AngleDown"),
+            ToolTip = "More actions"
+        };
         AutomationProperties.SetName(control, "More actions");
         control.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
         UiTestPump.Layout(menu, 300, 200);
@@ -132,8 +142,12 @@ public sealed class SharedActionControlResourceTests
         LoadResources("Dark");
         var owner = new StubBalloonComboBox();
         owner.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-        var menu = new ContextMenu { Style = (Style)Application.Current.FindResource("OHsActionContextMenuStyle"),
-            PlacementTarget = owner, ItemsSource = Enumerable.Range(0, 200).Select(i => $"Action {i}").ToArray() };
+        var menu = new ContextMenu
+        {
+            Style = (Style)Application.Current.FindResource("OHsActionContextMenuStyle"),
+            PlacementTarget = owner,
+            ItemsSource = Enumerable.Range(0, 200).Select(i => $"Action {i}").ToArray()
+        };
         UiTestPump.Layout(menu, 300, 200);
         var first = Enumerable.Range(0, 200).Select(i => menu.ItemContainerGenerator.ContainerFromIndex(i)).OfType<MenuItem>().ToHashSet();
         Assert.That(first.Count, Is.GreaterThan(0).And.LessThan(200));

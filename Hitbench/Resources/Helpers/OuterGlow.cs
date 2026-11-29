@@ -1,9 +1,9 @@
+using Hitbench.Resources.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
-using Hitbench.Resources.CustomControls;
 
 namespace Hitbench.Resources.Helpers;
 
@@ -11,24 +11,33 @@ public static class OuterGlow
 {
     public static readonly DependencyProperty EffectProperty = DependencyProperty.RegisterAttached(
         "Effect", typeof(DropShadowEffect), typeof(OuterGlow), new PropertyMetadata(null, OnEffectChanged));
+
     public static readonly DependencyProperty IsHostProperty = DependencyProperty.RegisterAttached(
         "IsHost", typeof(bool), typeof(OuterGlow), new PropertyMetadata(false));
+
     public static readonly DependencyProperty IsActiveProperty = DependencyProperty.RegisterAttached(
         "IsActive", typeof(bool), typeof(OuterGlow),
         new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.Inherits, OnActivationChanged));
 
     private static readonly DependencyProperty AdornerProperty = DependencyProperty.RegisterAttached(
         "Adorner", typeof(OuterGlowAdorner), typeof(OuterGlow));
+
     private static readonly DependencyProperty LayoutHandlerProperty = DependencyProperty.RegisterAttached(
         "LayoutHandler", typeof(EventHandler), typeof(OuterGlow));
+
     private static readonly DependencyProperty IsUnloadedProperty = DependencyProperty.RegisterAttached(
         "IsUnloaded", typeof(bool), typeof(OuterGlow), new PropertyMetadata(false));
 
     public static DropShadowEffect? GetEffect(DependencyObject element) => (DropShadowEffect?)element.GetValue(EffectProperty);
+
     public static void SetEffect(DependencyObject element, DropShadowEffect? value) => element.SetValue(EffectProperty, value);
+
     public static bool GetIsHost(DependencyObject element) => (bool)element.GetValue(IsHostProperty);
+
     public static void SetIsHost(DependencyObject element, bool value) => element.SetValue(IsHostProperty, value);
+
     public static bool GetIsActive(DependencyObject element) => (bool)element.GetValue(IsActiveProperty);
+
     public static void SetIsActive(DependencyObject element, bool value) => element.SetValue(IsActiveProperty, value);
 
     private static void OnEffectChanged(DependencyObject element, DependencyPropertyChangedEventArgs e)

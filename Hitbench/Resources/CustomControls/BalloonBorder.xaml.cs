@@ -106,4 +106,3 @@ public partial class BalloonBorder : UserControl
         PART_Shape.Data = new PathGeometry(new[] { figure });
     }
 }
-

@@ -6,6 +6,7 @@ namespace Hitbench.Test.Presentation;
 public sealed class StubSegmentedToggleOption : SegmentedToggleOption
 {
     public void Activate() => OnClick();
+
     public void PressKey(Key key)
     {
         using var source = new InMemoryPresentationSource();

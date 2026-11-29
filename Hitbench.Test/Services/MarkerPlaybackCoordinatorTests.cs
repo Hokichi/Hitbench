@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Services;
 using Hitbench.Test.Presentation;
 
@@ -28,6 +27,7 @@ public class MarkerPlaybackCoordinatorTests
         await coordinator.StopAsync(default); Assert.That(coordinator.Presentation.Revision, Is.GreaterThan(revision));
         Assert.That(coordinator.Presentation.Playback.Position, Is.EqualTo(TimeSpan.Zero));
     }
+
     [Test]
     public async Task NativeWaitHonorsCancellation()
     {

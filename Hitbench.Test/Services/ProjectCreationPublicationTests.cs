@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.ProjectFiles;
 

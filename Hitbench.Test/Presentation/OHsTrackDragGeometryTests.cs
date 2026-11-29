@@ -1,5 +1,5 @@
-using System.Windows;
 using Hitbench.Resources.Helpers;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 

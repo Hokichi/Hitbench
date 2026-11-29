@@ -18,6 +18,7 @@ public class BalloonMenuOption : BalloonButton
         }));
 
     private bool spacePressed;
+
     internal BalloonMenu? MenuOwner
     {
         get => (BalloonMenu?)GetValue(MenuOwnerProperty);
@@ -35,6 +36,7 @@ public class BalloonMenuOption : BalloonButton
     }
 
     public BalloonMenuOption() => Unloaded += (_, _) => spacePressed = false;
+
     protected override AutomationPeer OnCreateAutomationPeer() => new BalloonMenuOptionAutomationPeer(this);
 
     protected override void OnClick()

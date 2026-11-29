@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Core.Enums;
 using Hitbench.Resources.DataModels;
@@ -15,15 +14,20 @@ public class OHsExportInputTests
         var input = OHsExportInputFactory.Create(new() { Tracks = [track] }, Map(), Options(), default, durationMilliseconds: 1000);
         Assert.That(input.Voices.Select(v => v.Timestamp), Is.EqualTo(new[] { 100 }));
     }
+
     private static OHsExportOptions Options(int index = 1) => new("Hitsounds", index, ".ogg", ".ogg", false);
+
     private static OHsExportBeatmap Map() => OHsExportBeatmap.Parse("osu file format v14\n[TimingPoints]\n123.456,428.571428571429,4,2,4,60,1,0\n200,-50,4,2,4,60,0,1\n");
 
     [Test]
     public void NegativeOffsetAnchorExportsAtItsOriginalTimestamp()
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([-100], [120]),
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([-100], [120]),
             ControlPoints = [new() { Timestamp = -100, Volume = 40, Sampleset = "Drum" }],
-            Tracks = [new() { Samples = [new() { Timestamp = 0, FileName = "hit.wav" }] }] };
+            Tracks = [new() { Samples = [new() { Timestamp = 0, FileName = "hit.wav" }] }]
+        };
         var input = OHsExportInputFactory.Create(project, Map(), Options(), default);
         Assert.That(input.RequiredPoints.Single(p => p.Kind == OHsExportTimingKind.ProjectControl).Timestamp, Is.EqualTo(-100));
         Assert.That(input.Voices.Single().Sampleset, Is.EqualTo("Drum"));

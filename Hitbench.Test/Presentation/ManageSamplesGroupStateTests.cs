@@ -52,6 +52,7 @@ public sealed class ManageSamplesGroupStateTests
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
+
     private static IEnumerable<DependencyObject> Children(DependencyObject parent)
     {
         yield return parent;

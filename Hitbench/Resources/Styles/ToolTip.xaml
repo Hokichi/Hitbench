@@ -39,5 +39,4 @@
         <Setter Property="Effect" Value="{DynamicResource Effect.Shadow.Tooltip}" />
         <Setter Property="Padding" Value="8" />
     </Style>
-
 </ResourceDictionary>

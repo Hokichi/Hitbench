@@ -1,11 +1,10 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -106,8 +105,11 @@ public class WorkstationVolumeInputLockTests
     private static (WorkstationPage, WorkstationPageVM, InMemoryView) CreatePage()
     {
         var track = new Track { SelectedSampleFileName = "hit.wav" };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] }))
+        };
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), new StubSampleFileService(["hit.wav"]));
         var page = new WorkstationPage(vm);
@@ -117,4 +119,3 @@ public class WorkstationVolumeInputLockTests
         return (page, vm, view);
     }
 }
-

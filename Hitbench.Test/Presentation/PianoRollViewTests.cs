@@ -1,8 +1,8 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Input;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
+using System.Windows;
+using System.Windows.Input;
+
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA)]
@@ -26,6 +26,7 @@ public class PianoRollViewTests
         Assert.That(roll.CancelInteraction(), Is.True); Assert.That(roll.CompletePointerInteraction(), Is.False); Assert.That(requests, Is.Empty);
         Assert.That(note.Timestamp, Is.EqualTo(1000));
     }
+
     [Test]
     public void KeyboardMovesRespectPitchBoundsAndFractionalGrid()
     {
@@ -39,6 +40,7 @@ public class PianoRollViewTests
         requests.Clear(); roll.HandleEditorKey(Key.Delete, ModifierKeys.None, true); Assert.That(requests, Is.Empty);
         roll.HandleEditorKey(Key.Delete, ModifierKeys.None, false); Assert.That(requests.Single().Kind, Is.EqualTo(InstrumentalNoteEditKind.Remove));
     }
+
     [Test]
     public void ScrollExtentBindingUpdatesAfterResize()
     {
@@ -50,6 +52,7 @@ public class PianoRollViewTests
         roll.UpdateLayout();
         Assert.That(bar.Maximum, Is.EqualTo(108 * 36 - 200));
     }
+
     [Test]
     public void HitTestingAccountsForKeyColumnAndScrolling()
     {

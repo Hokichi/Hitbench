@@ -65,6 +65,7 @@ public class SpacedUniformGrid : VirtualizingPanel, IScrollInfo
     public int VisibleRowCount => Math.Max(1, (int)Math.Floor((ViewportHeight + VerticalGap) / RowStride));
     public int ItemsPerViewport => checked(VisibleRowCount * Math.Max(1, Columns));
     public double RowStride => ItemHeight + VerticalGap;
+
     public bool IsPrefetchThresholdReached =>
         ExtentHeight - VerticalOffset - ViewportHeight <= RowStride + 0.01;
 
@@ -315,16 +316,27 @@ public class SpacedUniformGrid : VirtualizingPanel, IScrollInfo
     }
 
     public void LineUp() => SetVerticalOffset(VerticalOffset - RowStride);
+
     public void LineDown() => SetVerticalOffset(VerticalOffset + RowStride);
+
     public void LineLeft() => SetHorizontalOffset(HorizontalOffset - ItemWidth - HorizontalGap);
+
     public void LineRight() => SetHorizontalOffset(HorizontalOffset + ItemWidth + HorizontalGap);
+
     public void MouseWheelUp() => LineUp();
+
     public void MouseWheelDown() => LineDown();
+
     public void MouseWheelLeft() => LineLeft();
+
     public void MouseWheelRight() => LineRight();
+
     public void PageUp() => SetVerticalOffset(VerticalOffset - ViewportHeight);
+
     public void PageDown() => SetVerticalOffset(VerticalOffset + ViewportHeight);
+
     public void PageLeft() => SetHorizontalOffset(HorizontalOffset - ViewportWidth);
+
     public void PageRight() => SetHorizontalOffset(HorizontalOffset + ViewportWidth);
 
     public void SetHorizontalOffset(double offset)
@@ -353,6 +365,7 @@ public class SpacedUniformGrid : VirtualizingPanel, IScrollInfo
     }
 
     internal void BeginScrollRequest() => VerticalScrollRequestVersion++;
+
     internal void SetAnimatedVerticalOffset(double offset) => ApplyVerticalOffset(offset, false);
 
     public Rect MakeVisible(Visual visual, Rect rectangle)

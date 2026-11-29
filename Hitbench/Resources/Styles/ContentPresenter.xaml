@@ -6,6 +6,4 @@
         TargetType="ContentPresenter">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
-
-
 </ResourceDictionary>

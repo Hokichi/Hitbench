@@ -28,12 +28,15 @@ public class OHsDefaultExportPlannerTests
         }
         finally { Directory.Delete(root, true); }
     }
+
     private static OHsExportVoice Voice(int time, bool native) => new(time, native ? "SkinDefault/normal-hitnormal.wav" : "a.wav", 100, "Normal", SampleType.Normal, 0, native);
+
     private static OHsExportInput Input(params OHsExportVoice[] voices)
     {
         var map = OHsExportBeatmap.Parse("[TimingPoints]\n0,500,4,1,1,100,1,0\n");
         return new(new("Hitsounds", 1, ".ogg", ".ogg", false), map, voices, map.TimingPoints);
     }
+
     [Test]
     public void AllNativeGroupsUseBankZeroAndGenerateNoAssets()
     {
@@ -44,6 +47,7 @@ public class OHsDefaultExportPlannerTests
         Assert.That(plan.TimingPoints.All(p => p.SampleIndex == 0), Is.True);
         Assert.That(OHsExportBeatmapWriter.Write(input, plan), Does.Contain("0,500,4,1,0,100,1,0"));
     }
+
     [TestCase(200)]
     [TestCase(102)]
     public void NativeCustomNativeTransitionsPreserveOneObjectAndSources(int middle)

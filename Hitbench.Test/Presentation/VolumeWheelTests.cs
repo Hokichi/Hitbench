@@ -1,14 +1,13 @@
+using Hitbench.Resources.CustomControls;
+using Hitbench.ViewModels.Shell;
+using Hitbench.Views.Pages;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
-using Hitbench.Resources.CustomControls;
-using Hitbench.ViewModels.Shell;
-using Hitbench.Views.Pages;
 
 namespace Hitbench.Test.Presentation;
 
@@ -43,7 +42,8 @@ public class VolumeWheelTests
     {
         var wheel = new VolumeWheel
         {
-            Label = "Application volume with a long localized name", Value = 50,
+            Label = "Application volume with a long localized name",
+            Value = 50,
             FlowDirection = direction,
             Style = (Style)Application.Current.FindResource("BaseVolumeWheelStyle")
         };
@@ -96,6 +96,7 @@ public class VolumeWheelTests
             Assert.That(page.IsVolumeOverlayOpen, Is.True);
         }
     }
+
     [Test]
     public void PointerActivityOnOverlayPaddingCancelsFade()
     {
@@ -116,8 +117,12 @@ public class VolumeWheelTests
     [Test]
     public void PointerPressMoveAndReleaseNeverChangesVolumeOrCapturesMouse()
     {
-        var wheel = new VolumeWheel { Value = 50, IsActive = true,
-            Style = (Style)Application.Current.FindResource("BaseVolumeWheelStyle") };
+        var wheel = new VolumeWheel
+        {
+            Value = 50,
+            IsActive = true,
+            Style = (Style)Application.Current.FindResource("BaseVolumeWheelStyle")
+        };
         var host = new Grid();
         host.Children.Add(wheel);
         UiTestPump.Layout(host, 320, 168);
@@ -154,6 +159,7 @@ public class VolumeWheelTests
             Assert.That(wheel.IsMouseCaptured, Is.False);
         });
     }
+
     [Test]
     public void OverlayKeepsAssignedStyleAcrossAnchorsAndResize()
     {
@@ -162,15 +168,15 @@ public class VolumeWheelTests
         {
             var overlay = (Border)page.FindName("VolumeOverlay");
             foreach (var direction in new[] { FlowDirection.LeftToRight, FlowDirection.RightToLeft })
-            foreach (var anchor in new[] { new Point(500, 400), new Point(30, 50) })
-            {
-                page.FlowDirection = direction;
-                page.ShowVolumeOverlay(false, anchor);
-                view.UpdateLayout();
-                Assert.That(page.IsVolumeOverlayOpen, Is.True);
-                UiControlContract.AssertStyle<Border>(overlay, "OHsWorkstationVolumeOverlayStyle");
-                page.DismissVolumeOverlay();
-            }
+                foreach (var anchor in new[] { new Point(500, 400), new Point(30, 50) })
+                {
+                    page.FlowDirection = direction;
+                    page.ShowVolumeOverlay(false, anchor);
+                    view.UpdateLayout();
+                    Assert.That(page.IsVolumeOverlayOpen, Is.True);
+                    UiControlContract.AssertStyle<Border>(overlay, "OHsWorkstationVolumeOverlayStyle");
+                    page.DismissVolumeOverlay();
+                }
             page.ShowVolumeOverlay(false, new Point(500, 400));
             page.Width = 180;
             page.Height = 250;
@@ -240,6 +246,7 @@ public class VolumeWheelTests
                 UiControlContract.AssertStyle<VolumeWheel>(wheel, "BaseVolumeWheelStyle");
         }
     }
+
     [SetUp]
     public void SetUp()
     {

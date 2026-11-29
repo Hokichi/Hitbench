@@ -1,7 +1,7 @@
+using LottieSharp.WPF;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
-using LottieSharp.WPF;
 
 namespace Hitbench.Resources.CustomControls;
 

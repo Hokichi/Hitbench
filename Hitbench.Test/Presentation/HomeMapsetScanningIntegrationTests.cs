@@ -1,7 +1,7 @@
-using System.Windows;
-using System.Windows.Controls;
 using Hitbench.Resources.DataModels;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
 
 namespace Hitbench.Test.Presentation;
 
@@ -37,7 +37,9 @@ public sealed class HomeMapsetScanningIntegrationTests
         }
         finally { pending.TrySetResult(new FolderSnapshot([])); page.Deactivate(); }
     }
-    [TestCase("LoadingSpinnerD.json")] [TestCase("LoadingSpinnerL.json")]
+
+    [TestCase("LoadingSpinnerD.json")]
+    [TestCase("LoadingSpinnerL.json")]
     public void BothSpinnerResourcesParseWithoutDisplaying(string fileName)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -46,7 +48,8 @@ public sealed class HomeMapsetScanningIntegrationTests
         Assert.That(player.IsPlaying, Is.False);
     }
 
-    [TestCase(0)] [TestCase(1)]
+    [TestCase(0)]
+    [TestCase(1)]
     public void InitialLiveAndRolledBackThemeSelectCorrectSpinner(int initialTheme)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -81,7 +84,10 @@ public sealed class HomeMapsetScanningIntegrationTests
         finally { page.Deactivate(); try { UiTestPump.Run(loading); } catch (OperationCanceledException) { } }
     }
 
-    [TestCase("idle")] [TestCase("hidden")] [TestCase("reduced motion")] [TestCase("high contrast")]
+    [TestCase("idle")]
+    [TestCase("hidden")]
+    [TestCase("reduced motion")]
+    [TestCase("high contrast")]
     public void ThemeSwitchPreservesPlaybackPolicy(string policy)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();

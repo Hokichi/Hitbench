@@ -21,6 +21,7 @@ public class OHsExportRampPlanningTests
         Assert.That(plan.AudioFileCount, Is.EqualTo(2));
         Assert.That(plan.Banks.Keys, Is.EqualTo(new[] { 998, 999 }));
     }
+
     [Test]
     public void LongFixedRunUsesBoundedSearchStack()
     {
@@ -30,6 +31,7 @@ public class OHsExportRampPlanningTests
         Assert.That(plan.Circles, Has.Count.EqualTo(5000));
         Assert.That((plan.AudioFileCount, plan.AdditionalPointCount), Is.EqualTo((1, 0)));
     }
+
     [Test]
     public void FixedRegionsKeepOneSourceRecipeWithNativeGainReuse()
     {
@@ -59,6 +61,6 @@ public class OHsExportRampPlanningTests
     internal static OHsExportInput Input(ControlPointVolumeSnapshot[] controls, int[] times)
     {
         return OHsExportControlPointSeparationTests.Input(controls.Select(p => new ControlPoint
-            { Timestamp = p.Timestamp, Volume = p.Volume, IsDisabled = p.IsDisabled, IsRamp = p.IsRamp }).ToArray(), times);
+        { Timestamp = p.Timestamp, Volume = p.Volume, IsDisabled = p.IsDisabled, IsRamp = p.IsRamp }).ToArray(), times);
     }
 }

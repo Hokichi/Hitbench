@@ -1,7 +1,7 @@
+using Hitbench.Core.Entities;
 using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Media;
-using Hitbench.Core.Entities;
 
 namespace Hitbench.Resources.Converters;
 

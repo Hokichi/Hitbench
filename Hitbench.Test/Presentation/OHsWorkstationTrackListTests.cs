@@ -1,9 +1,11 @@
-using System.Windows;
-using System.Windows.Controls;
 using Hitbench.Core.Entities;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+
 namespace Hitbench.Test.Presentation;
+
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class OHsWorkstationTrackListTests
 {

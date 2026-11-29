@@ -7,8 +7,11 @@ namespace Hitbench.Resources.CustomControls;
 public sealed class BeatGridViewAutomationPeer(BeatGridView owner) : FrameworkElementAutomationPeer(owner), IInvokeProvider
 {
     protected override string GetClassNameCore() => nameof(BeatGridView);
+
     protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
+
     protected override bool IsEnabledCore() => base.IsEnabledCore() && ((BeatGridView)Owner).CanPlaceSamples;
+
     protected override string GetItemStatusCore()
     {
         var grid = (BeatGridView)Owner;

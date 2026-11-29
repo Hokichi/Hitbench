@@ -1,5 +1,4 @@
 using Hitbench.Services;
-using Hitbench.Core.Entities;
 
 namespace Hitbench.Test.Services;
 
@@ -34,12 +33,12 @@ public class AudioOutputFactoryTests
     public async Task InitializationCleanupNeverHoldsServiceLock()
     {
         using var project = new TestProjectFolder();
-        var player = new StubWavePlayer { FailInitialization=true };
-        using var service = new WorkstationAudioService(_=>ScheduledPlaybackTests.Stream(.2f),()=>player);
+        var player = new StubWavePlayer { FailInitialization = true };
+        using var service = new WorkstationAudioService(_ => ScheduledPlaybackTests.Stream(.2f), () => player);
         service.Open("song.wav");
-        await service.UpdateSamplesAsync(project.ProjectPath,[],CancellationToken.None);
+        await service.UpdateSamplesAsync(project.ProjectPath, [], CancellationToken.None);
         var lockWasAvailable = false;
-        player.Disposing=()=> lockWasAvailable=Task.Run(service.GetSnapshot).Wait(TimeSpan.FromSeconds(1));
+        player.Disposing = () => lockWasAvailable = Task.Run(service.GetSnapshot).Wait(TimeSpan.FromSeconds(1));
         service.Play();
         Assert.That(lockWasAvailable, Is.True);
     }
@@ -52,36 +51,36 @@ public class AudioOutputFactoryTests
         var fallback = new StubWavePlayer();
         var reset = false;
         var fallbacks = 0;
-        using var service = new WorkstationAudioService(_=>ScheduledPlaybackTests.Stream(.2f),
-            ()=>new AudioOutputDevice(()=>preferred,resetRequested:()=>reset),
-            ()=>{fallbacks++;return new AudioOutputDevice(()=>fallback);});
+        using var service = new WorkstationAudioService(_ => ScheduledPlaybackTests.Stream(.2f),
+            () => new AudioOutputDevice(() => preferred, resetRequested: () => reset),
+            () => { fallbacks++; return new AudioOutputDevice(() => fallback); });
         service.Open("song.wav");
-        await service.UpdateSamplesAsync(project.ProjectPath,[],CancellationToken.None);
+        await service.UpdateSamplesAsync(project.ProjectPath, [], CancellationToken.None);
         service.Play();
-        reset=true;
-        Assert.That(service.GetSnapshot().IsPlaying,Is.False);
-        Assert.That(fallbacks,Is.Zero);
+        reset = true;
+        Assert.That(service.GetSnapshot().IsPlaying, Is.False);
+        Assert.That(fallbacks, Is.Zero);
         service.Play();
-        Assert.That(service.GetSnapshot().IsPlaying,Is.True);
-        Assert.That(fallbacks,Is.EqualTo(1));
-        Assert.That(ScheduledPlaybackTests.Read(fallback),Is.EqualTo(new[]{.2f,.2f}));
+        Assert.That(service.GetSnapshot().IsPlaying, Is.True);
+        Assert.That(fallbacks, Is.EqualTo(1));
+        Assert.That(ScheduledPlaybackTests.Read(fallback), Is.EqualTo(new[] { .2f, .2f }));
     }
 
     [Test]
     public async Task StartFailureFallsBackWithoutLosingSongOrigin()
     {
         using var project = new TestProjectFolder();
-        var preferred = new StubWavePlayer {FailPlayback=true};
+        var preferred = new StubWavePlayer { FailPlayback = true };
         var fallback = new StubWavePlayer();
-        using var service = new WorkstationAudioService(_=>ScheduledPlaybackTests.Stream(.2f),
-            ()=>new AudioOutputDevice(()=>preferred),()=>new AudioOutputDevice(()=>fallback));
+        using var service = new WorkstationAudioService(_ => ScheduledPlaybackTests.Stream(.2f),
+            () => new AudioOutputDevice(() => preferred), () => new AudioOutputDevice(() => fallback));
         service.Open("song.wav");
-        await service.UpdateSamplesAsync(project.ProjectPath,[],CancellationToken.None);
+        await service.UpdateSamplesAsync(project.ProjectPath, [], CancellationToken.None);
         service.Seek(TimeSpan.FromMilliseconds(250));
         service.Play();
-        Assert.That(service.GetSnapshot().Position,Is.EqualTo(TimeSpan.FromMilliseconds(250)));
-        Assert.That(service.GetSnapshot().IsPlaying,Is.True);
-        Assert.That(preferred.IsDisposed,Is.True);
+        Assert.That(service.GetSnapshot().Position, Is.EqualTo(TimeSpan.FromMilliseconds(250)));
+        Assert.That(service.GetSnapshot().IsPlaying, Is.True);
+        Assert.That(preferred.IsDisposed, Is.True);
     }
 
     [TestCase(null)]
@@ -91,13 +90,13 @@ public class AudioOutputFactoryTests
     public void FactorySelectsRequestedBackendWithoutOpeningUntilInit(string? name)
     {
         string? selected = null;
-        var factory = new AudioOutputFactory(driver => { selected=driver; return new StubWavePlayer(); },
-            () => { selected="wasapi"; return new StubWavePlayer(); },
-            () => { selected="wave"; return new StubWavePlayer(); });
+        var factory = new AudioOutputFactory(driver => { selected = driver; return new StubWavePlayer(); },
+            () => { selected = "wasapi"; return new StubWavePlayer(); },
+            () => { selected = "wave"; return new StubWavePlayer(); });
         using var output = factory.CreateCandidates(name)[0].Create();
         Assert.That(selected, Is.Null);
-        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom([0,0]),0));
-        Assert.That(selected, Is.EqualTo(string.IsNullOrWhiteSpace(name)?"wasapi":name));
+        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom([0, 0]), 0));
+        Assert.That(selected, Is.EqualTo(string.IsNullOrWhiteSpace(name) ? "wasapi" : name));
     }
 
     [TestCase(false)]
@@ -105,12 +104,12 @@ public class AudioOutputFactoryTests
     public async Task FailedPreferredOutputFallsBackWithWarningOrReportsBothFailures(bool failFallback)
     {
         using var project = new TestProjectFolder("hit.wav");
-        var preferred = new StubWavePlayer { FailInitialization=true };
-        var fallback = new StubWavePlayer { FailInitialization=failFallback };
-        using var service = new WorkstationAudioService(_=>ScheduledPlaybackTests.Stream(.2f),
-            ()=>new AudioOutputDevice(()=>preferred),()=>new AudioOutputDevice(()=>fallback));
+        var preferred = new StubWavePlayer { FailInitialization = true };
+        var fallback = new StubWavePlayer { FailInitialization = failFallback };
+        using var service = new WorkstationAudioService(_ => ScheduledPlaybackTests.Stream(.2f),
+            () => new AudioOutputDevice(() => preferred), () => new AudioOutputDevice(() => fallback));
         service.Open("song.wav");
-        await service.UpdateSamplesAsync(project.ProjectPath,[],CancellationToken.None);
+        await service.UpdateSamplesAsync(project.ProjectPath, [], CancellationToken.None);
         Assert.DoesNotThrow(service.Play);
         var snapshot = service.GetSnapshot();
         Assert.That(preferred.IsDisposed, Is.True);
@@ -120,7 +119,7 @@ public class AudioOutputFactoryTests
         {
             Assert.That(snapshot.Error, Is.Null);
             Assert.That(snapshot.Warning, Does.Contain("Fallback"));
-            Assert.That(ScheduledPlaybackTests.Read(fallback),Is.EqualTo(new[]{.2f,.2f}));
+            Assert.That(ScheduledPlaybackTests.Read(fallback), Is.EqualTo(new[] { .2f, .2f }));
         }
     }
 }

@@ -1,4 +1,5 @@
 namespace Hitbench.Resources.DataModels;
+
 public sealed record OHsExportInput
 {
     public IReadOnlyList<Hitbench.Core.Entities.ControlPointVolumeSnapshot> ControlPoints { get; }

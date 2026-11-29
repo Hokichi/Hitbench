@@ -66,6 +66,7 @@ public sealed class SampleLoaderBasketTests
         }
         finally { release.TrySetResult(); await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task UnavailableMetadataDoesNotPresentACachedDurationAsComplete()
     {
@@ -89,6 +90,7 @@ public sealed class SampleLoaderBasketTests
         }
         finally { await vm.DeactivateAsync(); }
     }
+
     [TestCase(SampleSelectionMode.Multiple, 2)]
     [TestCase(SampleSelectionMode.Single, 1)]
     public async Task SelectionModeAppliesAcrossDirectories(SampleSelectionMode mode, int count)
@@ -130,6 +132,7 @@ public sealed class SampleLoaderBasketTests
         }
         finally { await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task ListingMetadataPopulatesRowsWithoutBlockingInitialization()
     {
@@ -149,6 +152,7 @@ public sealed class SampleLoaderBasketTests
         }
         finally { completion.TrySetCanceled(); await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task CrossFolderSelectionSurvivesSearchAndReturnsDistinctPaths()
     {

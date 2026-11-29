@@ -1,6 +1,5 @@
-using System.Windows;
-using System.Windows.Controls;
 using Hitbench.Resources.CustomControls;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 

@@ -1,7 +1,6 @@
-using Hitbench.Test;
-using System.Windows;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 
@@ -15,8 +14,12 @@ public sealed class BeatGridDrawingCacheTests
         var selection = new CountingSampleSelection(nodes[..^1]);
         var grid = new BeatGridView
         {
-            Duration = TimeSpan.FromSeconds(1), ContentWidth = 1000, ViewportWidth = 1000,
-            CanPlaceSamples = true, Samples = nodes, SelectedSamples = selection
+            Duration = TimeSpan.FromSeconds(1),
+            ContentWidth = 1000,
+            ViewportWidth = 1000,
+            CanPlaceSamples = true,
+            Samples = nodes,
+            SelectedSamples = selection
         };
         UiTestPump.Layout(grid, 1000, 60);
         grid.PrepareDrawing();
@@ -33,8 +36,11 @@ public sealed class BeatGridDrawingCacheTests
     {
         var grid = new BeatGridView
         {
-            UninheritedPoints = TimingTestData.Points([0], [120]), Duration = TimeSpan.FromSeconds(10),
-            ContentWidth = 1000, ViewportWidth = 400, CanPlaceSamples = true
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1000,
+            ViewportWidth = 400,
+            CanPlaceSamples = true
         };
         UiTestPump.Layout(grid, 400, 60);
         grid.PrepareDrawing();

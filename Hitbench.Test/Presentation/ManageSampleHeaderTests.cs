@@ -1,15 +1,16 @@
-using Microsoft.Extensions.DependencyInjection;
 using Hitbench.Resources.CustomControls;
-
-using System.Windows.Media;
+using Microsoft.Extensions.DependencyInjection;
 using System.Windows;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
-[Apartment(ApartmentState.STA)] [NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[NonParallelizable]
 public sealed class ManageSampleHeaderTests
 {
-    [Test] public void HeaderDoesNotOfferManagerAction()
+    [Test]
+    public void HeaderDoesNotOfferManagerAction()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         using var services = App.CreateServices(null, null, new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher));
@@ -21,7 +22,9 @@ public sealed class ManageSampleHeaderTests
         }
         finally { shell.Close(); }
     }
-    [Test] public void WorkstationOffersManagerWithExistingToolbarContract()
+
+    [Test]
+    public void WorkstationOffersManagerWithExistingToolbarContract()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         using var services = App.CreateServices(null, null, new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher));
@@ -45,10 +48,10 @@ public sealed class ManageSampleHeaderTests
         UiTestPump.Run(page.DeactivateAsync());
         host.Close();
     }
+
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
-        yield return root; for (var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++)
-            foreach(var child in Descendants(VisualTreeHelper.GetChild(root,i))) yield return child;
+        yield return root; for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            foreach (var child in Descendants(VisualTreeHelper.GetChild(root, i))) yield return child;
     }
 }
-

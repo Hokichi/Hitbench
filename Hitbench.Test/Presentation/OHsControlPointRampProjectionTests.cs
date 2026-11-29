@@ -13,6 +13,7 @@ public class OHsControlPointRampProjectionTests
         Assert.That((piece.StartVolume, piece.EndVolume), Is.EqualTo((20d, 40d)));
         Assert.That(piece.ConnectorFromVolume, Is.Null);
     }
+
     [Test]
     public void FixedJumpIsOwnedByRightZoneAndDisabledPointsAreNotEndpoints()
     {

@@ -8,5 +8,6 @@ public static class TextInputValidation
         "ShowErrorBorder", typeof(bool), typeof(TextInputValidation), new FrameworkPropertyMetadata(true));
 
     public static bool GetShowErrorBorder(DependencyObject target) => (bool)target.GetValue(ShowErrorBorderProperty);
+
     public static void SetShowErrorBorder(DependencyObject target, bool value) => target.SetValue(ShowErrorBorderProperty, value);
 }

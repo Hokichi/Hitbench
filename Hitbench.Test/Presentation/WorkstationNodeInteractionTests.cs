@@ -1,14 +1,13 @@
-using Hitbench.Test;
-using System.Windows.Controls;
-using System.Windows;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -22,31 +21,31 @@ public class WorkstationNodeInteractionTests
     {
         var (page, vm, node, view) = CreateEditor();
         using (view)
-        try
-        {
-            vm.IsAdditionMode = false;
-            vm.SelectedSubdivisionIndex = 3;
-            vm.SetMarkerMode(isStatic);
-            vm.SelectNode(vm.Tracks[0], node, false);
-            var grid = Descendants<BeatGridView>(page).First();
-            grid.ContentWidth = 1000;
-            grid.HorizontalOffset = 100;
-            var empty = new Point(18.8, grid.ActualHeight / 2);
-            Assert.That(page.BeginNodePointer(grid, empty, empty), Is.True);
-            UiTestPump.Run(page.CompleteNodePointerAsync());
-            UiTestPump.Run(page.Timeline.NavigationCompletion);
-            var expectedPosition = isStatic ? TimeSpan.Zero : TimeSpan.FromMilliseconds(1250);
-            Assert.That(vm.Position, Is.EqualTo(expectedPosition));
-            Assert.That(vm.SelectedSamples, Is.Empty);
+            try
+            {
+                vm.IsAdditionMode = false;
+                vm.SelectedSubdivisionIndex = 3;
+                vm.SetMarkerMode(isStatic);
+                vm.SelectNode(vm.Tracks[0], node, false);
+                var grid = Descendants<BeatGridView>(page).First();
+                grid.ContentWidth = 1000;
+                grid.HorizontalOffset = 100;
+                var empty = new Point(18.8, grid.ActualHeight / 2);
+                Assert.That(page.BeginNodePointer(grid, empty, empty), Is.True);
+                UiTestPump.Run(page.CompleteNodePointerAsync());
+                UiTestPump.Run(page.Timeline.NavigationCompletion);
+                var expectedPosition = isStatic ? TimeSpan.Zero : TimeSpan.FromMilliseconds(1250);
+                Assert.That(vm.Position, Is.EqualTo(expectedPosition));
+                Assert.That(vm.SelectedSamples, Is.Empty);
 
-            var hit = new Point(1, empty.Y);
-            Assert.That(page.BeginNodePointer(grid, hit, hit), Is.True);
-            UiTestPump.Run(page.CompleteNodePointerAsync());
-            UiTestPump.Run(page.Timeline.NavigationCompletion);
-            Assert.That(vm.SelectedSamples, Does.Contain(node));
-            Assert.That(vm.Position, Is.EqualTo(expectedPosition));
-        }
-        finally { UiTestPump.Run(page.DeactivateAsync()); }
+                var hit = new Point(1, empty.Y);
+                Assert.That(page.BeginNodePointer(grid, hit, hit), Is.True);
+                UiTestPump.Run(page.CompleteNodePointerAsync());
+                UiTestPump.Run(page.Timeline.NavigationCompletion);
+                Assert.That(vm.SelectedSamples, Does.Contain(node));
+                Assert.That(vm.Position, Is.EqualTo(expectedPosition));
+            }
+            finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
     [TestCase(120, 4, 250d, 8d, 0d, false, false)]
@@ -279,6 +278,7 @@ public class WorkstationNodeInteractionTests
         }
         finally { UiTestPump.Run(editor.Page.DeactivateAsync()); }
     }
+
     [Test]
     public void SelectedGroupAdornerDrawsEveryNode()
     {
@@ -488,6 +488,7 @@ public class WorkstationNodeInteractionTests
         Assert.That(editor.Vm.SelectedSamples.Single(), Is.SameAs(editor.Node));
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [Test]
     public void ZoomDuringGestureKeepsSourcesHiddenAndRestoresHitTesting()
     {
@@ -508,6 +509,7 @@ public class WorkstationNodeInteractionTests
         Assert.That(grid.FindSampleAt(new Point(bounds.Right, editor.Vm.TrackHeight / 2)), Is.Null);
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public void DragPreviewTracksSnappedDestinationWithoutEditingSamples(bool crossTrack)
@@ -619,6 +621,7 @@ public class WorkstationNodeInteractionTests
         Assert.That(editor.Node.Timestamp, Is.EqualTo(1000)); Assert.That(other.Timestamp, Is.EqualTo(1500));
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [Test]
     public void ControlClickTogglesAcrossTracksAndReleaseBeforeDragMovesGroup()
     {
@@ -638,6 +641,7 @@ public class WorkstationNodeInteractionTests
         Assert.That(other.Timestamp, Is.EqualTo(2000)); Assert.That(editor.Vm.CanUndo, Is.True);
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [Test]
     public void PlainClickPreservesSelectedDragGroup()
     {
@@ -651,6 +655,7 @@ public class WorkstationNodeInteractionTests
         Assert.That(editor.Vm.ScrollWithMarker, Is.False);
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [TestCase(ModifierKeys.None)]
     [TestCase(ModifierKeys.Control)]
     public void OutsideClickClearsSelectionWithoutHandlingOtherInput(ModifierKeys modifiers)
@@ -667,6 +672,7 @@ public class WorkstationNodeInteractionTests
         Assert.That(editor.Vm.SelectedSamples, Is.Empty); Assert.That(click.Handled, Is.False);
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [Test]
     public void KeyboardToggleAndEscapeRespectTextEditing()
     {
@@ -684,6 +690,7 @@ public class WorkstationNodeInteractionTests
         Assert.That(editor.Vm.Tracks[0].Samples, Has.Count.EqualTo(1));
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [SetUp] public void Setup() => new VolumeWheelTests().SetUp();
 
     [TestCase(false, false)]
@@ -758,12 +765,14 @@ public class WorkstationNodeInteractionTests
         host.Height += Math.Min(trackCount, 6) * vm.TrackHeight; view.UpdateLayout();
         return (page, vm, node, view);
     }
+
     private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
     {
         if (parent is T item) yield return item;
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
             foreach (var child in Descendants<T>(VisualTreeHelper.GetChild(parent, i))) yield return child;
     }
+
     [Test]
     public void DeleteNeedsSelectionAndTextKeepsEditingShortcuts()
     {
@@ -778,6 +787,7 @@ public class WorkstationNodeInteractionTests
         Assert.That(editor.Vm.Tracks[0].Samples, Is.Empty);
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public void CursorAdornerIsRemovedOnDropOrOverlayCancellation(bool cancel)
@@ -804,6 +814,7 @@ public class WorkstationNodeInteractionTests
         Assert.That(grids[1].DragPreviewTimestamps, Is.Null);
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [TestCase(double.NaN)]
     [TestCase(double.PositiveInfinity)]
     public void InvalidCursorCancelsDragWithoutEditing(double invalid)
@@ -850,8 +861,15 @@ public class WorkstationNodeInteractionTests
         var detached = new WorkstationPage(editor.Vm);
         UiTestPump.Layout(detached, 900, 600);
         Descendants<AdornerDecorator>(detached).Single().Child = null;
-        var grid = new BeatGridView { DataContext = editor.Vm.Tracks[0], Samples = editor.Vm.Tracks[0].Samples,
-            CanPlaceSamples = true, Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, ViewportWidth = 500 };
+        var grid = new BeatGridView
+        {
+            DataContext = editor.Vm.Tracks[0],
+            Samples = editor.Vm.Tracks[0].Samples,
+            CanPlaceSamples = true,
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1000,
+            ViewportWidth = 500
+        };
         UiTestPump.Layout(grid, 500, 36);
         Assert.That(AdornerLayer.GetAdornerLayer((ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)detached.FindName("TrackListComponent")).FindName("TrackList")), Is.Null);
         Assert.That(detached.BeginNodePointer(grid, new Point(100, 18), new Point()), Is.True);
@@ -862,6 +880,7 @@ public class WorkstationNodeInteractionTests
         UiTestPump.Run(detached.DeactivateAsync());
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [TestCase(Key.Delete, ModifierKeys.None)]
     [TestCase(Key.Right, ModifierKeys.Alt)]
     public void EditingHotkeyEndsPointerGesture(Key key, ModifierKeys modifiers)
@@ -880,6 +899,7 @@ public class WorkstationNodeInteractionTests
         else Assert.That(editor.Node.Timestamp, Is.EqualTo(1125));
         UiTestPump.Run(editor.Page.DeactivateAsync());
     }
+
     [Test]
     public void UnloadingSourceGridPreservesModelGestureUntilCancelled()
     {

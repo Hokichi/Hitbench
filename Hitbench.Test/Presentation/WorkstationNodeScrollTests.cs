@@ -1,13 +1,12 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -20,8 +19,13 @@ public class WorkstationNodeScrollTests
     private static (WorkstationPage Page, WorkstationPageVM Vm, Sample Node, BeatGridView Grid, ScrollViewer Scroll, InMemoryView View) CreateEditor()
     {
         var node = new Sample { FileName = "hit.wav", Timestamp = 1000 };
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), WorkstationZoom = 8, Tracks = Enumerable.Range(0, 128)
-            .Select(i => new Track { SelectedSampleFileName = "hit.wav", Samples = i == 0 ? [node] : [] }).ToList() };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            WorkstationZoom = 8,
+            Tracks = Enumerable.Range(0, 128)
+            .Select(i => new Track { SelectedSampleFileName = "hit.wav", Samples = i == 0 ? [node] : [] }).ToList()
+        };
         var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", project)) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), new StubSampleFileService(["hit.wav"]));
         var page = new WorkstationPage(vm); page.SetProjectPath("project.json");
@@ -127,4 +131,3 @@ public class WorkstationNodeScrollTests
             foreach (var child in Descendants<T>(VisualTreeHelper.GetChild(parent, i))) yield return child;
     }
 }
-

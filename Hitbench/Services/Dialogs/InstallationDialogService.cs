@@ -1,6 +1,6 @@
+using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Threading;
-using Microsoft.Win32;
 
 namespace Hitbench.Services.Dialogs;
 
@@ -50,4 +50,3 @@ public sealed class InstallationDialogService(Func<Window?> getOwner, Dispatcher
         finally { gate.Release(); }
     }
 }
-

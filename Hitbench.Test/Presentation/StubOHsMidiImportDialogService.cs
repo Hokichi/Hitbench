@@ -16,7 +16,9 @@ public sealed class StubOHsMidiImportDialogService : IOHsMidiImportDialogService
     public Action<OHsMidiImportPopupVM>? EditDraft { get; set; }
     public Func<CancellationToken, Task<OHsMidiImportMode?>>? Choose { get; set; }
     public List<(string Title, string Message)> Errors { get; } = [];
+
     public Task<string?> PickFileAsync(CancellationToken token) => Task.FromResult(Path);
+
     public async Task<OHsMidiImportSelection?> ShowWizardAsync(OHsMidiImportSource source, IReadOnlyList<UninheritedPoint> points,
         IReadOnlyCollection<string> existingNames, CancellationToken token)
     {
@@ -33,5 +35,9 @@ public sealed class StubOHsMidiImportDialogService : IOHsMidiImportDialogService
         wizard.NextCommand.Execute(null);
         return wizard.GetSelection();
     }
-    public Task ShowErrorAsync(string title, string message, CancellationToken token) { Errors.Add((title, message)); return Task.CompletedTask; }
+
+    public Task ShowErrorAsync(string title, string message, CancellationToken token)
+    {
+        Errors.Add((title, message)); return Task.CompletedTask;
+    }
 }

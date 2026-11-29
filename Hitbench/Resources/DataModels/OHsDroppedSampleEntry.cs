@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Hitbench.Core.Entities;
 using System.IO;
+
 namespace Hitbench.Resources.DataModels;
 
 public sealed partial class OHsDroppedSampleEntry(string sourcePath) : ObservableObject

@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.ViewModels.Shell;
 
@@ -7,17 +6,23 @@ namespace Hitbench.Test.Presentation;
 public class WorkstationMarkerPlaybackTests
 {
     private StubWorkstationAudioService audio = null!;
+
     [SetUp]
     public void Setup() => audio = new StubWorkstationAudioService();
+
     private Hitbench.Services.MarkerPlaybackCoordinator playback = null!;
     private WorkstationPageVM vm = null!;
 
     private async Task Load(params int[] timestamps)
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0, 100], [120, 240]), Tracks = [new Track
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0, 100], [120, 240]),
+            Tracks = [new Track
         {
             Samples = timestamps.Select(time => new Sample { FileName = "hit.wav", Timestamp = time }).ToList()
-        }] };
+        }]
+        };
         vm = new WorkstationPageVM(new StubWorkstationSourceService
         {
             Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "song.wav", project))
@@ -31,7 +36,7 @@ public class WorkstationMarkerPlaybackTests
         audio.Snapshot = audio.Snapshot with { Position = TimeSpan.FromMilliseconds(milliseconds) };
         if (audio.Snapshot.IsPlaying && !audio.Disposed)
         {
-            var expected = new Hitbench.Services.PlaybackMarkerClock(TimingTestData.Points([0,100], [120,240]))
+            var expected = new Hitbench.Services.PlaybackMarkerClock(TimingTestData.Points([0, 100], [120, 240]))
                 .GetPosition(audio.Snapshot.Position, TimeSpan.FromSeconds(10));
             await StubWorkstationAudioService.WaitUntilAsync(() => playback.Latest.Playback.Position >= expected);
         }
@@ -211,7 +216,7 @@ public class WorkstationMarkerPlaybackTests
         vm.SetTrackVolume(track, 50);
         await vm.FlushPlaybackUpdatesAsync();
         await Tick(25);
-        Assert.That(audio.SampleUpdates[^1].Select(x => x.Timestamp), Is.EqualTo(new[]{0,20}));
+        Assert.That(audio.SampleUpdates[^1].Select(x => x.Timestamp), Is.EqualTo(new[] { 0, 20 }));
         Assert.That(audio.SampleUpdates[^1].Select(x => x.TrackVolume), Is.All.EqualTo(50));
     }
 
@@ -240,7 +245,7 @@ public class WorkstationMarkerPlaybackTests
         vm.SetTrackVolume(vm.Tracks[0], 50);
         await vm.FlushPlaybackUpdatesAsync();
         await Tick(75);
-        Assert.That(audio.SampleUpdates[^1].Select(x => x.Timestamp), Is.EquivalentTo(new[]{0,10,50}));
+        Assert.That(audio.SampleUpdates[^1].Select(x => x.Timestamp), Is.EquivalentTo(new[] { 0, 10, 50 }));
     }
 
     [Test]

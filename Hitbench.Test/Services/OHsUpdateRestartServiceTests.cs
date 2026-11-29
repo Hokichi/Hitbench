@@ -1,13 +1,14 @@
-using System.Diagnostics;
-using Hitbench.Resources.DataModels;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.Ui;
+using System.Diagnostics;
 
 namespace Hitbench.Test.Services;
 
 public sealed class OHsUpdateRestartServiceTests
 {
-    [TestCase(false, false)] [TestCase(true, false)] [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
     public async Task OnlySuccessfulSaveAndAcceptedCloseAuthorizeInstall(bool saveSucceeds, bool acceptClose)
     {
         var root = Directory.CreateTempSubdirectory("hitbench-restart-test-").FullName;

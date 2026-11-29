@@ -1,6 +1,6 @@
+using Hitbench.Resources.Helpers;
 using System.Windows;
 using System.Windows.Media;
-using Hitbench.Resources.Helpers;
 
 namespace Hitbench.Resources.CustomControls;
 
@@ -8,6 +8,7 @@ public sealed partial class WaveformView
 {
     public static readonly DependencyProperty LayoutHorizontalOffsetProperty = DependencyProperty.Register(
         nameof(LayoutHorizontalOffset), typeof(double), typeof(WaveformView), new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public double LayoutHorizontalOffset { get => (double)GetValue(LayoutHorizontalOffsetProperty); set => SetValue(LayoutHorizontalOffsetProperty, value); }
     private readonly RetainedTimelineViewport retainedViewport = new();
     private readonly ContainerVisual contentHost = new();

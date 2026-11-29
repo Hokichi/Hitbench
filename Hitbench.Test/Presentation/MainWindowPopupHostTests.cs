@@ -1,9 +1,9 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Resources.Messages;
+using Hitbench.ViewModels.Shell.HomePage;
+using Hitbench.Views.Pages;
 using System.Windows;
 using System.Windows.Controls;
-using CommunityToolkit.Mvvm.Messaging;
-using Hitbench.Views.Pages;
-using Hitbench.ViewModels.Shell.HomePage;
-using Hitbench.Resources.Messages;
 using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
@@ -42,6 +42,7 @@ public sealed class MainWindowPopupHostTests
         }
         finally { window.Close(); }
     }
+
     [Test]
     public void ScanHeaderDimmingFollowsProcessing()
     {

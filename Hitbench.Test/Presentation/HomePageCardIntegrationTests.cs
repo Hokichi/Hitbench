@@ -1,11 +1,10 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.Messaging;
-using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -53,7 +52,7 @@ public sealed class HomePageCardIntegrationTests
     public void BothCardFamiliesRetainControlAndCommandContracts(string theme, FlowDirection direction)
     {
         Application.Current.Resources.MergedDictionaries[0] = new ResourceDictionary
-            { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
+        { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
         window.FlowDirection = direction;
         view.UpdateLayout();
         var song = (Button)Card(false);

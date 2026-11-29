@@ -24,6 +24,7 @@ public sealed class HomeProjectBrowserTests
         }
         finally { vm.Deactivate(); }
     }
+
     [Test]
     public async Task SelectedMapsetFiltersFullInventoryWithoutHeadingsAndRestoresQuery()
     {
@@ -88,7 +89,7 @@ public sealed class HomeProjectBrowserTests
     }
 
     private static FolderEntry Entry(string name, bool pinned = false, int minutes = 0) => new(name, name, default)
-        { IsPinned = pinned, LastChanged = DateTimeOffset.UnixEpoch.AddMinutes(minutes), HasProjectMetadata = true };
+    { IsPinned = pinned, LastChanged = DateTimeOffset.UnixEpoch.AddMinutes(minutes), HasProjectMetadata = true };
 
     private static async Task<HomePageVM> Ready(IEnumerable<FolderEntry> entries, StubProjectFileService? files = null,
         StubProjectRemovalDialogService? dialogs = null)
@@ -155,7 +156,7 @@ public sealed class HomeProjectBrowserTests
     public async Task LatestQueryWinsAndFailedDeletionKeepsInventory()
     {
         var files = new StubProjectFileService((_, _, _) => throw new AssertionException("Unexpected creation"))
-            { Delete = (_, _) => throw new IOException("Locked") };
+        { Delete = (_, _) => throw new IOException("Locked") };
         var vm = await Ready([Entry("first"), Entry("second")], files,
             new StubProjectRemovalDialogService { Confirm = (_, _) => Task.FromResult(true) });
         try
@@ -182,7 +183,7 @@ public sealed class HomeProjectBrowserTests
     {
         var row = Entry("project");
         var files = new StubProjectFileService((_, _, _) => throw new AssertionException("Unexpected creation"))
-            { Pin = (_, _, _) => throw new IOException("Disk full") };
+        { Pin = (_, _, _) => throw new IOException("Disk full") };
         var vm = await Ready([row], files);
         await vm.ToggleProjectPinCommand.ExecuteAsync(row);
         Assert.That(vm.Projects.Single().IsPinned, Is.False);

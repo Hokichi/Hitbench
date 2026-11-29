@@ -28,6 +28,7 @@ public class ValueSlider : Slider
     private AdornerLayer? layer;
     private ValueSliderTagAdorner? tag;
     private bool loaded, dragging;
+
     public ValueSlider()
     {
         Loaded += (_, _) => { loaded = true; AttachThumb(); RefreshTag(); };
@@ -37,12 +38,14 @@ public class ValueSlider : Slider
         ValueChanged += (_, _) => tag?.InvalidateArrange();
         LayoutUpdated += (_, _) => tag?.UpdatePosition();
     }
+
     private static void OnTagChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var slider = (ValueSlider)d;
         slider.RemoveTag();
         slider.RefreshTag();
     }
+
     public override void OnApplyTemplate()
     {
         RemoveTag();
@@ -53,6 +56,7 @@ public class ValueSlider : Slider
         AttachThumb();
         RefreshTag();
     }
+
     private void DetachThumb()
     {
         if (thumb is null) return;
@@ -60,6 +64,7 @@ public class ValueSlider : Slider
         thumb.DragStarted -= OnDragStarted; thumb.DragCompleted -= OnDragCompleted;
         thumb.LostMouseCapture -= OnCaptureLost;
     }
+
     private void AttachThumb()
     {
         DetachThumb();
@@ -70,11 +75,26 @@ public class ValueSlider : Slider
             thumb.LostMouseCapture += OnCaptureLost;
         }
     }
+
     private void OnThumbHover(object sender, MouseEventArgs e) => RefreshTag();
-    private void OnDragStarted(object sender, DragStartedEventArgs e) { dragging = true; RefreshTag(); }
-    private void OnDragCompleted(object sender, DragCompletedEventArgs e) { dragging = false; RefreshTag(); }
-    private void OnCaptureLost(object sender, MouseEventArgs e) { dragging = false; RefreshTag(); }
+
+    private void OnDragStarted(object sender, DragStartedEventArgs e)
+    {
+        dragging = true; RefreshTag();
+    }
+
+    private void OnDragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        dragging = false; RefreshTag();
+    }
+
+    private void OnCaptureLost(object sender, MouseEventArgs e)
+    {
+        dragging = false; RefreshTag();
+    }
+
     private void RefreshTag() => UpdateValueTagState(thumb?.IsMouseOver == true, dragging, IsKeyboardFocusWithin);
+
     internal void UpdateValueTagState(bool isThumbHovered, bool isDragging, bool hasKeyboardFocus)
     {
         var visible = loaded && IsEnabled && ShowValueTag && (isThumbHovered || isDragging || hasKeyboardFocus);
@@ -87,7 +107,9 @@ public class ValueSlider : Slider
             layer.Add(tag);
         }
     }
+
     internal Thumb? ValueThumb => thumb;
+
     private void RemoveTag()
     {
         if (tag is not null) layer?.Remove(tag);

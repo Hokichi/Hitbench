@@ -1,13 +1,12 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Data;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Messages;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -17,8 +16,11 @@ public class OHsControlPointDragTests
     [Test]
     public void OffsetAnchorBlocksTimingAndDeletionButKeepsVolumeAndEditor()
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]),
-            ControlPoints = [new() { Volume = 50 }, new() { Timestamp = 2000 }] };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints = [new() { Volume = 50 }, new() { Timestamp = 2000 }]
+        };
         var owner = WorkstationControlPointStateTests.Create(project, new());
         try
         {
@@ -158,7 +160,10 @@ public class OHsControlPointDragTests
         finally { files.Release(); UiTestPump.Run(owner.DeactivateAsync()); }
     }
 
-    [TestCase("cancel")][TestCase("context")][TestCase("capture")][TestCase("delete")]
+    [TestCase("cancel")]
+    [TestCase("context")]
+    [TestCase("capture")]
+    [TestCase("delete")]
     public void CancelledGestureCannotLeakMutationOrOpenEditor(string reason)
     {
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new() { Timestamp = 500 }] };

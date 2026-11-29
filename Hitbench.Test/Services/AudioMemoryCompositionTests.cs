@@ -1,7 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Hitbench.Services;
 using Hitbench.Services.FileSystem;
 using Hitbench.Test.Presentation;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Hitbench.Test.Services;
 

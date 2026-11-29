@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
@@ -11,6 +10,7 @@ public class WorkstationNodePasteTests
     private Track source = null!, destination = null!;
     private Sample node = null!;
     private StubNodePasteDialogService dialogs = null!;
+
     [SetUp]
     public async Task Setup()
     {
@@ -24,7 +24,9 @@ public class WorkstationNodePasteTests
         await vm.LoadAsync("project.json", CancellationToken.None); vm.AcknowledgePresentationReady(vm.LoadGeneration);
         vm.SelectedTrack = source;
     }
+
     [TearDown] public Task Cleanup() => vm.DeactivateAsync();
+
     [Test]
     public async Task ClipboardSurvivesDeselection()
     {
@@ -35,6 +37,7 @@ public class WorkstationNodePasteTests
         Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
         Assert.That(vm.SelectedSamples.Single().Timestamp, Is.EqualTo(3000));
     }
+
     [Test]
     public async Task MarkerPasteUsesSelectedTrackAndItsSampleWithFrozenTiming()
     {
@@ -56,6 +59,7 @@ public class WorkstationNodePasteTests
         vm.RedoCommand.Execute(null);
         Assert.That(destination.Samples, Is.EqualTo(new[] { first, second }));
     }
+
     [Test]
     public async Task OffGridOffsetsSurviveDifferentDestinationBpm()
     {
@@ -66,6 +70,7 @@ public class WorkstationNodePasteTests
         Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
         Assert.That(vm.SelectedSamples.Select(n => n.Timestamp).Order(), Is.EqualTo(new[] { 3000, 3001 }));
     }
+
     [TestCase(1, 3200, 3000)]
     [TestCase(4, 3062.5, 3000)]
     [TestCase(4, 3070, 3125)]
@@ -77,6 +82,7 @@ public class WorkstationNodePasteTests
         Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
         Assert.That(vm.SelectedSamples.Single().Timestamp, Is.EqualTo(expected));
     }
+
     [Test]
     public async Task RepeatedPasteUsesIndependentSnapshot()
     {
@@ -87,6 +93,7 @@ public class WorkstationNodePasteTests
         Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
         Assert.That(vm.SelectedSamples.Single(), Is.Not.SameAs(first));
     }
+
     [Test]
     public async Task TailPasteDiscardsNodesAtAndBeyondAudioEnd()
     {
@@ -101,6 +108,7 @@ public class WorkstationNodePasteTests
         vm.UndoCommand.Execute(null); Assert.That(source.Samples, Is.EqualTo(new[] { node, atEnd }));
         vm.RedoCommand.Execute(null); Assert.That(source.Samples.Last(), Is.SameAs(copy));
     }
+
     [Test]
     public async Task OverflowOnRemovedTrackDoesNotRejectFittingNodes()
     {
@@ -111,6 +119,7 @@ public class WorkstationNodePasteTests
         Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
         Assert.That(vm.SelectedSamples.Single().Timestamp, Is.EqualTo(9875));
     }
+
     [Test]
     public async Task SimultaneousNodesFromDifferentTracksRejectEntirePaste()
     {
@@ -123,6 +132,7 @@ public class WorkstationNodePasteTests
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { node, other }));
         Assert.That(dialogs.Collisions, Is.EqualTo(1)); Assert.That(vm.CanUndo, Is.False);
     }
+
     [TestCase("collision")]
     [TestCase("duplicate")]
     [TestCase("track")]
@@ -144,6 +154,7 @@ public class WorkstationNodePasteTests
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(selected));
         Assert.That(vm.SamplesRevision, Is.EqualTo(revision)); Assert.That(vm.CanUndo, Is.False);
     }
+
     [Test]
     public async Task PasteAndRedoFollowCurrentTrackSample()
     {
@@ -206,6 +217,7 @@ public class WorkstationNodePasteTests
         vm.SelectSample(destination, "b.wav");
         Assert.That(vm.CanPasteNodes, Is.True);
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task PendingCollisionRejectsSecondPasteAndCannotMutateAfterLifecycleChange(bool deactivate)
@@ -223,6 +235,7 @@ public class WorkstationNodePasteTests
         Assert.That(vm.SelectedSamples, Is.Empty); Assert.That(vm.CanUndo, Is.False);
         Assert.That(vm.IsNodeEditBusy, Is.False);
     }
+
     [TestCase(0, true)]
     [TestCase(125, false)]
     public async Task TransferAdoptsSampleOrRejectsOccupiedTimestamp(int delta, bool succeeds)

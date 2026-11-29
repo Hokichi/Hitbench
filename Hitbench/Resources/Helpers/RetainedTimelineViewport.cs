@@ -9,6 +9,7 @@ public sealed class RetainedTimelineViewport
     public double Start { get; private set; }
     public double Width { get; private set; }
     public double Translation { get; private set; }
+
     public void Invalidate() => valid = false;
 
     public bool Update(double offset, double viewportWidth, bool retained)

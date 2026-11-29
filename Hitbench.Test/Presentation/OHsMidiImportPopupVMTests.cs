@@ -1,7 +1,6 @@
-using System.Globalization;
-using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.ViewModels.Popups;
+using System.Globalization;
 
 namespace Hitbench.Test.Presentation;
 

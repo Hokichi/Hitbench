@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
@@ -74,8 +73,12 @@ public class WorkstationControlPointStateTests
     [Test]
     public async Task ProjectContextAllowsEditingWithoutOpeningUiAndPreservesLegacyVolumes()
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints =
-            [new() { Volume = 0 }, new() { Timestamp = 500, Volume = 4 }, new() { Timestamp = 1000, Volume = 5 }, new() { Timestamp = 1500, Volume = 100 }] };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints =
+            [new() { Volume = 0 }, new() { Timestamp = 500, Volume = 4 }, new() { Timestamp = 1000, Volume = 5 }, new() { Timestamp = 1500, Volume = 100 }]
+        };
         var audio = new StubWorkstationAudioService(); var files = new DelayedProjectFileService();
         var owner = Create(project, audio, files);
         try
@@ -94,7 +97,11 @@ public class WorkstationControlPointStateTests
         finally { files.Release(); await owner.DeactivateAsync(); }
     }
 
-    [TestCase(-1)][TestCase(0)][TestCase(4)][TestCase(101)][TestCase(50.5)]
+    [TestCase(-1)]
+    [TestCase(0)]
+    [TestCase(4)]
+    [TestCase(101)]
+    [TestCase(50.5)]
     public async Task InvalidExplicitEditsDoNotPublishOrSave(decimal volume)
     {
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new() { Volume = 50 }] };

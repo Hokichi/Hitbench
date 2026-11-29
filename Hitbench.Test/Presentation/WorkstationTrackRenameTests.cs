@@ -1,8 +1,9 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
+
 namespace Hitbench.Test.Presentation;
+
 public sealed class WorkstationTrackRenameTests
 {
     [Test]
@@ -23,7 +24,8 @@ public sealed class WorkstationTrackRenameTests
         finally { await vm.DeactivateAsync(); }
     }
 
-    [TestCase(true)][TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public async Task InstrumentalCommitWaitsForFolderResult(bool succeeds)
     {
         var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = "Piano/C3.wav" } };

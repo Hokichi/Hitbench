@@ -1,5 +1,3 @@
-using Hitbench.Test;
-using System.Windows;
 using Hitbench.Core.Entities;
 using Hitbench.Views.Pages;
 

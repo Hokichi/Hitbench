@@ -3,12 +3,15 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Media;
+
 namespace Hitbench.Resources.CustomControls;
+
 public sealed class ValueSliderTagAdorner : Adorner
 {
     private readonly ValueSlider slider;
     private readonly ContentPresenter presenter;
     private readonly VisualCollection children;
+
     public ValueSliderTagAdorner(ValueSlider slider, DataTemplate template) : base(slider)
     {
         this.slider = slider;
@@ -19,7 +22,9 @@ public sealed class ValueSliderTagAdorner : Adorner
         presenter.SetResourceReference(StyleProperty, "BaseContentPresenterStyle");
         children.Add(presenter);
     }
+
     private (Point Thumb, Point Origin, Size Extent)? position;
+
     internal void UpdatePosition()
     {
         if (slider.ValueThumb is not { } thumb || Parent is not AdornerLayer layer) return;
@@ -28,13 +33,17 @@ public sealed class ValueSliderTagAdorner : Adorner
         position = next;
         InvalidateArrange();
     }
+
     protected override int VisualChildrenCount => children?.Count ?? 0;
+
     protected override Visual GetVisualChild(int index) => children[index];
+
     protected override Size MeasureOverride(Size constraint)
     {
         presenter.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         return AdornedElement.RenderSize;
     }
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         if (slider.ValueThumb is not { } thumb) return finalSize;

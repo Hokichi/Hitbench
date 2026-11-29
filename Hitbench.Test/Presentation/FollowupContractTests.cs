@@ -1,8 +1,9 @@
-using Hitbench.Test;
-using System.Windows;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services.Ui;
+using System.Windows;
+
 namespace Hitbench.Test.Presentation;
+
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class FollowupContractTests
 {
@@ -28,6 +29,7 @@ public sealed class FollowupContractTests
         }
         finally { await vm.DeactivateAsync(); }
     }
+
     [TestCase("#123456"), TestCase(null)]
     public void InstrumentalAppearanceRoundTrips(string? color)
     {
@@ -35,6 +37,7 @@ public sealed class FollowupContractTests
         var restored = Hitbench.Services.ProjectFiles.ProjectDataSerializer.Deserialize(Hitbench.Services.ProjectFiles.ProjectDataSerializer.Serialize(project)).Tracks.Single();
         Assert.That(restored.Name, Is.EqualTo("Soft")); Assert.That(restored.Color, Is.EqualTo(color));
     }
+
     [Test]
     public void ClearingPianoRollColorRestoresLivePalette()
     {
@@ -49,6 +52,7 @@ public sealed class FollowupContractTests
         roll.Resources["Brush.Track.Default"] = replacement;
         Assert.That(roll.MarkerBrush, Is.SameAs(replacement));
     }
+
     [Test]
     public async Task TimestampStartsWithMilliseconds()
     {
@@ -57,6 +61,7 @@ public sealed class FollowupContractTests
         try { Assert.That(vm.ElapsedText, Is.EqualTo("00:00.000")); }
         finally { await vm.DeactivateAsync(); }
     }
+
     [TestCase("C1", "C1"), TestCase("C8", "C8"), TestCase("C#1", ""), TestCase("D1", "")]
     public void KeyLabelsPreserveIdentity(string key, string label)
     {
@@ -64,6 +69,7 @@ public sealed class FollowupContractTests
         Assert.That(entry.KeyboardLabel, Is.EqualTo(label));
         Assert.That(entry.Key, Is.EqualTo(key));
     }
+
     [Test]
     public void ThemeChangesRefreshFrameUntilDisposed()
     {

@@ -1,18 +1,19 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class SampleFolderSelectionIntegrationTests
 {
-    [Test] public void FolderModeUsesExistingActionContractAndReturnsFolder()
+    [Test]
+    public void FolderModeUsesExistingActionContractAndReturnsFolder()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var browser = new StubSampleBrowserService(); browser.Entries[browser.RootPath] = [];

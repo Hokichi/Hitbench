@@ -10,4 +10,3 @@
         <ContentPresenter x:Name="PART_Content" />
     </Grid>
 </UserControl>
-

@@ -1,15 +1,16 @@
-using System.Windows.Controls;
-using System.Windows.Threading;
-using System.Windows;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using Microsoft.Extensions.DependencyInjection;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
+using Microsoft.Extensions.DependencyInjection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
-[Apartment(ApartmentState.STA)] [NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[NonParallelizable]
 public sealed class ManageSamplesDrawerHostTests
 {
     [TestCase("rename")]
@@ -67,7 +68,8 @@ public sealed class ManageSamplesDrawerHostTests
         finally { shell.DismissSampleManager(drawer); UiTestPump.Run(vm.DeactivateAsync()); shell.Close(); }
     }
 
-    [TestCase("kick")][TestCase("CON")]
+    [TestCase("kick")]
+    [TestCase("CON")]
     public void BackdropClickCannotDismissEditingDrawer(string stem)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();

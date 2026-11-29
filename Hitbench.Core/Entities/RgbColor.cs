@@ -1,4 +1,5 @@
 using System.Globalization;
+
 namespace Hitbench.Core.Entities;
 
 public readonly record struct RgbColor(byte R, byte G, byte B)
@@ -19,13 +20,13 @@ public readonly record struct RgbColor(byte R, byte G, byte B)
         if (!double.IsFinite(value) || value is < 0 or > 1) throw new ArgumentOutOfRangeException(nameof(value));
         var h = hue % 360 / 60;
         var c = value * saturation; var x = c * (1 - Math.Abs(h % 2 - 1)); var m = value - c;
-        var (r,g,b) = h switch { <1 => (c,x,0d), <2 => (x,c,0d), <3 => (0d,c,x), <4 => (0d,x,c), <5 => (x,0d,c), _ => (c,0d,x) };
-        return new((byte)Math.Round((r+m)*255), (byte)Math.Round((g+m)*255), (byte)Math.Round((b+m)*255));
+        var (r, g, b) = h switch { < 1 => (c, x, 0d), < 2 => (x, c, 0d), < 3 => (0d, c, x), < 4 => (0d, x, c), < 5 => (x, 0d, c), _ => (c, 0d, x) };
+        return new((byte)Math.Round((r + m) * 255), (byte)Math.Round((g + m) * 255), (byte)Math.Round((b + m) * 255));
     }
     public (double Hue, double Saturation, double Value) ToHsv()
     {
-        var r=R/255d; var g=G/255d; var b=B/255d; var max=Math.Max(r,Math.Max(g,b)); var min=Math.Min(r,Math.Min(g,b)); var delta=max-min;
-        var h=delta == 0 ? 0 : max == r ? 60*((g-b)/delta % 6) : max == g ? 60*((b-r)/delta+2) : 60*((r-g)/delta+4);
-        return (h<0?h+360:h, max == 0 ? 0 : delta/max, max);
+        var r = R / 255d; var g = G / 255d; var b = B / 255d; var max = Math.Max(r, Math.Max(g, b)); var min = Math.Min(r, Math.Min(g, b)); var delta = max - min;
+        var h = delta == 0 ? 0 : max == r ? 60 * ((g - b) / delta % 6) : max == g ? 60 * ((b - r) / delta + 2) : 60 * ((r - g) / delta + 4);
+        return (h < 0 ? h + 360 : h, max == 0 ? 0 : delta / max, max);
     }
 }

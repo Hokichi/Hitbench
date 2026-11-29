@@ -1,7 +1,7 @@
 using Hitbench.Core.Entities;
+using Hitbench.Services;
 using System.Windows;
 using System.Windows.Media;
-using Hitbench.Services;
 
 namespace Hitbench.Resources.CustomControls;
 

@@ -11,5 +11,6 @@ public sealed class TestProjectFolder : IDisposable
     }
 
     public string ProjectPath => Path.Combine(folder, "project.json");
+
     public void Dispose() => Directory.Delete(folder, true);
 }

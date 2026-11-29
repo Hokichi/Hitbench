@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+
 namespace Hitbench.Resources.CustomControls;
 
 public static class OHsSampleNodeDrawing
@@ -11,6 +12,8 @@ public static class OHsSampleNodeDrawing
         var width = 30 * Math.Min(zoom / 32, 1);
         return new(timestamp / duration.TotalMilliseconds * contentWidth - horizontalOffset - width / 2, laneTop + laneHeight / 4, width, laneHeight / 2);
     }
+
     public static Rect Inset(Rect r) => r.Width > 1 && r.Height > 1 ? new(r.X + .5, r.Y + .5, r.Width - 1, r.Height - 1) : r;
+
     public static void Draw(DrawingContext context, Brush? fill, Pen? border, Rect bounds) => context.DrawRoundedRectangle(fill, border, bounds, 4, 4);
 }

@@ -1,12 +1,10 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
 using Hitbench.Views.Popups;
+using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -16,15 +14,23 @@ public class OHsControlPointEditorTests
     private static OHsControlPointEditor Create(int acceptedVolume, List<SetControlPointRequestedMessage> edits)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var editor = new OHsControlPointEditor { Context = new("project.json", Guid.NewGuid()),
+        var editor = new OHsControlPointEditor
+        {
+            Context = new("project.json", Guid.NewGuid()),
             SetPointCommand = new RelayCommand<SetControlPointRequestedMessage>(request => edits.Add(request!)),
-            Point = new(Guid.NewGuid(), 1000, acceptedVolume, "Normal") };
+            Point = new(Guid.NewGuid(), 1000, acceptedVolume, "Normal")
+        };
         UiTestPump.Layout(editor, 320, 260);
         return editor;
     }
+
     private static TextBox Text(OHsControlPointEditor editor) => (TextBox)editor.VolumeControl.Template.FindName("PART_TextBox", editor.VolumeControl);
 
-    [TestCase(0)][TestCase(1)][TestCase(4)][TestCase(5)][TestCase(100)]
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(4)]
+    [TestCase(5)]
+    [TestCase(100)]
     public void InitializationCoercionUntouchedFocusAndRebindingNeverSubmit(int volume)
     {
         var edits = new List<SetControlPointRequestedMessage>(); var editor = Create(volume, edits);
@@ -38,7 +44,8 @@ public class OHsControlPointEditorTests
         UiControlContract.AssertStyle<ComboBox>(editor.SamplesetControl, "OHsControlPointEditorSamplesetStyle");
     }
 
-    [TestCase("5", 5)][TestCase("100", 100)]
+    [TestCase("5", 5)]
+    [TestCase("100", 100)]
     public void ExplicitCommitIncludesFiveEvenWhenCoercedValueAlreadyEqualsFive(string text, decimal expected)
     {
         var edits = new List<SetControlPointRequestedMessage>(); var editor = Create(4, edits);
@@ -47,7 +54,11 @@ public class OHsControlPointEditorTests
         Assert.That(edits.Single().Volume, Is.EqualTo(expected)); Assert.That(edits[0].Sampleset, Is.Null);
     }
 
-    [TestCase("")][TestCase("bad")][TestCase("50.5")][TestCase("4")][TestCase("101")]
+    [TestCase("")]
+    [TestCase("bad")]
+    [TestCase("50.5")]
+    [TestCase("4")]
+    [TestCase("101")]
     public void InvalidInputExplainsCorrectionAndDoesNotSend(string text)
     {
         var edits = new List<SetControlPointRequestedMessage>(); var editor = Create(50, edits);
@@ -69,13 +80,17 @@ public class OHsControlPointEditorTests
         Assert.That(edits, Has.Count.EqualTo(1));
     }
 
-    [TestCase("en-US", "5,5")][TestCase("de-DE", "5.5")]
+    [TestCase("en-US", "5,5")]
+    [TestCase("de-DE", "5.5")]
     public void CultureAmbiguousFractionCannotBecomeDifferentInteger(string culture, string text)
     {
         var old = System.Globalization.CultureInfo.CurrentCulture;
-        try { System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
             var edits = new List<SetControlPointRequestedMessage>(); var editor = Create(50, edits); Text(editor).Text = text;
-            Assert.That(editor.CommitVolumeInput(true), Is.False); Assert.That(edits, Is.Empty); }
+            Assert.That(editor.CommitVolumeInput(true), Is.False); Assert.That(edits, Is.Empty);
+        }
         finally { System.Globalization.CultureInfo.CurrentCulture = old; }
     }
 

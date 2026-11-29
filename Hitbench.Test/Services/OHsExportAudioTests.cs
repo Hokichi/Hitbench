@@ -1,6 +1,7 @@
-using NAudio.Wave;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
+using NAudio.Wave;
+
 namespace Hitbench.Test.Services;
 
 public class OHsExportAudioTests
@@ -36,6 +37,7 @@ public class OHsExportAudioTests
         }
         finally { File.Delete(path); }
     }
+
     [TestCase(1), TestCase(441), TestCase(1024), TestCase(44100)]
     public async Task ShortVorbisSilenceDecodesToItsOriginalFrames(int frames)
     {
@@ -47,6 +49,7 @@ public class OHsExportAudioTests
         }
         finally { File.Delete(path); }
     }
+
     [Test]
     public async Task DirectSampleCopyUsesValidatedPcmWithoutRenderingDuplicate()
     {
@@ -91,6 +94,7 @@ public class OHsExportAudioTests
         Assert.That(audio.Samples.ToArray(), Is.EqualTo(new[] { .18f, .18f, .04f, .04f }).Within(.00001));
         Assert.That(OHsExportAudio.Render(OHsExportAsset.Create([("a.wav", 70)]), _ => DecodedAudio.CopyFrom(new float[] { .2f, .2f }), default).Samples.ToArray(), Is.EqualTo(new[] { .14f, .14f }).Within(.00001));
     }
+
     [Test]
     public void SilenceAndDuplicateGainRemainExplicitWhenPeaksAreCapped()
     {
@@ -180,6 +184,7 @@ public class OHsExportAudioTests
         }
         finally { File.Delete(path); }
     }
+
     [Test]
     public void CancelledProviderNeverReadsInput()
     {

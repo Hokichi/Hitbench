@@ -22,8 +22,10 @@ public sealed class BalloonToggleState : Freezable
 
     public static readonly DependencyProperty PressedBackgroundProperty =
         DependencyProperty.Register(nameof(PressedBackground), typeof(Brush), typeof(BalloonToggleState));
+
     public static readonly DependencyProperty ForegroundProperty =
         DependencyProperty.Register(nameof(Foreground), typeof(Brush), typeof(BalloonToggleState));
+
     public Brush? PressedBackground { get => (Brush?)GetValue(PressedBackgroundProperty); set => SetValue(PressedBackgroundProperty, value); }
     public Brush? Foreground { get => (Brush?)GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
 
@@ -62,5 +64,3 @@ public sealed class BalloonToggleState : Freezable
 
     protected override Freezable CreateInstanceCore() => new BalloonToggleState();
 }
-
-

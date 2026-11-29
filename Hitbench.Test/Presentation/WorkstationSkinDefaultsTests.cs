@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
@@ -17,7 +16,9 @@ public class WorkstationSkinDefaultsTests
         Directory.CreateDirectory(root);
         var project = new ProjectData
         {
-            AllowDefaults = allowDefaults, CurrentSkin = "Old", UninheritedPoints = TimingTestData.Points([0], [120]),
+            AllowDefaults = allowDefaults,
+            CurrentSkin = "Old",
+            UninheritedPoints = TimingTestData.Points([0], [120]),
             Tracks = [new Track { Name = "Hits", SelectedSampleFileName = "hit.wav", Samples = [new Sample { FileName = "hit.wav", Timestamp = 500 }] }],
             ControlPoints = [new ControlPoint { Timestamp = 0, Volume = 80 }]
         };
@@ -58,11 +59,14 @@ public class WorkstationSkinDefaultsTests
         var gate = new TaskCompletionSource<OHsSkinDefaultsSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]) };
-        var service = new StubOHsSkinDefaultsService { Refresh = (_, old, allow, _, _) =>
+        var service = new StubOHsSkinDefaultsService
+        {
+            Refresh = (_, old, allow, _, _) =>
         {
             if (!allow) return Task.FromResult(new OHsSkinDefaultsSnapshot(old, [], false));
             entered.TrySetResult(); return gate.Task;
-        } };
+        }
+        };
         var vm = Create(project, service);
         try
         {
@@ -77,17 +81,21 @@ public class WorkstationSkinDefaultsTests
         }
         finally { gate.TrySetResult(new("", [], false)); await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task RefreshWaitsForDrawerAudioAndForcesDecodeOfSamePath()
     {
         var prepared = false; var audio = new StubWorkstationAudioService();
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]) };
         var manager = new StubSampleManagementDialogService { PrepareSkin = (_, _) => { prepared = true; return Task.CompletedTask; } };
-        var skin = new StubOHsSkinDefaultsService { Refresh = (_, old, allow, _, _) =>
+        var skin = new StubOHsSkinDefaultsService
+        {
+            Refresh = (_, old, allow, _, _) =>
         {
             if (allow) Assert.That(prepared, Is.True);
             return Task.FromResult(new OHsSkinDefaultsSnapshot(old, [], allow));
-        } };
+        }
+        };
         var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", project)) },
             new MarkerPlaybackCoordinator(audio, Task.Delay), new ImmediateUiScheduler(), sampleManagementDialog: manager, skinDefaults: skin);
         try
@@ -98,6 +106,7 @@ public class WorkstationSkinDefaultsTests
         }
         finally { await vm.DeactivateAsync(); }
     }
+
     internal static WorkstationPageVM Create(ProjectData project, StubOHsSkinDefaultsService skin) => new(
         new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", project)) },
         new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
@@ -108,11 +117,14 @@ public class WorkstationSkinDefaultsTests
     {
         var calls = 0;
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]) };
-        var skin = new StubOHsSkinDefaultsService { Refresh = (_, old, allow, _, _) =>
+        var skin = new StubOHsSkinDefaultsService
+        {
+            Refresh = (_, old, allow, _, _) =>
         {
             calls++;
             return Task.FromResult(new OHsSkinDefaultsSnapshot(allow ? "New" : old, ["SkinDefault/normal-hitnormal.wav"], allow));
-        } };
+        }
+        };
         var vm = Create(project, skin);
         try
         {

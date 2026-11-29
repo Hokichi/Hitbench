@@ -1,13 +1,12 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using Track = Hitbench.Core.Entities.Track;
 
 namespace Hitbench.Test.Presentation;
@@ -23,6 +22,7 @@ public class WorkstationNodePlaceholderTests
     private Sample a = null!, b = null!;
 
     [SetUp] public void Setup() => new VolumeWheelTests().SetUp();
+
     [TearDown]
     public void Cleanup() { if (page is not null) UiTestPump.Run(page.DeactivateAsync()); view?.Dispose(); }
 
@@ -79,9 +79,17 @@ public class WorkstationNodePlaceholderTests
     public void PlaceholdersUseActualNodeGeometry(FlowDirection direction)
     {
         var timestamps = new[] { 1250, 1750 };
-        var grid = new BeatGridView { Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, ViewportWidth = 400,
-            CanPlaceSamples = true, AllowNodeCreation = false, HoverBrush = Brushes.Green, MarkerBrush = Brushes.Blue,
-            FlowDirection = direction };
+        var grid = new BeatGridView
+        {
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1000,
+            ViewportWidth = 400,
+            CanPlaceSamples = true,
+            AllowNodeCreation = false,
+            HoverBrush = Brushes.Green,
+            MarkerBrush = Brushes.Blue,
+            FlowDirection = direction
+        };
         for (var phase = 0; phase < 2; phase++)
         {
             grid.ContentWidth = phase == 0 ? 1000 : 2000; grid.HorizontalOffset = phase == 0 ? 32 : 100;
@@ -185,11 +193,13 @@ public class WorkstationNodePlaceholderTests
         var source = Grid(vm.Tracks[3]);
         Assert.That(page.BeginNodePointer(source, new Point(b.Timestamp / 10d, source.ActualHeight / 2), new Point()), Is.True);
     }
+
     private void MoveTo(Track track)
     {
         var target = Grid(track);
         page.UpdateNodePointer(new Point(200, 200), target, new Point((b.Timestamp + 250) / 10d, target.ActualHeight / 2));
     }
+
     private void AssertEmptyPlaceholders()
     {
         Assert.That(Grids().All(g => g.DragPreviewTimestamps is null || g.DragPreviewTimestamps.Count == 0), Is.True);
@@ -197,14 +207,18 @@ public class WorkstationNodePlaceholderTests
     }
 
     private BeatGridView Grid(Track track) => Grids().Single(g => ReferenceEquals(g.DataContext, track));
+
     private IEnumerable<BeatGridView> Grids() => Descendants(page).OfType<BeatGridView>();
+
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
         yield return root;
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
             foreach (var child in Descendants(VisualTreeHelper.GetChild(root, i))) yield return child;
     }
+
     private static Point Center(Rect bounds) => new(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+
     private static Rect[] NodeShapes(BeatGridView grid, int[] timestamps)
     {
         grid.PrepareDrawing();
@@ -212,6 +226,7 @@ public class WorkstationNodePlaceholderTests
         return Shapes(grid.ContentDrawing!).Select(d => d.Geometry.Bounds)
             .Where(bounds => !bounds.IsEmpty && bounds.Width > 0 && bounds.Height > 0 && centers.Contains(Center(bounds))).Distinct().ToArray();
     }
+
     private static IEnumerable<GeometryDrawing> Shapes(Drawing drawing)
     {
         if (drawing is GeometryDrawing geometry) yield return geometry;

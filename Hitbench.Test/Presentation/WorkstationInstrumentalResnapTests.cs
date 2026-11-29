@@ -1,10 +1,9 @@
-using Hitbench.Test;
-using Hitbench.Core.Entities;
-using Hitbench.Services;
-using Hitbench.ViewModels.Shell;
 using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
+using Hitbench.Services;
+using Hitbench.ViewModels.Shell;
 
 namespace Hitbench.Test.Presentation;
 
@@ -48,6 +47,7 @@ public sealed class WorkstationInstrumentalResnapTests
         }
         finally { await owner.DeactivateAsync(); messenger.UnregisterAll(this); }
     }
+
     [TestCase(new[] { 1100, 1000 }, new[] { 1100, 1000 })]
     [TestCase(new[] { 1100, 1200 }, new[] { 1000, 1200 })]
     [TestCase(new[] { 1200, 1100 }, new[] { 1000, 1100 })]

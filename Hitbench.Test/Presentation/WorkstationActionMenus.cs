@@ -1,8 +1,8 @@
+using Hitbench.Resources.CustomControls;
+using Hitbench.Views.Pages;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Views.Pages;
 
 namespace Hitbench.Test.Presentation;
 

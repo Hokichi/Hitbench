@@ -2,9 +2,10 @@ using Hitbench.Core.Entities;
 using Hitbench.Core.Enums;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
-using Hitbench.Services.ProjectFiles;
 using Hitbench.Services.FileSystem;
+using Hitbench.Services.ProjectFiles;
 using Newtonsoft.Json.Linq;
+
 namespace Hitbench.Test.Services;
 
 public class OHsExportServiceTests
@@ -202,10 +203,13 @@ public class OHsExportServiceTests
         await File.WriteAllTextAsync(source, "[General]\nAudioFilename: song.wav\n[TimingPoints]\n0,500,4,1,1,100,1,0\n");
         await OHsExportAudio.WriteFileAsync(song, DecodedAudio.CopyFrom(new float[882]), default);
         await OHsExportAudio.WriteFileAsync(Path.Combine(root, "Samples", "a.wav"), DecodedAudio.CopyFrom(new float[] { .2f, -.2f }), default);
-        var project = new ProjectData { Tracks = [new() { Addition = "Soft", SampleType = SampleType.Clap, Volume = 70,
+        var project = new ProjectData
+        {
+            Tracks = [new() { Addition = "Soft", SampleType = SampleType.Clap, Volume = 70,
             Samples = Enumerable.Range(1, 500).Select(i => new Sample { FileName = "a.wav", Timestamp = i * 20 }).ToList() },
             new() { IsTrackMuted = true, Samples = [new() { FileName = "missing.wav", Timestamp = 1 }] }],
-            ControlPoints = [new() { Timestamp = 0, Volume = 40 }, new() { Timestamp = 5000, Volume = 60 }] };
+            ControlPoints = [new() { Timestamp = 0, Volume = 40 }, new() { Timestamp = 5000, Volume = 60 }]
+        };
         var request = new OHsExportRequest(Guid.NewGuid(), folder.ProjectPath, source, song, ProjectDataSerializer.Serialize(project), new("Hitsounds", firstIndex, ".wav", ".wav", false));
         var exporter = new OHsExportService();
         var output = await exporter.ExportAsync(request, default);
@@ -224,6 +228,7 @@ public class OHsExportServiceTests
         await exporter.ExportAsync(request, default);
         Assert.That(await File.ReadAllTextAsync(Path.Combine(output, "Artist - Song (Mapper) [Hitsounds].osu")), Is.EqualTo(text));
     }
+
     [Test]
     public async Task PublishesDifficultyAndChosenSampleFormatsWithTrackGain()
     {
@@ -258,7 +263,8 @@ public class OHsExportServiceTests
         Assert.That(Directory.GetFiles(output).Count(p => Path.GetExtension(p) is ".wav" or ".ogg"), Is.EqualTo(2));
     }
 
-    [TestCase(OHsExportDestination.Project)] [TestCase(OHsExportDestination.Beatmap)]
+    [TestCase(OHsExportDestination.Project)]
+    [TestCase(OHsExportDestination.Beatmap)]
     public async Task MinimumFileExportPublishesExactInventoryAndPreservesState(OHsExportDestination destination)
     {
         using var folder = new TestProjectFolder();
@@ -323,6 +329,7 @@ public class OHsExportServiceTests
         foreach (var pair in originals) Assert.That(await File.ReadAllBytesAsync(pair.Key), Is.EqualTo(pair.Value));
         Assert.That(ProjectDataSerializer.Serialize(project), Is.EqualTo(json));
     }
+
     [Test]
     public async Task CancellationDuringLayoutSearchPreservesPriorExport()
     {
@@ -346,6 +353,7 @@ public class OHsExportServiceTests
         foreach (var file in published) Assert.That(await File.ReadAllBytesAsync(file.Key), Is.EqualTo(file.Value));
         Assert.That(Directory.GetDirectories(root, ".Export-staging-*"), Is.Empty);
     }
+
     [Test]
     public async Task MissingActiveSampleAndExhaustionPreservePreviousExport()
     {
@@ -365,6 +373,7 @@ public class OHsExportServiceTests
         Assert.ThrowsAsync<InvalidOperationException>(() => exporter.ExportAsync(request with { ProjectJson = ProjectDataSerializer.Serialize(project) }, default));
         Assert.That(await File.ReadAllTextAsync(Path.Combine(output, "Artist - Song (Mapper) [Hitsounds].osu")), Is.EqualTo(previous));
     }
+
     [Test]
     public async Task ChangedSourceDuringDecodingRejectsStalePublication()
     {
@@ -381,6 +390,7 @@ public class OHsExportServiceTests
         Assert.ThrowsAsync<IOException>(() => exporter.ExportAsync(request with { ProjectJson = ProjectDataSerializer.Serialize(project) }, default));
         Assert.That(await File.ReadAllTextAsync(Path.Combine(output, "Artist - Song (Mapper) [Hitsounds].osu")), Is.EqualTo(previous));
     }
+
     [Test]
     public async Task CorruptIncludedZeroGainSampleStillFailsDependencyValidation()
     {
@@ -404,7 +414,10 @@ public class OHsExportServiceTests
         foreach (var (name, value) in new[] { ("repeat.wav", .10f), ("normal.wav", .20f), ("finish.wav", .05f), ("c.wav", .30f), ("e.wav", .40f) })
             await OHsExportAudio.WriteFileAsync(Path.Combine(root, "Samples", name), DecodedAudio.CopyFrom(Enumerable.Repeat(value, 882).ToArray()), default);
         Track Ordinary(string file, int gain, string set, SampleType type) => new() { Addition = set, SampleType = type, Volume = gain, Samples = [new() { FileName = file, Timestamp = 100 }] };
-        var project = new ProjectData { ControlPoints = [new() { Timestamp = 0, Volume = 100 }], Tracks =
+        var project = new ProjectData
+        {
+            ControlPoints = [new() { Timestamp = 0, Volume = 100 }],
+            Tracks =
         [
             Ordinary("repeat.wav", 50, "Soft", SampleType.Clap),
             Ordinary("repeat.wav", 50, "Soft", SampleType.Clap),
@@ -412,7 +425,8 @@ public class OHsExportServiceTests
             Ordinary("finish.wav", 100, "Drum", SampleType.Finish),
             new InstrumentalTrack { Volume = 50, KeyFiles = new() { ["C4"] = "c.wav", ["E4"] = "e.wav" }, Notes = [new() { Key = "C4", Timestamp = 101 }, new() { Key = "E4", Timestamp = 101 }] },
             new() { IsTrackMuted = true, Samples = [new() { FileName = "missing.wav", Timestamp = 100 }] }
-        ] };
+        ]
+        };
         var originals = Directory.GetFiles(root, "*", SearchOption.AllDirectories).ToDictionary(f => f, File.ReadAllBytes);
         var request = new OHsExportRequest(Guid.NewGuid(), folder.ProjectPath, source, "missing-song.wav", ProjectDataSerializer.Serialize(project), new("Different name", 1, ".wav", ".wav", false));
         var service = new OHsExportService();

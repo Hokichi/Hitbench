@@ -1,6 +1,6 @@
+using Hitbench.Services.FileSystem;
 using System.Net;
 using System.Net.Http;
-using Hitbench.Services.FileSystem;
 
 namespace Hitbench.Test.Services;
 
@@ -160,7 +160,9 @@ public sealed class OHsUpdateDiscoveryTests
         using var http = Client([OHsUpdateTestData.Release("1.2.4-beta", "2026-11-03T00:00:00Z", 5), OHsUpdateTestData.Release("1.2.4-hotfix", "2026-11-03T00:00:00Z", 6)]);
         Assert.That((await new OHsUpdateService(http, "unused", Path.GetTempPath(), "1.2.3", OHsUpdateTestData.Commit).CheckAsync(default))!.Version.Tag, Is.EqualTo("1.2.4-hotfix"));
     }
-    [TestCase(false)] [TestCase(true)]
+
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task ResolvesAnnotatedTagsButRejectsCycles(bool cycle)
     {
         var tagReads = 0;
@@ -181,6 +183,7 @@ public sealed class OHsUpdateDiscoveryTests
         else Assert.That((await service.CheckAsync(default))!.SourceCommit, Is.EqualTo(OHsUpdateTestData.Commit));
         Assert.That(tagReads, Is.LessThanOrEqualTo(9));
     }
+
     [Test]
     public void MalformedResponseAndCancellationAreOwnedByCaller()
     {
@@ -193,6 +196,7 @@ public sealed class OHsUpdateDiscoveryTests
         Assert.CatchAsync<System.Text.Json.JsonException>(() => service.CheckAsync(default));
         Assert.CatchAsync<OperationCanceledException>(() => service.CheckAsync(new CancellationToken(true)));
     }
+
     [TestCase("1.2.4-beta", "2026-11-02T00:00:00Z", "1.2.4-beta")]
     [TestCase("1.2.3-beta", "2026-11-03T00:00:00Z", "1.2.3-beta")]
     [TestCase("1.2.3-hotfix", "2026-10-01T00:00:00Z", null)]
@@ -204,12 +208,15 @@ public sealed class OHsUpdateDiscoveryTests
         var service = new OHsUpdateService(http, "unused", Path.GetTempPath(), "1.2.3", OHsUpdateTestData.Commit);
         Assert.That((await service.CheckAsync(default))?.Version.Tag, Is.EqualTo(expected));
     }
-    [TestCase("1.2.3-beta", null)] [TestCase("1.2.4-beta", "1.2.4-beta")]
+
+    [TestCase("1.2.3-beta", null)]
+    [TestCase("1.2.4-beta", "1.2.4-beta")]
     public async Task MissingInstalledReleaseOnlyPermitsHigherNumeric(string tag, string? expected)
     {
         using var http = Client([OHsUpdateTestData.Release(tag, "2026-11-03T00:00:00Z")]);
         Assert.That((await new OHsUpdateService(http, "unused", Path.GetTempPath(), "1.2.3", OHsUpdateTestData.Commit).CheckAsync(default))?.Version.Tag, Is.EqualTo(expected));
     }
+
     [Test]
     public async Task PaginatesAndIgnoresDraftsAndMissingAssets()
     {
@@ -230,18 +237,21 @@ public sealed class OHsUpdateDiscoveryTests
         Assert.That(result.SourceCommit, Is.EqualTo(OHsUpdateTestData.Commit));
         Assert.That(pages, Is.EqualTo(2));
     }
+
     [Test]
     public async Task UnversionedDevelopmentBuildDoesNotCallNetwork()
     {
         using var http = new HttpClient(new OHsUpdateHttpHandler((_, _) => throw new AssertionException("Unexpected network call.")));
         Assert.That(await new OHsUpdateService(http, "unused", Path.GetTempPath(), null, null).CheckAsync(default), Is.Null);
     }
+
     [Test]
     public void NetworkFailuresRemainObservableToOwner()
     {
         using var http = new HttpClient(new OHsUpdateHttpHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden))));
         Assert.ThrowsAsync<HttpRequestException>(() => new OHsUpdateService(http, "unused", Path.GetTempPath(), "1.2.3", OHsUpdateTestData.Commit).CheckAsync(default));
     }
+
     private static HttpClient Client(object[] releases) => new(new OHsUpdateHttpHandler((request, _) => Task.FromResult(
         request.RequestUri!.AbsolutePath.Contains("/git/ref/") ? OHsUpdateTestData.Json(new { @object = new { type = "commit", sha = OHsUpdateTestData.Commit } }) : OHsUpdateTestData.Json(releases))));
 }

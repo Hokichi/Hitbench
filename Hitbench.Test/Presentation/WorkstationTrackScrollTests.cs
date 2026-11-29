@@ -1,14 +1,13 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
@@ -27,23 +26,23 @@ public class WorkstationTrackScrollTests
         var messenger = new WeakReferenceMessenger();
         var (page, vm, view) = Create(collapsed, messenger);
         using (view)
-        try
-        {
-            var scroll = Descendants<ScrollViewer>((ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList")).First();
-            Assert.That(scroll.ScrollableHeight, Is.GreaterThan(0));
-            Assert.That(scroll.VerticalOffset, Is.Zero, "Loading must not auto-scroll");
-            var horizontal = page.TimelineHorizontalOffset;
-            for (var i = 0; i < 3; i++)
-                if (instrument) messenger.Send(new AddPianoTrackRequestedMessage());
-                else messenger.Send(new AddSampleTrackRequestedMessage());
-            Settle(page, view);
-            Assert.That(scroll.VerticalOffset, Is.EqualTo(scroll.ScrollableHeight).Within(.01));
-            Assert.That(page.TimelineHorizontalOffset, Is.EqualTo(horizontal));
-            Assert.That(vm.SelectedTrack, Is.SameAs(vm.Tracks[^1]));
-            Assert.That(vm.AreTracksCollapsed, Is.False);
-            Assert.That(vm.Tracks[^1].IsCollapsed, Is.False);
-        }
-        finally { UiTestPump.Run(page.DeactivateAsync()); }
+            try
+            {
+                var scroll = Descendants<ScrollViewer>((ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList")).First();
+                Assert.That(scroll.ScrollableHeight, Is.GreaterThan(0));
+                Assert.That(scroll.VerticalOffset, Is.Zero, "Loading must not auto-scroll");
+                var horizontal = page.TimelineHorizontalOffset;
+                for (var i = 0; i < 3; i++)
+                    if (instrument) messenger.Send(new AddPianoTrackRequestedMessage());
+                    else messenger.Send(new AddSampleTrackRequestedMessage());
+                Settle(page, view);
+                Assert.That(scroll.VerticalOffset, Is.EqualTo(scroll.ScrollableHeight).Within(.01));
+                Assert.That(page.TimelineHorizontalOffset, Is.EqualTo(horizontal));
+                Assert.That(vm.SelectedTrack, Is.SameAs(vm.Tracks[^1]));
+                Assert.That(vm.AreTracksCollapsed, Is.False);
+                Assert.That(vm.Tracks[^1].IsCollapsed, Is.False);
+            }
+            finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
     [Test]
@@ -51,19 +50,19 @@ public class WorkstationTrackScrollTests
     {
         var (page, vm, view) = Create(false, new WeakReferenceMessenger());
         using (view)
-        try
-        {
-            var scroll = Descendants<ScrollViewer>((ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList")).First();
-            vm.AddSampleTrackCommand.Execute(null);
-            UiTestPump.Run(vm.LoadAsync("next.json", default));
-            Settle(page, view);
-            Assert.That(scroll.VerticalOffset, Is.Zero);
-            vm.AcknowledgePresentationReady(vm.LoadGeneration);
-            UiTestPump.Run(vm.RemoveTrackCommand.ExecuteAsync(vm.Tracks[^1]));
-            Settle(page, view);
-            Assert.That(scroll.VerticalOffset, Is.Zero);
-        }
-        finally { UiTestPump.Run(page.DeactivateAsync()); }
+            try
+            {
+                var scroll = Descendants<ScrollViewer>((ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList")).First();
+                vm.AddSampleTrackCommand.Execute(null);
+                UiTestPump.Run(vm.LoadAsync("next.json", default));
+                Settle(page, view);
+                Assert.That(scroll.VerticalOffset, Is.Zero);
+                vm.AcknowledgePresentationReady(vm.LoadGeneration);
+                UiTestPump.Run(vm.RemoveTrackCommand.ExecuteAsync(vm.Tracks[^1]));
+                Settle(page, view);
+                Assert.That(scroll.VerticalOffset, Is.Zero);
+            }
+            finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
     [Test]
@@ -82,8 +81,11 @@ public class WorkstationTrackScrollTests
 
     private static (WorkstationPage, WorkstationPageVM, InMemoryView) Create(bool collapsed, IMessenger messenger)
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]),
-            Tracks = Enumerable.Range(0, 60).Select(i => new Track { IsCollapsed = collapsed, Name = $"Track {i}", SelectedSampleFileName = "hit.wav" }).ToList() };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            Tracks = Enumerable.Range(0, 60).Select(i => new Track { IsCollapsed = collapsed, Name = $"Track {i}", SelectedSampleFileName = "hit.wav" }).ToList()
+        };
         var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", project)) };
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), new StubSampleFileService(["hit.wav"]), messenger: messenger);

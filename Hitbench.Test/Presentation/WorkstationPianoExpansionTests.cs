@@ -1,15 +1,17 @@
-using System.Windows;
-using System.Windows.Controls;
 using Hitbench.Resources.DataModels;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
 
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class WorkstationPianoExpansionTests
 {
-    [TestCase(false, FlowDirection.LeftToRight)] [TestCase(true, FlowDirection.LeftToRight)]
-    [TestCase(false, FlowDirection.RightToLeft)] [TestCase(true, FlowDirection.RightToLeft)]
+    [TestCase(false, FlowDirection.LeftToRight)]
+    [TestCase(true, FlowDirection.LeftToRight)]
+    [TestCase(false, FlowDirection.RightToLeft)]
+    [TestCase(true, FlowDirection.RightToLeft)]
     public void SamplesAttachmentNeverResetsExpansionOrItsSavedTrackOffset(bool duringMotion, FlowDirection direction)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -89,8 +91,10 @@ public sealed class WorkstationPianoExpansionTests
             new Size(1200, 800), new Size(900, 240), 200, 0, 0.5).Height, Is.EqualTo(180));
     }
 
-    [TestCase(false, false)] [TestCase(true, false)]
-    [TestCase(false, true)] [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
     public void ClosingExpandedDrawerRestoresSavedTrackOffset(bool replaceImmediately, bool duringMotion)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -125,7 +129,8 @@ public sealed class WorkstationPianoExpansionTests
         finally { page.DetachDrawerHost(host); UiTestPump.Run(page.DeactivateAsync()); }
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void SettlingNormalStateOrImmediatelyReexpandingPreservesOffset(bool reexpand)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -181,7 +186,9 @@ public sealed class WorkstationPianoExpansionTests
         page.DetachDrawerHost(host);
     }
 
-    [TestCase(0)] [TestCase(240)] [TestCase(600)]
+    [TestCase(0)]
+    [TestCase(240)]
+    [TestCase(600)]
     public void ExpandedAllocationTracksCurrentBudget(double budget)
     {
         var dock = new Size(1200, 800);
@@ -195,7 +202,8 @@ public sealed class WorkstationPianoExpansionTests
                 Is.EqualTo(WorkstationPage.CalculateDrawerHostSize(kind, dock, tracks, 200, 120)));
     }
 
-    [TestCase(FlowDirection.LeftToRight)] [TestCase(FlowDirection.RightToLeft)]
+    [TestCase(FlowDirection.LeftToRight)]
+    [TestCase(FlowDirection.RightToLeft)]
     public void ToggleRestoresViewportWithoutChangingTrackCollapseState(FlowDirection direction)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();

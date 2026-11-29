@@ -1,11 +1,10 @@
+using Hitbench.Resources.CustomControls;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Resources.DataModels;
 
 namespace Hitbench.Test.Presentation;
 
@@ -15,12 +14,21 @@ public class NumericUpDownDragTests
     private static StubDragNumericUpDown Create(decimal value = 50)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var control = new StubDragNumericUpDown { Style = (Style)Application.Current.FindResource(typeof(NumericUpDown)),
-            Value = value, LowerLimit = 5, UpperLimit = 100, Step = 1, IsIntegerOnly = true,
-            ClampIntegerToRange = true, IsVerticalDragEnabled = true };
+        var control = new StubDragNumericUpDown
+        {
+            Style = (Style)Application.Current.FindResource(typeof(NumericUpDown)),
+            Value = value,
+            LowerLimit = 5,
+            UpperLimit = 100,
+            Step = 1,
+            IsIntegerOnly = true,
+            ClampIntegerToRange = true,
+            IsVerticalDragEnabled = true
+        };
         UiTestPump.Layout(control, 180, 40);
         return control;
     }
+
     private static TextBox Editor(NumericUpDown control) => (TextBox)control.Template.FindName("PART_TextBox", control);
 
     [Test]
@@ -40,6 +48,7 @@ public class NumericUpDownDragTests
         Assert.That(BindingOperations.IsDataBound(control, NumericUpDown.ValueProperty), Is.True);
         control.CancelVerticalDrag(); Assert.That(control.Releases, Is.EqualTo(1));
     }
+
     [TestCase(99, 80, 84, 100, 99)]
     [TestCase(6, 120, 116, 5, 6)]
     public void OvershootClampsAndReversalRespondsImmediately(int start, int overshootY, int reverseY, int anchor, int reversed)
@@ -49,7 +58,12 @@ public class NumericUpDownDragTests
         control.ContinueVerticalDrag(reverseY, true); Assert.That(control.Value, Is.EqualTo(reversed));
         control.CancelVerticalDrag();
     }
-    [TestCase("arrow")][TestCase("double")][TestCase("disabled")][TestCase("optout")][TestCase("capture")]
+
+    [TestCase("arrow")]
+    [TestCase("double")]
+    [TestCase("disabled")]
+    [TestCase("optout")]
+    [TestCase("capture")]
     public void IneligiblePressOrFailedCaptureCannotAdjustVolume(string reason)
     {
         var control = Create();
@@ -60,8 +74,16 @@ public class NumericUpDownDragTests
         Assert.That(control.ContinueVerticalDrag(80, true), Is.False);
         Assert.That(control.Value, Is.EqualTo(50)); Assert.That(control.IsVerticalDragActive, Is.False);
     }
-    [TestCase("release")][TestCase("lost")][TestCase("cancel")][TestCase("disabled")]
-    [TestCase("context")][TestCase("template")][TestCase("unload")][TestCase("deactivate")][TestCase("optout")]
+
+    [TestCase("release")]
+    [TestCase("lost")]
+    [TestCase("cancel")]
+    [TestCase("disabled")]
+    [TestCase("context")]
+    [TestCase("template")]
+    [TestCase("unload")]
+    [TestCase("deactivate")]
+    [TestCase("optout")]
     public void GestureLifetimeCannotLeakIntoLaterMovement(string reason)
     {
         var control = Create();
@@ -88,7 +110,9 @@ public class NumericUpDownDragTests
         }
         finally { control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent)); owner.Content = null; owner.Close(); }
     }
-    [TestCase("120", 100)][TestCase("0", 5)]
+
+    [TestCase("120", 100)]
+    [TestCase("0", 5)]
     public void LostFocusClampsWholeDraftToAnchor(string draft, int expected)
     {
         var control = Create(); var editor = Editor(control); editor.Text = draft;
@@ -96,7 +120,12 @@ public class NumericUpDownDragTests
         editor.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, editor, null) { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
         Assert.That(control.Value, Is.EqualTo(expected)); Assert.That(control.InputError, Is.Null);
     }
-    [TestCase("commit", 100)][TestCase("enter", 100)][TestCase("spinner", 99)][TestCase("drag", 98)][TestCase("wheel", 99)]
+
+    [TestCase("commit", 100)]
+    [TestCase("enter", 100)]
+    [TestCase("spinner", 99)]
+    [TestCase("drag", 98)]
+    [TestCase("wheel", 99)]
     public void EveryCommitPathUsesTheSameClamp(string path, int expected)
     {
         var control = Create(); Editor(control).Text = "120";
@@ -116,7 +145,10 @@ public class NumericUpDownDragTests
         if (path == "drag") { control.BeginVerticalDrag(100, 1, false); control.ContinueVerticalDrag(108, true); control.CancelVerticalDrag(); }
         Assert.That(control.Value, Is.EqualTo(expected));
     }
-    [TestCase("")][TestCase("bad")][TestCase("50.5")]
+
+    [TestCase("")]
+    [TestCase("bad")]
+    [TestCase("50.5")]
     public void ClampingDoesNotRoundOrAcceptInvalidDrafts(string draft)
     {
         var control = Create(); Editor(control).Text = draft;
@@ -124,14 +156,20 @@ public class NumericUpDownDragTests
         control.BeginVerticalDrag(100, 1, false); control.ContinueVerticalDrag(80, true);
         Assert.That(control.Value, Is.EqualTo(50)); Assert.That(control.InputError, Is.Not.Null);
     }
-    [TestCase("en-US", "5,5")][TestCase("de-DE", "5.5")]
+
+    [TestCase("en-US", "5,5")]
+    [TestCase("de-DE", "5.5")]
     public void ClampingRetainsCultureSensitiveFractionalValidation(string culture, string draft)
     {
         var previous = CultureInfo.CurrentCulture;
-        try { CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture); var control = Create(); Editor(control).Text = draft;
-            Assert.That(control.CommitInput(), Is.False); Assert.That(control.Value, Is.EqualTo(50)); }
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture); var control = Create(); Editor(control).Text = draft;
+            Assert.That(control.CommitInput(), Is.False); Assert.That(control.Value, Is.EqualTo(50));
+        }
         finally { CultureInfo.CurrentCulture = previous; }
     }
+
     [Test]
     public void PressDoesNotConsumeOrdinaryEditorClick()
     {

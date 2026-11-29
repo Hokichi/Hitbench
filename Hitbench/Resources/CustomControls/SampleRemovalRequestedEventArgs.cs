@@ -1,5 +1,5 @@
-using System.Windows;
 using Hitbench.Core.Entities;
+using System.Windows;
 
 namespace Hitbench.Resources.CustomControls;
 

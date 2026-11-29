@@ -8,5 +8,6 @@ public static class ExpanderHeaderInteraction
         "IsToggleEnabled", typeof(bool), typeof(ExpanderHeaderInteraction), new FrameworkPropertyMetadata(true));
 
     public static bool GetIsToggleEnabled(DependencyObject target) => (bool)target.GetValue(IsToggleEnabledProperty);
+
     public static void SetIsToggleEnabled(DependencyObject target, bool value) => target.SetValue(IsToggleEnabledProperty, value);
 }

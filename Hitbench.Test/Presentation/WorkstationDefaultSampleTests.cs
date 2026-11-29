@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 
@@ -22,6 +21,7 @@ public class WorkstationDefaultSampleTests
         }
         finally { await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task NewTrackStartsDefaultAndUnavailableSourceCanBeReconfigured()
     {
@@ -46,8 +46,11 @@ public class WorkstationDefaultSampleTests
     {
         var track = new Track { UsesDefaultSample = true };
         var project = new ProjectData { AllowDefaults = true, UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] };
-        var vm = WorkstationSkinDefaultsTests.Create(project, new() { Refresh = (_, _, _, _, _) =>
-            Task.FromResult(new OHsSkinDefaultsSnapshot("skin", ["SkinDefault/normal-hitnormal.wav"], false)) });
+        var vm = WorkstationSkinDefaultsTests.Create(project, new()
+        {
+            Refresh = (_, _, _, _, _) =>
+            Task.FromResult(new OHsSkinDefaultsSnapshot("skin", ["SkinDefault/normal-hitnormal.wav"], false))
+        });
         try
         {
             await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true;

@@ -1,21 +1,20 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Media;
-using System.Windows.Threading;
-using System.Windows.Automation;
-using System.Windows.Input;
-using System.Diagnostics;
-using System.Text;
+using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
-using Hitbench.ViewModels.Shell;
-using Hitbench.Views.Pages;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.ProjectFiles;
-using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Services.Ui;
+using Hitbench.ViewModels.Shell;
+using Hitbench.Views.Pages;
+using System.Diagnostics;
+using System.Text;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Track = Hitbench.Core.Entities.Track;
 
 namespace Hitbench.Test.Presentation;
@@ -108,8 +107,11 @@ public class WorkstationPageIntegrationTests
     {
         EnsureResources(theme);
         var track = new Track { SelectedSampleFileName = "a.wav" };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "audio.wav",
-            new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "audio.wav",
+            new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] }))
+        };
         var vm = new WorkstationPageVM(source, new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), new StubSampleFileService(["a.wav"]));
         var page = new WorkstationPage(vm); page.SetProjectPath("project.json");
         using var view = new InMemoryView(new Window { Content = page, Width = 1100, Height = 800, FlowDirection = direction });
@@ -147,8 +149,11 @@ public class WorkstationPageIntegrationTests
     {
         var node = new Sample { Timestamp = 1000, FileName = "a.wav" };
         var track = new Track { SelectedSampleFileName = "a.wav", Samples = [node] };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "audio.wav",
-            new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "audio.wav",
+            new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] }))
+        };
         var vm = new WorkstationPageVM(source, new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), new StubSampleFileService(["a.wav"]));
         var page = new WorkstationPage(vm); page.SetProjectPath("project.json");
         using var view = new InMemoryView(new Window { Content = page, Width = 1100, Height = 800 });
@@ -163,7 +168,7 @@ public class WorkstationPageIntegrationTests
             _ => (UIElement)(originName == "PlayPauseButton" ? page.Toolbar.FindName(originName) : originName == "SongAudioCard" ? page.AudioCard.FindName(originName) : originName == "ZoomFooter" ? page.Footer.FindName(originName) : page.FindName(originName))
         };
         var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
-            { RoutedEvent = Mouse.PreviewMouseDownEvent };
+        { RoutedEvent = Mouse.PreviewMouseDownEvent };
         origin.RaiseEvent(click);
         Assert.That(vm.SelectedTrack, Is.SameAs(track));
         Assert.That(list.SelectedItem, Is.SameAs(track));
@@ -243,6 +248,7 @@ public class WorkstationPageIntegrationTests
         Assert.That(vm.ScrollWithMarker, Is.False);
         UiTestPump.Run(page.DeactivateAsync());
     }
+
     [Test]
     public void NarrowWorkstationLoadsAndRecoversTimelineOnResize()
     {
@@ -264,10 +270,17 @@ public class WorkstationPageIntegrationTests
     [Test]
     public void TrackCollectionRecyclesAuditionStateAndSharesTimelineInputs()
     {
-        var tracks = Enumerable.Range(0, 100).Select(i => new Track { Name = i.ToString(), IsTrackMuted = i == 99,
-            IsTrackSoloed = i == 99 }).ToList();
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = tracks, UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new() { Timestamp = 0 }] })) };
+        var tracks = Enumerable.Range(0, 100).Select(i => new Track
+        {
+            Name = i.ToString(),
+            IsTrackMuted = i == 99,
+            IsTrackSoloed = i == 99
+        }).ToList();
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = tracks, UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new() { Timestamp = 0 }] }))
+        };
         var saves = new DelayedProjectFileService(); saves.Release();
         var vm = new WorkstationPageVM(source, new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), projectFiles: saves, saveDelay: (_, _) => Task.CompletedTask);
@@ -301,8 +314,11 @@ public class WorkstationPageIntegrationTests
         var a = new Track { Name = "กลอง " + new string('a', 100), IsTrackMuted = true, IsTrackSoloed = true };
         var b = new Track { Name = "Snare", IsTrackSoloed = true };
         var json = ProjectDataSerializer.Serialize(new ProjectData { Tracks = [a, b], UninheritedPoints = TimingTestData.Points([0], [120]) });
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", ProjectDataSerializer.Deserialize(json))) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", ProjectDataSerializer.Deserialize(json)))
+        };
         var audio = new StubWorkstationAudioService(); var saves = new DelayedProjectFileService(); saves.Release();
         var vm = new WorkstationPageVM(source, new Hitbench.Services.MarkerPlaybackCoordinator(audio, Task.Delay),
             new ImmediateUiScheduler(), projectFiles: saves);
@@ -343,8 +359,11 @@ public class WorkstationPageIntegrationTests
     public void TrackToggleSpaceControlsTransport()
     {
         var track = new Track(); var audio = new StubWorkstationAudioService();
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) }))
+        };
         var vm = new WorkstationPageVM(source, new Hitbench.Services.MarkerPlaybackCoordinator(audio, Task.Delay), new ImmediateUiScheduler());
         var page = new WorkstationPage(vm); page.SetProjectPath("project.json");
         using var view = new InMemoryView(new Window { Content = page, Width = 900, Height = 700 });
@@ -365,12 +384,19 @@ public class WorkstationPageIntegrationTests
     public void FileRefreshPreservesMetadataOptionsAndSampleIdentity()
     {
         EnsureResources("Dark");
-        var track = new Track { SelectedSampleFileName = "kick.wav", Addition = "Soft",
-            Samples = [new Sample { FileName = "kick.wav" }] };
+        var track = new Track
+        {
+            SelectedSampleFileName = "kick.wav",
+            Addition = "Soft",
+            Samples = [new Sample { FileName = "kick.wav" }]
+        };
         IReadOnlyList<string> choices = ["kick.wav"];
         var files = new StubSampleFileService([]) { List = (_, _) => Task.FromResult(choices) };
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track] })) },
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track] }))
+        },
             new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), files, new StubSampleFileDialogService("snare.wav"));
         var page = new WorkstationPage(vm); page.SetProjectPath("project.json");
@@ -396,8 +422,11 @@ public class WorkstationPageIntegrationTests
         var node = new Sample { FileName = "long-descriptive-sample-file-name-for-track-metadata.wav", Timestamp = 125 };
         var first = new Track { SelectedSampleFileName = "long-descriptive-sample-file-name-for-track-metadata.wav", Addition = "Soft", Samples = [node] };
         var second = new Track { Addition = "None" };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [first, second] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [first, second] }))
+        };
         var saves = new DelayedProjectFileService(); saves.Release();
         var vm = new WorkstationPageVM(source, new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), new StubSampleFileService(["long-descriptive-sample-file-name-for-track-metadata.wav"]), projectFiles: saves);
@@ -438,8 +467,11 @@ public class WorkstationPageIntegrationTests
         EnsureResources(theme);
         var first = new Hitbench.Core.Entities.InstrumentalTrack { Name = "Kick " + new string('a', 256) };
         var second = new Hitbench.Core.Entities.InstrumentalTrack { Name = "Snare" };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [first, second] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [first, second] }))
+        };
         var saves = new DelayedProjectFileService(); saves.Release();
         Hitbench.Resources.DataModels.OHsTrackAppearanceResult? result = null;
         var dialog = new StubOHsTrackAppearanceDialogService { Request = (_, _) => Task.FromResult(result) };
@@ -610,6 +642,7 @@ public class WorkstationPageIntegrationTests
         Assert.That(page.FindRemovalFocusTarget(0),
             Is.SameAs((page.Timeline).FindName("WaveformScrollViewer")));
     }
+
     [SetUp]
     public void SetUp() => EnsureResources();
 
@@ -754,7 +787,7 @@ public class WorkstationPageIntegrationTests
             var window = new Window { Content = page, Width = 880, Height = 700 };
             using var view = new InMemoryView(window);
             UiTestPump.Run(page.LoadCompletion);
-        vm.IsAdditionMode = true; view.UpdateLayout();
+            vm.IsAdditionMode = true; view.UpdateLayout();
             vm.AddSampleTrackCommand.Execute(null);
             vm.AddSampleTrackCommand.Execute(null);
             foreach (var track in vm.Tracks) vm.SelectSample(track, "a.wav");
@@ -1070,7 +1103,6 @@ public class WorkstationPageIntegrationTests
             Assert.That(ScreenX(), Is.EqualTo(before).Within(1));
             Assert.That(audio.Snapshot.Position, Is.EqualTo(TimeSpan.FromSeconds(6)));
         });
-
     }
 
     [Test]
@@ -1181,13 +1213,13 @@ public class WorkstationPageIntegrationTests
         Assert.Multiple(() =>
         {
             Assert.That(page.HandlePlaybackKey(Key.Space, ModifierKeys.Control, false, page), Is.False);
-        UiTestPump.Run(page.PlaybackInputCompletion);
+            UiTestPump.Run(page.PlaybackInputCompletion);
             Assert.That(page.HandlePlaybackKey(Key.Enter, ModifierKeys.None, false, page), Is.False);
-        UiTestPump.Run(page.PlaybackInputCompletion);
+            UiTestPump.Run(page.PlaybackInputCompletion);
             Assert.That(page.HandlePlaybackKey(Key.Space, ModifierKeys.None, false, new TextBox()), Is.False);
-        UiTestPump.Run(page.PlaybackInputCompletion);
+            UiTestPump.Run(page.PlaybackInputCompletion);
             Assert.That(page.HandlePlaybackKey(Key.Space, ModifierKeys.None, false, new PasswordBox()), Is.False);
-        UiTestPump.Run(page.PlaybackInputCompletion);
+            UiTestPump.Run(page.PlaybackInputCompletion);
         });
 
         var selector = new ComboBox();
@@ -1221,15 +1253,15 @@ public class WorkstationPageIntegrationTests
         Assert.Multiple(() =>
         {
             Assert.That(page.HandlePlaybackKey(Key.Left, ModifierKeys.None, false, new TextBox()), Is.True);
-        UiTestPump.Run(page.PlaybackInputCompletion);
+            UiTestPump.Run(page.PlaybackInputCompletion);
             Assert.That(page.HandlePlaybackKey(Key.Left, ModifierKeys.None, false, new ComboBox()), Is.True);
-        UiTestPump.Run(page.PlaybackInputCompletion);
+            UiTestPump.Run(page.PlaybackInputCompletion);
             Assert.That(page.HandlePlaybackKey(Key.Left, ModifierKeys.None, false, new Slider()), Is.True);
-        UiTestPump.Run(page.PlaybackInputCompletion);
+            UiTestPump.Run(page.PlaybackInputCompletion);
             Assert.That(page.HandlePlaybackKey(Key.Left, ModifierKeys.None, false, new ListBoxItem()), Is.True);
-        UiTestPump.Run(page.PlaybackInputCompletion);
+            UiTestPump.Run(page.PlaybackInputCompletion);
             Assert.That(page.HandlePlaybackKey(Key.Right, ModifierKeys.Alt, false, page), Is.False);
-        UiTestPump.Run(page.PlaybackInputCompletion);
+            UiTestPump.Run(page.PlaybackInputCompletion);
         });
         Assert.That(audio.Snapshot.Position, Is.EqualTo(TimeSpan.Zero));
     }
@@ -1293,8 +1325,13 @@ public class WorkstationPageIntegrationTests
         var vm = new WorkstationPageVM(source, new Hitbench.Services.MarkerPlaybackCoordinator(audio, (duration, token) => Task.Delay(duration, token)), new ImmediateUiScheduler());
         var page = new WorkstationPage(vm);
         page.SetProjectPath("project.json");
-        using var view = new InMemoryView(new Window { Content = page, Width = 900, Height = 600,
-            FlowDirection = direction });
+        using var view = new InMemoryView(new Window
+        {
+            Content = page,
+            Width = 900,
+            Height = 600,
+            FlowDirection = direction
+        });
         UiTestPump.Run(page.LoadCompletion);
         view.UpdateLayout();
         UiTestPump.Run(vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(8)));
@@ -1569,7 +1606,8 @@ public class WorkstationPageIntegrationTests
             Assert.That(button.IsEnabled, Is.False);
             completion.SetResult(new WorkstationSource("map.osu", "audio.wav", new ProjectData
             {
-                UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track]
+                UninheritedPoints = TimingTestData.Points([0], [120]),
+                Tracks = [track]
             }));
             UiTestPump.Run(page.LoadCompletion);
             view.UpdateLayout();

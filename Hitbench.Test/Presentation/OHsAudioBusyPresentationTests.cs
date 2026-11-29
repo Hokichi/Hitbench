@@ -1,10 +1,10 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Automation;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.Messages;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
 
 namespace Hitbench.Test.Presentation;
 

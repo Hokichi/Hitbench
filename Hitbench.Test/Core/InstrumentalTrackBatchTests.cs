@@ -1,4 +1,5 @@
 using Hitbench.Core.Entities;
+
 namespace Hitbench.Test.Core;
 
 public class InstrumentalTrackBatchTests

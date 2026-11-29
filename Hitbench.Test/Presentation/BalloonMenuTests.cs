@@ -1,10 +1,10 @@
 using CommunityToolkit.Mvvm.Input;
 using Hitbench.Resources.CustomControls;
 using System.Windows;
-using System.Windows.Data;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
+using System.Windows.Data;
 using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
@@ -15,7 +15,9 @@ public sealed class BalloonMenuTests
     private static IInvokeProvider InvokeProvider(UIElement element) =>
         (IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(element)!.GetPattern(PatternInterface.Invoke);
 
-    [TestCase(Key.Enter)] [TestCase(Key.Space)] [TestCase(Key.Down)]
+    [TestCase(Key.Enter)]
+    [TestCase(Key.Space)]
+    [TestCase(Key.Down)]
     public void OpenKeysFocusFirstEligibleOption(Key key)
     {
         var menu = BalloonMenuPresentationTests.Create();
@@ -160,7 +162,8 @@ public sealed class BalloonMenuTests
         finally { BalloonMenuPresentationTests.Unload(menu); }
     }
 
-    [TestCase(Key.Enter)] [TestCase(Key.Space)]
+    [TestCase(Key.Enter)]
+    [TestCase(Key.Space)]
     public void OptionInvokesCurrentCommandAndParameterOnce(Key key)
     {
         var menu = BalloonMenuPresentationTests.Create(1);

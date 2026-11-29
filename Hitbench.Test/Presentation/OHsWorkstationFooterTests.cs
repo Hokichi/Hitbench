@@ -1,6 +1,8 @@
-using Hitbench.Views.Pages;
 using Hitbench.ViewModels.Shell;
+using Hitbench.Views.Pages;
+
 namespace Hitbench.Test.Presentation;
+
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class OHsWorkstationFooterTests
 {

@@ -1,4 +1,5 @@
 using Hitbench.Services.FileSystem;
+
 namespace Hitbench.Test.Services;
 
 public class OHsExportPublisherTests
@@ -35,7 +36,9 @@ public class OHsExportPublisherTests
         var output = await Publish(new(), folder.ProjectPath, name, "difficulty");
         Assert.That(await File.ReadAllTextAsync(Path.Combine(output, name)), Is.EqualTo("difficulty"));
     }
-    [TestCase(false)] [TestCase(true)]
+
+    [TestCase(false)]
+    [TestCase(true)]
     public void LinkedOutputOrUnrelatedFileIsRejected(bool directory)
     {
         using var folder = new TestProjectFolder(); using var outside = new TestProjectFolder();
@@ -52,6 +55,7 @@ public class OHsExportPublisherTests
         }
         finally { if (directory) Directory.Delete(link); else File.Delete(link); }
     }
+
     private static Task<string> Publish(OHsExportPublisher publisher, string project, string name, string content) => publisher.PublishAsync(project,
         new Dictionary<string, string> { [name] = "sample" }, (stage, token) => File.WriteAllTextAsync(Path.Combine(stage, name), content, token), default);
 
@@ -68,7 +72,9 @@ public class OHsExportPublisherTests
         Assert.That(await File.ReadAllTextAsync(Path.Combine(output, "notes", "keep.txt")), Is.EqualTo("mine"));
         Assert.That(Directory.Exists(Path.Combine(output, "notes", "empty")), Is.True);
     }
-    [TestCase(false)] [TestCase(true)]
+
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task CollisionsPreserveExistingFiles(bool previouslyOwned)
     {
         using var folder = new TestProjectFolder(); var publisher = new OHsExportPublisher();
@@ -79,7 +85,9 @@ public class OHsExportPublisherTests
         Assert.ThrowsAsync<IOException>(() => Publish(publisher, folder.ProjectPath, "a.wav", "new"));
         Assert.That(await File.ReadAllTextAsync(Path.Combine(output, "a.wav")), Is.EqualTo("edited"));
     }
-    [TestCase(false)] [TestCase(true)]
+
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task FailedSecondRenameRestoresOrPreservesCompleteBackup(bool failRecovery)
     {
         using var folder = new TestProjectFolder();
@@ -100,6 +108,7 @@ public class OHsExportPublisherTests
             Assert.That(error.Message, Does.Contain(backup));
         }
     }
+
     [Test]
     public async Task BackupCleanupFailureStillReturnsSuccessfullyPublishedDirectory()
     {
@@ -120,6 +129,7 @@ public class OHsExportPublisherTests
         }
         finally { locked?.Dispose(); }
     }
+
     [Test]
     public async Task CancellationAndConcurrentEditCannotPublishOverOldExport()
     {
@@ -133,7 +143,9 @@ public class OHsExportPublisherTests
         { cancellation.Cancel(); return Task.CompletedTask; }, cancellation.Token));
         Assert.That(await File.ReadAllTextAsync(Path.Combine(output, "user.txt")), Is.EqualTo("concurrent"));
     }
-    [TestCase("../outside.wav")] [TestCase("C:\\outside.wav")]
+
+    [TestCase("../outside.wav")]
+    [TestCase("C:\\outside.wav")]
     public void UnsafeInventoryFailsBeforeBuilding(string name)
     {
         using var folder = new TestProjectFolder();

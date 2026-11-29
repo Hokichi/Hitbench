@@ -12,10 +12,12 @@ public class BalloonComboBox : BalloonButton
 {
     private static readonly DependencyPropertyKey IsDropDownOpenPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(IsDropDownOpen), typeof(bool), typeof(BalloonComboBox), new PropertyMetadata(false));
+
     public static readonly DependencyProperty IsDropDownOpenProperty = IsDropDownOpenPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey IsMenuOwnerActivePropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(IsMenuOwnerActive), typeof(bool), typeof(BalloonComboBox), new PropertyMetadata(false));
+
     public static readonly DependencyProperty IsMenuOwnerActiveProperty = IsMenuOwnerActivePropertyKey.DependencyProperty;
 
     private bool attached;

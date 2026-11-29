@@ -1,8 +1,8 @@
-using Hitbench.Test;
-using Hitbench.Core.Entities;
 using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
+
 namespace Hitbench.Test.Presentation;
 
 public class WorkstationInstrumentalPlaybackTests
@@ -40,6 +40,7 @@ public class WorkstationInstrumentalPlaybackTests
         }
         finally { await owner.DeactivateAsync(); }
     }
+
     [Test]
     public async Task GlobalPlaybackContainsInstrumentAndHonorsMute()
     {

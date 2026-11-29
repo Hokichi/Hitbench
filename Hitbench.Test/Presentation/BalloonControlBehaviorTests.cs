@@ -1,9 +1,9 @@
+using CommunityToolkit.Mvvm.Input;
+using Hitbench.Resources.CustomControls;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using Hitbench.Resources.CustomControls;
 
 namespace Hitbench.Test.Presentation;
 
@@ -31,8 +31,14 @@ public sealed class BalloonControlBehaviorTests
     public void EmptyOrHiddenTextCollapsesTextContent(FlowDirection direction)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var button = new BalloonCheckBox { ButtonIcon = Application.Current.FindResource("Check"), ShouldShowText = true,
-            ButtonText = "Action", CheckedText = "", FlowDirection = direction };
+        var button = new BalloonCheckBox
+        {
+            ButtonIcon = Application.Current.FindResource("Check"),
+            ShouldShowText = true,
+            ButtonText = "Action",
+            CheckedText = "",
+            FlowDirection = direction
+        };
         button.Style = (Style)Application.Current.FindResource(typeof(BalloonCheckBox));
         UiTestPump.Layout(button, 240, 80);
         var content = (FrameworkElement)button.Template.FindName("PART_TextContent", button);
@@ -52,8 +58,12 @@ public sealed class BalloonControlBehaviorTests
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var state = new BalloonToggleState { ButtonText = "", ButtonIcon = Application.Current.FindResource("Check") };
-        var toggle = new BalloonToggle { ButtonText = "Action", ShouldShowText = true,
-            Style = (Style)Application.Current.FindResource(typeof(BalloonToggle)) };
+        var toggle = new BalloonToggle
+        {
+            ButtonText = "Action",
+            ShouldShowText = true,
+            Style = (Style)Application.Current.FindResource(typeof(BalloonToggle))
+        };
         toggle.States.Add(state);
         UiTestPump.Layout(toggle, 240, 80);
         var icon = (FrameworkElement)toggle.Template.FindName("PART_IconSlot", toggle);
@@ -121,8 +131,14 @@ public sealed class BalloonControlBehaviorTests
     {
         var primary = new object(); var fallback = new object(); var parameter = new object();
         object? received = null;
-        var button = new StubBalloonButton { Icon = primary, ButtonIcon = fallback, ButtonText = "Keep text",
-            Command = new RelayCommand<object>(value => received = value), CommandParameter = parameter };
+        var button = new StubBalloonButton
+        {
+            Icon = primary,
+            ButtonIcon = fallback,
+            ButtonText = "Keep text",
+            Command = new RelayCommand<object>(value => received = value),
+            CommandParameter = parameter
+        };
         Assert.That(button.CurrentIcon, Is.SameAs(primary));
         button.Icon = null;
         Assert.That(button.CurrentIcon, Is.SameAs(fallback));
@@ -171,8 +187,14 @@ public sealed class BalloonControlBehaviorTests
         {
             Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative)
         };
-        var button = new BalloonButton { DataContext = new BalloonToggleState(), Style = (Style)resources[key], ButtonText = "Action", ShouldShowText = true,
-            ButtonIcon = resources["Check"] };
+        var button = new BalloonButton
+        {
+            DataContext = new BalloonToggleState(),
+            Style = (Style)resources[key],
+            ButtonText = "Action",
+            ShouldShowText = true,
+            ButtonIcon = resources["Check"]
+        };
         UiControlContract.AssertStyle<BalloonButton>(button, key);
         UiControlContract.AssertTemplate(button, "BalloonControlTemplate");
         Assert.That(button.ButtonText, Is.EqualTo("Action"));

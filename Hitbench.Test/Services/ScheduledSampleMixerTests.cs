@@ -28,6 +28,7 @@ public class ScheduledSampleMixerTests
         var range = schedule.GetOverlappingRange(128001, 128100);
         Assert.That(range.End - range.Start, Is.Zero);
     }
+
     [Test]
     public void PublicationStartsSampleAtItsTimestamp()
     {
@@ -64,7 +65,7 @@ public class ScheduledSampleMixerTests
     public void ResumeAtConsumedFrameRetainsRenderedButUnheardTail()
     {
         var song = DecodedAudio.CopyFrom(new float[20]);
-        var schedule = new PreparedPlaybackSchedule([Event(1, 0, [.1f,.1f,.2f,.2f,.3f,.3f,.4f,.4f])]);
+        var schedule = new PreparedPlaybackSchedule([Event(1, 0, [.1f, .1f, .2f, .2f, .3f, .3f, .4f, .4f])]);
         var mixer = new ScheduledSampleMixer(song, 0);
         mixer.Publish(schedule);
         mixer.Read(new float[16], 0, 16);
@@ -72,29 +73,29 @@ public class ScheduledSampleMixerTests
         resumed.Publish(schedule);
         var output = new float[6];
         resumed.Read(output, 0, 6);
-        Assert.That(output, Is.EqualTo(new[] { .3f,.3f,.4f,.4f,0f,0f }));
+        Assert.That(output, Is.EqualTo(new[] { .3f, .3f, .4f, .4f, 0f, 0f }));
     }
 
     [Test]
     public async Task ConcurrentPublicationNeverMixesVersionsWithinRead()
     {
-        var mixer = new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[200000]),0);
-        var first = new PreparedPlaybackSchedule([Event(1,0,Enumerable.Repeat(.2f,200000).ToArray())]);
-        var second = new PreparedPlaybackSchedule([Event(1,0,Enumerable.Repeat(.4f,200000).ToArray())]);
-        mixer.Publish( first);
+        var mixer = new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[200000]), 0);
+        var first = new PreparedPlaybackSchedule([Event(1, 0, Enumerable.Repeat(.2f, 200000).ToArray())]);
+        var second = new PreparedPlaybackSchedule([Event(1, 0, Enumerable.Repeat(.4f, 200000).ToArray())]);
+        mixer.Publish(first);
         using var started = new ManualResetEventSlim();
-        var publisher = Task.Run(()=>
+        var publisher = Task.Run(() =>
         {
             started.Set();
-            for(var i=0;i<10000;i++) mixer.Publish(i%2==0?first:second);
+            for (var i = 0; i < 10000; i++) mixer.Publish(i % 2 == 0 ? first : second);
         });
         started.Wait();
         var buffer = new float[1024];
-        for(var i=0;i<100;i++)
+        for (var i = 0; i < 100; i++)
         {
-            Assert.That(mixer.Read(buffer,0,buffer.Length),Is.EqualTo(buffer.Length));
-            Assert.That(buffer[0],Is.EqualTo(.2f).Or.EqualTo(.4f));
-            Assert.That(buffer,Is.All.EqualTo(buffer[0]));
+            Assert.That(mixer.Read(buffer, 0, buffer.Length), Is.EqualTo(buffer.Length));
+            Assert.That(buffer[0], Is.EqualTo(.2f).Or.EqualTo(.4f));
+            Assert.That(buffer, Is.All.EqualTo(buffer[0]));
         }
         await publisher;
     }
@@ -107,7 +108,7 @@ public class ScheduledSampleMixerTests
     public void ImpulseStartsAtExactFrameWithoutExternalTrigger(int chunk)
     {
         var mixer = new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[4096]), 0);
-        mixer.Publish( new PreparedPlaybackSchedule([Event(1, 1000, [.5f, .5f])]));
+        mixer.Publish(new PreparedPlaybackSchedule([Event(1, 1000, [.5f, .5f])]));
         var output = new float[4096];
         for (var i = 0; i < output.Length;)
             i += mixer.Read(output, i, Math.Min(chunk * 2, output.Length - i));
@@ -122,7 +123,7 @@ public class ScheduledSampleMixerTests
     public void PartialFrameKeepsOriginalRightChannel()
     {
         var mixer = new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[4]), 0);
-        mixer.Publish( new PreparedPlaybackSchedule([Event(1, 0, [.2f, .3f, .4f, .5f])]));
+        mixer.Publish(new PreparedPlaybackSchedule([Event(1, 0, [.2f, .3f, .4f, .5f])]));
         var output = new float[4];
         mixer.Read(output, 0, 1);
         Assert.That(mixer.RenderedFrames, Is.Zero);
@@ -136,48 +137,48 @@ public class ScheduledSampleMixerTests
     public void SeekAndNegativeTailsRespectSourceOffsetAndSongEnd()
     {
         var mixer = new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[6]), 1);
-        mixer.Publish( new PreparedPlaybackSchedule([Event(1, -1, [.1f,.1f,.2f,.2f,.3f,.3f,.4f,.4f,.5f,.5f])]));
+        mixer.Publish(new PreparedPlaybackSchedule([Event(1, -1, [.1f, .1f, .2f, .2f, .3f, .3f, .4f, .4f, .5f, .5f])]));
         var output = Enumerable.Repeat(-9f, 8).ToArray();
         Assert.That(mixer.Read(output, 2, 6), Is.EqualTo(4));
-        Assert.That(output, Is.EqualTo(new[] {-9f,-9f,.3f,.3f,.4f,.4f,-9f,-9f}));
+        Assert.That(output, Is.EqualTo(new[] { -9f, -9f, .3f, .3f, .4f, .4f, -9f, -9f }));
     }
 
     [Test]
     public void OverlappingSamplesHaveNoVoiceLimitAndGainPrecedesClipping()
     {
         var mixer = new ScheduledSampleMixer(DecodedAudio.CopyFrom([float.NaN, float.PositiveInfinity]), 0);
-        mixer.Publish( new PreparedPlaybackSchedule(Enumerable.Range(1, 64).Select(id => Event(id, 0, [.4f,.4f], .5f)).ToArray()));
+        mixer.Publish(new PreparedPlaybackSchedule(Enumerable.Range(1, 64).Select(id => Event(id, 0, [.4f, .4f], .5f)).ToArray()));
         mixer.SetVolumes(1, .5f, .05f);
         var output = new float[2];
         mixer.Read(output, 0, 2);
-        Assert.That(output, Is.EqualTo(new[] { .32f,.32f }).Within(.00001));
+        Assert.That(output, Is.EqualTo(new[] { .32f, .32f }).Within(.00001));
     }
 
     [Test]
     public void ScheduleAndAudioOwnTheirInputAndRejectInvalidData()
     {
-        float[] data = [.5f,.5f];
+        float[] data = [.5f, .5f];
         var audio = DecodedAudio.CopyFrom(data);
         data[0] = 9;
         var events = new[] { new PreparedSampleEvent(1, audio, 1) };
         var schedule = new PreparedPlaybackSchedule(events);
-        events[0] = Event(2, 0, [0,0]);
+        events[0] = Event(2, 0, [0, 0]);
         var mixer = new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[2]), 0);
-        mixer.Publish( schedule);
+        mixer.Publish(schedule);
         var output = new float[2];
-        mixer.Read(output,0,2);
-        Assert.That(output, Is.EqualTo(new[] {.5f,.5f}));
-        Assert.Throws<ArgumentException>(() => new PreparedPlaybackSchedule([Event(1,0,[0,0]),Event(1,1,[0,0])]));
+        mixer.Read(output, 0, 2);
+        Assert.That(output, Is.EqualTo(new[] { .5f, .5f }));
+        Assert.Throws<ArgumentException>(() => new PreparedPlaybackSchedule([Event(1, 0, [0, 0]), Event(1, 1, [0, 0])]));
         Assert.Throws<ArgumentException>(() => DecodedAudio.CopyFrom([1]));
-        Assert.Throws<ArgumentException>(() => new PreparedPlaybackSchedule([Event(1,0,[0,0],float.NaN)]));
-        Assert.Throws<OverflowException>(() => new PreparedPlaybackSchedule([Event(1,long.MaxValue,[0,0])]));
+        Assert.Throws<ArgumentException>(() => new PreparedPlaybackSchedule([Event(1, 0, [0, 0], float.NaN)]));
+        Assert.Throws<OverflowException>(() => new PreparedPlaybackSchedule([Event(1, long.MaxValue, [0, 0])]));
     }
 
     [TestCase(false), TestCase(true)]
     public void NormalReadAllocatesNothingAndChecksBounds(bool activeControlPoints)
     {
-        var mixer = new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[400_100]),0);
-        mixer.Publish( new PreparedPlaybackSchedule([Event(1,0,new float[400_100])]));
+        var mixer = new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[400_100]), 0);
+        mixer.Publish(new PreparedPlaybackSchedule([Event(1, 0, new float[400_100])]));
         if (activeControlPoints) mixer.SetControlPoints(new([new(0, 50), new(1000, 25), new(2000, 100)]));
         var output = new float[16];
         long allocated = -1;
@@ -206,12 +207,12 @@ public class ScheduledSampleMixerTests
         Assert.That(allocated, Is.Zero);
         Assert.That(mixer.Faulted, Is.False);
         Assert.That(mixer.EndOfStream, Is.False);
-        Assert.That(mixer.Read(output,0,0), Is.Zero);
-        Assert.Throws<ArgumentOutOfRangeException>(()=>mixer.Read(output,1,16));
+        Assert.That(mixer.Read(output, 0, 0), Is.Zero);
+        Assert.Throws<ArgumentOutOfRangeException>(() => mixer.Read(output, 1, 16));
     }
 
-    private static PreparedSampleEvent Event(long id,long start,float[] values,float gain=1) =>
-        new(id,DecodedAudio.CopyFrom(values),gain,start);
+    private static PreparedSampleEvent Event(long id, long start, float[] values, float gain = 1) =>
+        new(id, DecodedAudio.CopyFrom(values), gain, start);
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static long MeasureReads(ScheduledSampleMixer mixer, float[] output)

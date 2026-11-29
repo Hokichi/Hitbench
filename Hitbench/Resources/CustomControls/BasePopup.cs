@@ -1,13 +1,13 @@
+using Hitbench.Resources.Helpers;
+using Hitbench.Services.Ui;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Controls.Primitives;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
-using Hitbench.Resources.Helpers;
-using Hitbench.Services.Ui;
 
 namespace Hitbench.Resources.CustomControls;
 
@@ -337,12 +337,15 @@ public class BasePopup : Window, IPopupHost
     protected virtual double RequestedOverlayOpacity => 0.5;
     protected virtual bool RequestedOverlayBlur => true;
     private readonly Stack<(double Opacity, bool Blur)> overlayAppearances = new();
+
     public void ShowPopupOverlay(double opacity, bool useBlur)
     {
         overlayAppearances.Push((opacity, useBlur));
         ShowPopupOverlayCore(opacity, useBlur);
     }
+
     public void ShowPopupOverlay() => ShowPopupOverlay(0.5, true);
+
     private void ShowPopupOverlayCore(double opacity, bool useBlur)
     {
         if (_contentRoot is null || _popupOverlay is null)

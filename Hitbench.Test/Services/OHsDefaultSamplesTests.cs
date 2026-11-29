@@ -15,6 +15,7 @@ public class OHsDefaultSamplesTests
         Assert.That(OHsDefaultSamples.GetSampleset(project, track, 105), Is.EqualTo("Normal"));
         Assert.That(OHsDefaultSamples.IsAvailable(project, track, new[] { "SkinDefault/normal-hitnormal.wav" }), Is.True);
     }
+
     [Test]
     public void SkinStateRoundTripsAndRejectsWrongTypes()
     {

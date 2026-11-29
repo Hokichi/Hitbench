@@ -28,5 +28,3 @@ public class DateTimeToRelativeDateConverter : IValueConverter
         return Binding.DoNothing;
     }
 }
-
-

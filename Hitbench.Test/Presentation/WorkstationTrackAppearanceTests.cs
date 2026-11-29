@@ -1,9 +1,10 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
+
 namespace Hitbench.Test.Presentation;
+
 public class WorkstationTrackAppearanceTests
 {
     [TestCase(false, false)]
@@ -103,19 +104,27 @@ public class WorkstationTrackAppearanceTests
         }
     }
 
-    [TestCase(false, null, true)][TestCase(true, null, true)]
-    [TestCase(false, "#abcdef", true)][TestCase(true, "#abcdef", true)]
-    [TestCase(false, null, false)][TestCase(true, null, false)]
+    [TestCase(false, null, true)]
+    [TestCase(true, null, true)]
+    [TestCase(false, "#abcdef", true)]
+    [TestCase(true, "#abcdef", true)]
+    [TestCase(false, null, false)]
+    [TestCase(true, null, false)]
     public async Task CombinedMetadataSavePublishesCoherentPayload(bool instrumental, string? color, bool changed)
     {
         Track track = instrumental ? new InstrumentalTrack { Name = "Old" } : new Track { Name = "Old" };
         var expectedName = changed ? "New" : "Old";
         var writes = 0;
-        var files = new StubProjectFileService((_, _, _) => Task.FromResult("unused")) { Save = (_, json, _) => {
-            var saved = Hitbench.Services.ProjectFiles.ProjectDataSerializer.Deserialize(json).Tracks[0];
-            Assert.That(saved.Name, Is.EqualTo(expectedName));
-            Assert.That(saved.Color, Is.EqualTo(color?.ToUpperInvariant()));
-            writes++; return Task.CompletedTask; } };
+        var files = new StubProjectFileService((_, _, _) => Task.FromResult("unused"))
+        {
+            Save = (_, json, _) =>
+            {
+                var saved = Hitbench.Services.ProjectFiles.ProjectDataSerializer.Deserialize(json).Tracks[0];
+                Assert.That(saved.Name, Is.EqualTo(expectedName));
+                Assert.That(saved.Color, Is.EqualTo(color?.ToUpperInvariant()));
+                writes++; return Task.CompletedTask;
+            }
+        };
         var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new()] })) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), projectFiles: files,
             trackAppearanceDialog: new StubOHsTrackAppearanceDialogService { Request = (_, _) => Task.FromResult<OHsTrackAppearanceResult?>(new(color) { Name = expectedName }) });
@@ -129,7 +138,8 @@ public class WorkstationTrackAppearanceTests
         finally { await vm.DeactivateAsync(); }
     }
 
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task CombinedSaveWaitsForSuccessfulFolderRename(bool fails)
     {
         var track = new InstrumentalTrack { Name = "Piano", Color = null, FolderName = "Piano" };
@@ -138,9 +148,14 @@ public class WorkstationTrackAppearanceTests
         var files = new StubSampleFileService([]) { FolderRename = (_, _, _, _, _) => { entered.SetResult(); return gate.Task; } };
         var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), sampleFiles: files,
-            trackAppearanceDialog: new StubOHsTrackAppearanceDialogService { Request = (request, _) => {
-                Assert.That(request.Name, Is.EqualTo("Piano"));
-                return Task.FromResult<OHsTrackAppearanceResult?>(new("#abcdef") { Name = "Soft" }); } });
+            trackAppearanceDialog: new StubOHsTrackAppearanceDialogService
+            {
+                Request = (request, _) =>
+                {
+                    Assert.That(request.Name, Is.EqualTo("Piano"));
+                    return Task.FromResult<OHsTrackAppearanceResult?>(new("#abcdef") { Name = "Soft" });
+                }
+            });
         try
         {
             await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
@@ -154,15 +169,22 @@ public class WorkstationTrackAppearanceTests
         }
         finally { gate.TrySetResult("Soft"); await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task ColorSaveNeverChangesTrackName()
     {
         var track = new Track { Name = "Keep" };
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map", "song", new ProjectData { Tracks = [track] })) },
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map", "song", new ProjectData { Tracks = [track] }))
+        },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
-            trackAppearanceDialog: new StubOHsTrackAppearanceDialogService { Request = (_, _) =>
-                Task.FromResult<OHsTrackAppearanceResult?>(new("#123456")) });
+            trackAppearanceDialog: new StubOHsTrackAppearanceDialogService
+            {
+                Request = (_, _) =>
+                Task.FromResult<OHsTrackAppearanceResult?>(new("#123456"))
+            });
         try
         {
             await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
@@ -179,8 +201,11 @@ public class WorkstationTrackAppearanceTests
         var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = "Piano/C3.wav" } };
         var other = new Track { Samples = [new() { FileName = "Piano/C3.wav" }] };
         WorkstationPageVM? owner = null;
-        var files = new StubSampleFileService(["Piano/C3.wav"]) { FolderRename = async (_, _, _, _, _) =>
-        { await Task.Yield(); owner!.Tracks.Remove(track); return "Soft Piano"; } };
+        var files = new StubSampleFileService(["Piano/C3.wav"])
+        {
+            FolderRename = async (_, _, _, _, _) =>
+        { await Task.Yield(); owner!.Tracks.Remove(track); return "Soft Piano"; }
+        };
         owner = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [track, other], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), sampleFiles: files,
             trackAppearanceDialog: new StubOHsTrackAppearanceDialogService { Request = (_, _) => Task.FromResult<OHsTrackAppearanceResult?>(new("#123456")) });
@@ -195,7 +220,9 @@ public class WorkstationTrackAppearanceTests
         finally { await owner.DeactivateAsync(); }
     }
 
-    [TestCase(0)] [TestCase(1)] [TestCase(2)]
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
     public async Task AcceptedMappedTrackRenameSettlesOpenDrawer(int kind)
     {
         var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = "Piano/C3.wav" } };
@@ -207,8 +234,11 @@ public class WorkstationTrackAppearanceTests
             try { await Task.Delay(Timeout.Infinite, token); }
             finally { settled = true; }
         }
-        var files = new StubSampleFileService(["Piano/C3.wav"]) { FolderRename = (_, _, _, _, _) =>
-        { Assert.That(settled, Is.True); return Task.FromResult("Soft Piano"); } };
+        var files = new StubSampleFileService(["Piano/C3.wav"])
+        {
+            FolderRename = (_, _, _, _, _) =>
+        { Assert.That(settled, Is.True); return Task.FromResult("Soft Piano"); }
+        };
         var dialogs = new StubInstrumentalTrackDialogService { Arrangement = (_, token) => Drawer(token), Mapping = (_, token) => Drawer(token) };
         var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), sampleFiles: files,
@@ -231,64 +261,79 @@ public class WorkstationTrackAppearanceTests
         finally { await vm.DeactivateAsync(); }
     }
 
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task ColorSavePreservesNameAndFailureUsesExistingRecovery(bool fails)
     {
-        var track=new Track{Name="Old"};var writes=0;
-        var files=new StubProjectFileService((_,_,_)=>Task.FromResult("unused")) {Save=(_,json,_)=>{
-            writes++;var saved=Hitbench.Services.ProjectFiles.ProjectDataSerializer.Deserialize(json).Tracks[0];
-            Assert.That(saved.Name,Is.EqualTo("Old"));Assert.That(saved.Color,Is.EqualTo("#123456"));
-            return fails?Task.FromException(new IOException("save failed")):Task.CompletedTask;
-        }};
-        var vm=new WorkstationPageVM(new StubWorkstationSourceService{Load=(_,_)=>Task.FromResult(new WorkstationSource("map","song",new ProjectData{Tracks=[track],UninheritedPoints = TimingTestData.Points([0], [120])}))},new MarkerPlaybackCoordinator(new StubWorkstationAudioService(),Task.Delay),new ImmediateUiScheduler(),projectFiles:files,trackAppearanceDialog:new StubOHsTrackAppearanceDialogService{Request=(_,_)=>Task.FromResult<OHsTrackAppearanceResult?>(new("#123456"))});
+        var track = new Track { Name = "Old" }; var writes = 0;
+        var files = new StubProjectFileService((_, _, _) => Task.FromResult("unused"))
+        {
+            Save = (_, json, _) =>
+            {
+                writes++; var saved = Hitbench.Services.ProjectFiles.ProjectDataSerializer.Deserialize(json).Tracks[0];
+                Assert.That(saved.Name, Is.EqualTo("Old")); Assert.That(saved.Color, Is.EqualTo("#123456"));
+                return fails ? Task.FromException(new IOException("save failed")) : Task.CompletedTask;
+            }
+        };
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) }, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), projectFiles: files, trackAppearanceDialog: new StubOHsTrackAppearanceDialogService { Request = (_, _) => Task.FromResult<OHsTrackAppearanceResult?>(new("#123456")) });
         try
         {
-            await vm.LoadAsync("project.json",default);vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
             await vm.ChangeTrackColorCommand.ExecuteAsync(track);
-            if(fails)Assert.ThrowsAsync<IOException>(async()=>await vm.FlushSavesAsync());else await vm.FlushSavesAsync();
-            Assert.That(writes,Is.EqualTo(1));Assert.That(track.Name,Is.EqualTo("Old"));Assert.That(track.Color,Is.EqualTo("#123456"));
+            if (fails) Assert.ThrowsAsync<IOException>(async () => await vm.FlushSavesAsync()); else await vm.FlushSavesAsync();
+            Assert.That(writes, Is.EqualTo(1)); Assert.That(track.Name, Is.EqualTo("Old")); Assert.That(track.Color, Is.EqualTo("#123456"));
         }
-        finally{ files.Save=(_,_,_)=>Task.CompletedTask; try{await vm.DeactivateAsync();}catch(IOException){ } }
+        finally { files.Save = (_, _, _) => Task.CompletedTask; try { await vm.DeactivateAsync(); } catch (IOException) { } }
     }
-    [TestCase("cancel")][TestCase("reload")][TestCase("deactivate")][TestCase("invalid")]
+
+    [TestCase("cancel")]
+    [TestCase("reload")]
+    [TestCase("deactivate")]
+    [TestCase("invalid")]
     public async Task IgnoresCancelledStaleAndInvalidResults(string action)
     {
-        var track=new Track{Name="Old"}; var completion=new TaskCompletionSource<OHsTrackAppearanceResult?>();
-        var source=new StubWorkstationSourceService{Load=(_,_)=>Task.FromResult(new WorkstationSource("map","song",new ProjectData{Tracks=[track],UninheritedPoints = TimingTestData.Points([0], [120])}))};
-        var vm=new WorkstationPageVM(source,new MarkerPlaybackCoordinator(new StubWorkstationAudioService(),Task.Delay),new ImmediateUiScheduler(),trackAppearanceDialog:new StubOHsTrackAppearanceDialogService{Request=(_,_)=>completion.Task});
+        var track = new Track { Name = "Old" }; var completion = new TaskCompletionSource<OHsTrackAppearanceResult?>();
+        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) };
+        var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), trackAppearanceDialog: new StubOHsTrackAppearanceDialogService { Request = (_, _) => completion.Task });
         try
         {
-            await vm.LoadAsync("project.json",default);vm.AcknowledgePresentationReady(vm.LoadGeneration);
-            var edit=vm.ChangeTrackColorCommand.ExecuteAsync(track);
-            Task? settle=null;
-            if(action=="reload")settle=vm.LoadAsync("other.json",default);
-            if(action=="deactivate")settle=vm.DeactivateAsync();
-            completion.SetResult(action=="cancel"?null:new(action=="invalid"?"bad":"#123456"));
-            await edit;if(settle is not null)await settle;
-            Assert.That(track.Name,Is.EqualTo("Old"));Assert.That(track.Color,Is.Null);
+            await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            var edit = vm.ChangeTrackColorCommand.ExecuteAsync(track);
+            Task? settle = null;
+            if (action == "reload") settle = vm.LoadAsync("other.json", default);
+            if (action == "deactivate") settle = vm.DeactivateAsync();
+            completion.SetResult(action == "cancel" ? null : new(action == "invalid" ? "bad" : "#123456"));
+            await edit; if (settle is not null) await settle;
+            Assert.That(track.Name, Is.EqualTo("Old")); Assert.That(track.Color, Is.Null);
         }
-        finally{completion.TrySetResult(null);await vm.DeactivateAsync();}
+        finally { completion.TrySetResult(null); await vm.DeactivateAsync(); }
     }
-    [TestCase(false,false)][TestCase(true,false)][TestCase(false,true)][TestCase(true,true)] public async Task CommitsOnlyAcceptedLiveDraft(bool removed, bool instrumental)
+
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public async Task CommitsOnlyAcceptedLiveDraft(bool removed, bool instrumental)
     {
-        Track track=instrumental ? new InstrumentalTrack{Name="Old"} : new Track{Name="Old"};
-        var completion=new TaskCompletionSource<OHsTrackAppearanceResult?>();
-        var dialog=new StubOHsTrackAppearanceDialogService{Request=(_,_)=>completion.Task};
-        var source=new StubWorkstationSourceService{Load=(_,_)=>Task.FromResult(new WorkstationSource("map","song",new ProjectData{Tracks=[track],UninheritedPoints = TimingTestData.Points([0], [120])}))};
-        var vm=new WorkstationPageVM(source,new MarkerPlaybackCoordinator(new StubWorkstationAudioService(),Task.Delay),new ImmediateUiScheduler(),trackAppearanceDialog:dialog);
+        Track track = instrumental ? new InstrumentalTrack { Name = "Old" } : new Track { Name = "Old" };
+        var completion = new TaskCompletionSource<OHsTrackAppearanceResult?>();
+        var dialog = new StubOHsTrackAppearanceDialogService { Request = (_, _) => completion.Task };
+        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) };
+        var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), trackAppearanceDialog: dialog);
         try
         {
-            await vm.LoadAsync("project.json",default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
-            var edit=vm.ChangeTrackColorCommand.ExecuteAsync(track);
-            Assert.That(track.Name,Is.EqualTo("Old"));
-            Assert.That(vm.ChangeTrackColorCommand.CanExecute(track),Is.False);
-            if(removed)vm.Tracks.Remove(track);
+            await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            var edit = vm.ChangeTrackColorCommand.ExecuteAsync(track);
+            Assert.That(track.Name, Is.EqualTo("Old"));
+            Assert.That(vm.ChangeTrackColorCommand.CanExecute(track), Is.False);
+            if (removed) vm.Tracks.Remove(track);
             completion.SetResult(new("#abcdef")); await edit;
-            Assert.That(track.Name,Is.EqualTo("Old"));
-            Assert.That(track.Color,Is.EqualTo(removed?null:"#ABCDEF"));
+            Assert.That(track.Name, Is.EqualTo("Old"));
+            Assert.That(track.Color, Is.EqualTo(removed ? null : "#ABCDEF"));
         }
-        finally{completion.TrySetResult(null);await vm.DeactivateAsync();}
+        finally { completion.TrySetResult(null); await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task ConfiguredSampleAppearanceAppliesImmediatelyAndFlushes()
     {

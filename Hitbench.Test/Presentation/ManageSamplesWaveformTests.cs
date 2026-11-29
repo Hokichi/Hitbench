@@ -1,9 +1,10 @@
-using Hitbench.Core.Entities;
-using Hitbench.Resources.DataModels;
-using Hitbench.ViewModels.Popups;
 using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Core.Entities;
 using Hitbench.Resources.Messages;
+using Hitbench.ViewModels.Popups;
+
 namespace Hitbench.Test.Presentation;
+
 public sealed class ManageSamplesWaveformTests
 {
     [TestCase("hit.wav", false, false)]
@@ -21,11 +22,14 @@ public sealed class ManageSamplesWaveformTests
         var release = new TaskCompletionSource<WaveformData>();
         var reads = 0;
         CancellationToken readToken = default;
-        var browser = new StubSampleBrowserService { Waveform = (_, token) =>
+        var browser = new StubSampleBrowserService
+        {
+            Waveform = (_, token) =>
         {
             reads++; readToken = token;
             return pending ? release.Task : Task.FromResult(expected);
-        } };
+        }
+        };
         var vm = CreateWaveformManager(new([name]), messenger, browser);
         Task loading = Task.CompletedTask, preparation = Task.CompletedTask;
         try
@@ -57,8 +61,10 @@ public sealed class ManageSamplesWaveformTests
         }
     }
 
-    [TestCase(false, false)] [TestCase(false, true)]
-    [TestCase(true, false)] [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
     public async Task ManagedRefreshPreservesSkinWaveforms(bool pending, bool overwrite)
     {
         var messenger = new WeakReferenceMessenger();
@@ -67,12 +73,15 @@ public sealed class ManageSamplesWaveformTests
         var release = new TaskCompletionSource<WaveformData>();
         var skinReads = 0;
         CancellationToken skinToken = default;
-        var browser = new StubSampleBrowserService { Waveform = (path, token) =>
+        var browser = new StubSampleBrowserService
+        {
+            Waveform = (path, token) =>
         {
             if (!path.Contains("SkinDefault")) return Task.FromResult(managedWaveform);
             skinReads++; skinToken = token;
             return pending ? release.Task : Task.FromResult(expected);
-        } };
+        }
+        };
         var files = new StubSampleFileService(overwrite ? ["Mapset/hit.wav"] : []);
         var vm = CreateWaveformManager(files, messenger, browser);
         Task loading = Task.CompletedTask;
@@ -99,7 +108,8 @@ public sealed class ManageSamplesWaveformTests
         finally { release.TrySetResult(expected); await loading; await vm.DeactivateAsync(); }
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task LocalManagedMutationPreservesSkinWaveforms(bool delete)
     {
         var messenger = new WeakReferenceMessenger();
@@ -113,12 +123,15 @@ public sealed class ManageSamplesWaveformTests
         var release = new TaskCompletionSource<WaveformData>();
         var skinReads = 0;
         CancellationToken managedToken = default;
-        var browser = new StubSampleBrowserService { Waveform = (path, token) =>
+        var browser = new StubSampleBrowserService
+        {
+            Waveform = (path, token) =>
         {
             if (path.Contains("SkinDefault")) { skinReads++; return Task.FromResult(expected); }
             managedToken = token;
             return delete ? release.Task : Task.FromResult(expected);
-        } };
+        }
+        };
         var removal = new StubSampleRemovalDialogService { Confirm = (_, _) => Task.FromResult(true) };
         var vm = CreateWaveformManager(files, messenger, browser, removal);
         Task loading = Task.CompletedTask;
@@ -154,7 +167,8 @@ public sealed class ManageSamplesWaveformTests
         finally { release.TrySetResult(expected); await loading; await vm.DeactivateAsync(); }
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task SkinRefreshSettlesAffectedReadsAndRejectsLateContent(bool busyNotificationFirst)
     {
         var messenger = new WeakReferenceMessenger();
@@ -164,12 +178,15 @@ public sealed class ManageSamplesWaveformTests
         var managedRelease = new TaskCompletionSource<WaveformData>();
         var reads = 0;
         CancellationToken skinToken = default, managedToken = default;
-        var browser = new StubSampleBrowserService { Waveform = (path, token) =>
+        var browser = new StubSampleBrowserService
+        {
+            Waveform = (path, token) =>
         {
             if (!path.Contains("SkinDefault")) { managedToken = token; return managedRelease.Task; }
             skinToken = token;
             return ++reads == 1 ? release.Task : Task.FromResult(fresh);
-        } };
+        }
+        };
         var vm = CreateWaveformManager(new(["Mapset/hit.wav"]), messenger, browser);
         Task loading = Task.CompletedTask, managedLoading = Task.CompletedTask, preparation = Task.CompletedTask;
         try
@@ -265,48 +282,51 @@ public sealed class ManageSamplesWaveformTests
         }
         finally { await vm.DeactivateAsync(); }
     }
+
     [Test]
     public async Task DecoderConcurrencyIsBoundedAndRenameKeepsLoadedContent()
     {
-        var reads=0;var release=new TaskCompletionSource<WaveformData>();
-        var browser=new StubSampleBrowserService {Waveform=(_,_)=>{reads++;return release.Task;}};
-        var files=new StubSampleFileService(["a.wav","b.wav","c.wav"]);
-        var vm=new ManageSamplesPopupVM(new("project.json",null,Guid.NewGuid()),files,new(files),new StubSampleFileDialogService([]),new StubSampleRemovalDialogService(),new WeakReferenceMessenger(),new ImmediateUiScheduler(),waveformReader:browser);
-        await vm.InitializeAsync(default);var rows=vm.Entries.ToArray();
-        var tasks=rows.Select(vm.LoadWaveformAsync).ToArray();Assert.That(reads,Is.EqualTo(2));
-        var expected=new WaveformData(TimeSpan.FromSeconds(1),[.5f]);release.SetResult(expected);await Task.WhenAll(tasks);
-        Assert.That(reads,Is.EqualTo(3));
-        await vm.EditCommand.ExecuteAsync(rows[0]);vm.DraftStem="renamed";await vm.CommitRenameCommand.ExecuteAsync(null);
-        Assert.That(rows[0].Waveform,Is.SameAs(expected));Assert.That(rows[0].FileName,Is.EqualTo("renamed.wav"));
+        var reads = 0; var release = new TaskCompletionSource<WaveformData>();
+        var browser = new StubSampleBrowserService { Waveform = (_, _) => { reads++; return release.Task; } };
+        var files = new StubSampleFileService(["a.wav", "b.wav", "c.wav"]);
+        var vm = new ManageSamplesPopupVM(new("project.json", null, Guid.NewGuid()), files, new(files), new StubSampleFileDialogService([]), new StubSampleRemovalDialogService(), new WeakReferenceMessenger(), new ImmediateUiScheduler(), waveformReader: browser);
+        await vm.InitializeAsync(default); var rows = vm.Entries.ToArray();
+        var tasks = rows.Select(vm.LoadWaveformAsync).ToArray(); Assert.That(reads, Is.EqualTo(2));
+        var expected = new WaveformData(TimeSpan.FromSeconds(1), [.5f]); release.SetResult(expected); await Task.WhenAll(tasks);
+        Assert.That(reads, Is.EqualTo(3));
+        await vm.EditCommand.ExecuteAsync(rows[0]); vm.DraftStem = "renamed"; await vm.CommitRenameCommand.ExecuteAsync(null);
+        Assert.That(rows[0].Waveform, Is.SameAs(expected)); Assert.That(rows[0].FileName, Is.EqualTo("renamed.wav"));
         await vm.DeactivateAsync();
     }
+
     [Test]
     public async Task RequestsCoalesceAndClosingIgnoresLateResult()
     {
-        var reads=0; var pending=new TaskCompletionSource<WaveformData>();
-        var browser=new StubSampleBrowserService {Waveform=(_,_)=>{reads++;return pending.Task;}};
-        var files=new StubSampleFileService(["hit.wav"]);
-        var vm=new ManageSamplesPopupVM(new("project.json",null,Guid.NewGuid()),files,new(files),new StubSampleFileDialogService([]),new StubSampleRemovalDialogService(),new WeakReferenceMessenger(),new ImmediateUiScheduler(),waveformReader:browser);
-        await vm.InitializeAsync(default);var row=vm.Entries.Single();
-        Assert.That(reads,Is.Zero);
-        var first=vm.LoadWaveformAsync(row);var second=vm.LoadWaveformAsync(row);
-        Assert.That(reads,Is.EqualTo(1));
-        var close=vm.DeactivateAsync();pending.SetResult(new WaveformData(TimeSpan.FromSeconds(1),[.2f]));
-        await Task.WhenAll(first,second,close);
-        Assert.That(row.Waveform,Is.Null);
+        var reads = 0; var pending = new TaskCompletionSource<WaveformData>();
+        var browser = new StubSampleBrowserService { Waveform = (_, _) => { reads++; return pending.Task; } };
+        var files = new StubSampleFileService(["hit.wav"]);
+        var vm = new ManageSamplesPopupVM(new("project.json", null, Guid.NewGuid()), files, new(files), new StubSampleFileDialogService([]), new StubSampleRemovalDialogService(), new WeakReferenceMessenger(), new ImmediateUiScheduler(), waveformReader: browser);
+        await vm.InitializeAsync(default); var row = vm.Entries.Single();
+        Assert.That(reads, Is.Zero);
+        var first = vm.LoadWaveformAsync(row); var second = vm.LoadWaveformAsync(row);
+        Assert.That(reads, Is.EqualTo(1));
+        var close = vm.DeactivateAsync(); pending.SetResult(new WaveformData(TimeSpan.FromSeconds(1), [.2f]));
+        await Task.WhenAll(first, second, close);
+        Assert.That(row.Waveform, Is.Null);
     }
+
     [Test]
     public async Task SuccessfulReadIsReusedAndFailureDoesNotDisableEditing()
     {
-        var reads=0;var expected=new WaveformData(TimeSpan.FromSeconds(1),[.4f]);
-        var browser=new StubSampleBrowserService {Waveform=(path,_)=>{reads++;return path.EndsWith("bad.wav")?Task.FromException<WaveformData>(new IOException("bad")):Task.FromResult(expected);}};
-        var files=new StubSampleFileService(["hit.wav","bad.wav"]);
-        var vm=new ManageSamplesPopupVM(new("project.json",null,Guid.NewGuid()),files,new(files),new StubSampleFileDialogService([]),new StubSampleRemovalDialogService(),new WeakReferenceMessenger(),new ImmediateUiScheduler(),waveformReader:browser);
-        await vm.InitializeAsync(default);var row=vm.Entries.Single(e=>e.FileName=="hit.wav");
-        await vm.LoadWaveformAsync(row);await vm.LoadWaveformAsync(row);
-        Assert.That(reads,Is.EqualTo(1));Assert.That(row.Waveform,Is.SameAs(expected));
-        var bad=vm.Entries.Single(e=>e.FileName=="bad.wav");await vm.LoadWaveformAsync(bad);
-        Assert.That(vm.EditCommand.CanExecute(bad),Is.True);Assert.That(vm.ErrorMessage,Is.Null);
+        var reads = 0; var expected = new WaveformData(TimeSpan.FromSeconds(1), [.4f]);
+        var browser = new StubSampleBrowserService { Waveform = (path, _) => { reads++; return path.EndsWith("bad.wav") ? Task.FromException<WaveformData>(new IOException("bad")) : Task.FromResult(expected); } };
+        var files = new StubSampleFileService(["hit.wav", "bad.wav"]);
+        var vm = new ManageSamplesPopupVM(new("project.json", null, Guid.NewGuid()), files, new(files), new StubSampleFileDialogService([]), new StubSampleRemovalDialogService(), new WeakReferenceMessenger(), new ImmediateUiScheduler(), waveformReader: browser);
+        await vm.InitializeAsync(default); var row = vm.Entries.Single(e => e.FileName == "hit.wav");
+        await vm.LoadWaveformAsync(row); await vm.LoadWaveformAsync(row);
+        Assert.That(reads, Is.EqualTo(1)); Assert.That(row.Waveform, Is.SameAs(expected));
+        var bad = vm.Entries.Single(e => e.FileName == "bad.wav"); await vm.LoadWaveformAsync(bad);
+        Assert.That(vm.EditCommand.CanExecute(bad), Is.True); Assert.That(vm.ErrorMessage, Is.Null);
         await vm.DeactivateAsync();
     }
 }

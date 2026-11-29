@@ -1,8 +1,7 @@
-using Hitbench.Test;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
-using Hitbench.Resources.Messages;
 using Hitbench.Resources.DataModels;
+using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.Services.ProjectFiles;
 using Hitbench.ViewModels.Shell;
@@ -49,6 +48,7 @@ public class WorkstationInstrumentalEditingTests
         }
         finally { await owner.DeactivateAsync(); }
     }
+
     [Test]
     public async Task SettlementCancelsEditorAndDrainsLatestSaveWithoutSelfAwait()
     {
@@ -120,6 +120,7 @@ public class WorkstationInstrumentalEditingTests
         try { await owner.LoadAsync("project.json", default); Assert.That(owner.ErrorMessage, Does.Contain("beyond the song")); Assert.That(owner.CanAddInstrumentalTrack, Is.False); Assert.That(saves.Writes, Is.Zero); }
         finally { await owner.DeactivateAsync(); }
     }
+
     [Test]
     public async Task PlacementSnapsSelectsAndRejectsStaleSessions()
     {
@@ -156,6 +157,7 @@ public class WorkstationInstrumentalEditingTests
         }
         finally { await owner.DeactivateAsync(); messenger.UnregisterAll(this); }
     }
+
     [Test]
     public async Task InstrumentCreationNeedsNoFiles()
     {

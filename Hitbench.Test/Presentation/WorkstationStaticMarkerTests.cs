@@ -1,11 +1,10 @@
-using Hitbench.Test;
-using System.Windows;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.Helpers;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 
@@ -15,12 +14,17 @@ public class WorkstationStaticMarkerTests
     [SetUp]
     public void Setup() => new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
 
-    [TestCase(0)] [TestCase(5)] [TestCase(10)]
+    [TestCase(0)]
+    [TestCase(5)]
+    [TestCase(10)]
     public void SharedViewportCentersAtBothAudioEdges(double seconds)
     {
         var audio = new StubWorkstationAudioService();
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "audio",
-            new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [new Track { SelectedSampleFileName = "a.wav", Samples = [new Sample { Timestamp = 0, FileName = "a.wav" }] }] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map", "audio",
+            new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [new Track { SelectedSampleFileName = "a.wav", Samples = [new Sample { Timestamp = 0, FileName = "a.wav" }] }] }))
+        };
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(audio, Task.Delay), new ImmediateUiScheduler(), new StubSampleFileService(["a.wav"]));
         var page = new WorkstationPage(vm);
         var window = new Window { Content = page, Width = 1100, Height = 700 };
@@ -60,14 +64,24 @@ public class WorkstationStaticMarkerTests
     [Test]
     public void ControlPointBoundaryHitTestingSupportsLeadingPadding()
     {
-        var vm = WorkstationControlPointStateTests.Create(new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]),
-            ControlPoints = [new() { Timestamp = 1000, Volume = 50 }] }, new());
+        var vm = WorkstationControlPointStateTests.Create(new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints = [new() { Timestamp = 1000, Volume = 50 }]
+        }, new());
         try
         {
             UiTestPump.Run(WorkstationControlPointStateTests.Ready(vm));
             var state = vm.ControlPointsState!;
-            var lane = new OHsControlPointLane { State = state, DurationMilliseconds = 10000, ContentWidth = 1000,
-                ViewportWidth = 300, HorizontalOffset = -150, HorizontalScrollPadding = 150 };
+            var lane = new OHsControlPointLane
+            {
+                State = state,
+                DurationMilliseconds = 10000,
+                ContentWidth = 1000,
+                ViewportWidth = 300,
+                HorizontalOffset = -150,
+                HorizontalScrollPadding = 150
+            };
             UiTestPump.Layout(lane, 300, 60);
             var point = state.Points.Single(p => p.Timestamp == 1000 && !p.IsOffsetAnchor);
             Assert.That(lane.HitTestTimingBoundary(point.Id, 250), Is.EqualTo(point.Id));
@@ -79,15 +93,31 @@ public class WorkstationStaticMarkerTests
     public void SignedOffsetPreservesNodeHitTestingAndControlPointMarker()
     {
         var sample = new Sample { Timestamp = 0 };
-        var grid = new BeatGridView { Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, ViewportWidth = 200,
-            HorizontalOffset = -100, IsPlaybackMarkerStatic = true, CanPlaceSamples = true, Samples = [sample] };
+        var grid = new BeatGridView
+        {
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1000,
+            ViewportWidth = 200,
+            HorizontalOffset = -100,
+            IsPlaybackMarkerStatic = true,
+            CanPlaceSamples = true,
+            Samples = [sample]
+        };
         UiTestPump.Layout(grid, 200, 60);
         Assert.That(grid.GetPlaybackMarkerX(), Is.EqualTo(100));
         var bounds = grid.GetSampleBounds(0);
         Assert.That(grid.FindSampleAt(new Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2)), Is.SameAs(sample));
         Assert.That(OHsControlPointLayout.GetPlaybackMarkerX(0, 10000, 1000, -100, 200), Is.EqualTo(100));
-        var piano = new PianoRollView { Duration = TimeSpan.FromSeconds(10), ContentWidth = 1000, ViewportWidth = 200,
-            KeyColumnWidth = 50, HorizontalOffset = -100, HorizontalScrollPadding = 100, IsPlaybackMarkerStatic = true };
+        var piano = new PianoRollView
+        {
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1000,
+            ViewportWidth = 200,
+            KeyColumnWidth = 50,
+            HorizontalOffset = -100,
+            HorizontalScrollPadding = 100,
+            IsPlaybackMarkerStatic = true
+        };
         UiTestPump.Layout(piano, 250, 100);
         Assert.That(piano.PlaybackMarkerX, Is.EqualTo(150));
     }

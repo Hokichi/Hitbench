@@ -125,4 +125,3 @@ public class IncrementalFolderServiceTests
         Assert.CatchAsync<OperationCanceledException>(() => service.FindInstallationAsync(new CancellationToken(true)));
     }
 }
-

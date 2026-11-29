@@ -1,5 +1,7 @@
 using Hitbench.Services.FileSystem;
+
 namespace Hitbench.Resources.DataModels;
+
 public sealed record OHsExportOptions(string DiffName, int StartingIndex, string SingleFormat, string MixedFormat, bool ShowFilesAfterExport, OHsExportDestination Destination = OHsExportDestination.Project, bool OverwriteEverything = false)
 {
     public void Validate()

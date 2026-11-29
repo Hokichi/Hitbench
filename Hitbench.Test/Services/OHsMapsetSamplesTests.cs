@@ -34,21 +34,26 @@ public sealed class OHsMapsetSamplesTests
     [Test]
     public void EveryFamilyTypeAndSupportedExtensionMatches()
     {
-        foreach(var family in new[]{"normal","soft","drum"})
-        foreach(var type in new[]{"normal","whistle","finish","clap"})
-        foreach(var extension in new[]{"wav","ogg","mp3"})
-        foreach(var index in new[]{"","0","12"})
-            Assert.That(OHsMapsetSamples.IsMatchingFileName($"{family}-hit{type}{index}.{extension}"),Is.True);
+        foreach (var family in new[] { "normal", "soft", "drum" })
+            foreach (var type in new[] { "normal", "whistle", "finish", "clap" })
+                foreach (var extension in new[] { "wav", "ogg", "mp3" })
+                    foreach (var index in new[] { "", "0", "12" })
+                        Assert.That(OHsMapsetSamples.IsMatchingFileName($"{family}-hit{type}{index}.{extension}"), Is.True);
     }
-    [TestCase("Mapset/renamed.wav",true)] [TestCase("mapset/renamed.OGG",true)]
-    [TestCase("Mapset/sub/normal-hitnormal.wav",false)] [TestCase("Piano/C3.wav",false)]
-    [TestCase("../Mapset/normal-hitnormal.wav",false)] [TestCase("Mapset/../escape.wav",false)]
-    public void GroupIdentityUsesDirectFolderMembership(string path,bool expected) =>
-        Assert.That(OHsMapsetSamples.IsMapsetSamplePath(path),Is.EqualTo(expected));
+
+    [TestCase("Mapset/renamed.wav", true)]
+    [TestCase("mapset/renamed.OGG", true)]
+    [TestCase("Mapset/sub/normal-hitnormal.wav", false)]
+    [TestCase("Piano/C3.wav", false)]
+    [TestCase("../Mapset/normal-hitnormal.wav", false)]
+    [TestCase("Mapset/../escape.wav", false)]
+    public void GroupIdentityUsesDirectFolderMembership(string path, bool expected) =>
+        Assert.That(OHsMapsetSamples.IsMapsetSamplePath(path), Is.EqualTo(expected));
+
     [Test]
     public void CancelledDiscoveryDoesNotReturnResults()
     {
-        using var cancellation=new CancellationTokenSource();cancellation.Cancel();
-        Assert.ThrowsAsync<TaskCanceledException>(()=>OHsMapsetSamples.FindAsync(Path.GetTempPath(),cancellation.Token));
+        using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
+        Assert.ThrowsAsync<TaskCanceledException>(() => OHsMapsetSamples.FindAsync(Path.GetTempPath(), cancellation.Token));
     }
 }

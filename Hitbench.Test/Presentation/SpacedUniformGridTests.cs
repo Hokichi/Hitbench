@@ -1,7 +1,7 @@
+using Hitbench.Resources.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Hitbench.Resources.CustomControls;
 
 namespace Hitbench.Test.Presentation;
 
@@ -56,6 +56,7 @@ public class SpacedUniformGridTests
         Assert.That(panel.ExtentHeight, Is.Zero);
         window.Close();
     }
+
     [Test]
     public void CollectionRemovalAndGeometryChangesKeepViewportClamped()
     {

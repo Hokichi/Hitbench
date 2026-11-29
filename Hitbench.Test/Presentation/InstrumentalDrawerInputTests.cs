@@ -1,8 +1,4 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using Microsoft.Extensions.DependencyInjection;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
@@ -10,6 +6,10 @@ using Hitbench.ViewModels.Popups;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
 using Hitbench.Views.Popups;
+using Microsoft.Extensions.DependencyInjection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -109,6 +109,7 @@ public sealed class InstrumentalDrawerInputTests
         }
         finally { drawer.Detach(); UiTestPump.Run(vm.DeactivateAsync()); }
     }
+
     [Test]
     public void PianoFocusRoutesTransportOnceAndKeepsEditingKeysLocal()
     {

@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
@@ -8,17 +7,22 @@ namespace Hitbench.Test.Presentation;
 
 public class WorkstationHitNormalTests
 {
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task SaveOrCancelDoesNotChangePlayback(bool save)
     {
         var audio = new StubWorkstationAudioService();
         var writes = new List<string>();
-        var files = new StubProjectFileService((_, _, _) => Task.FromResult("unused")) {
+        var files = new StubProjectFileService((_, _, _) => Task.FromResult("unused"))
+        {
             Save = (_, json, _) => { writes.Add(json); return Task.CompletedTask; }
         };
         var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new MarkerPlaybackCoordinator(audio, Task.Delay), new ImmediateUiScheduler(),
-            projectFiles: files, hitNormalDialog: new StubOHsHitNormalDialogService { Request = (_, _) =>
-                Task.FromResult(save ? new OHsHitNormalConfiguration("n.wav", "s.wav", "d.wav") : null) });
+            projectFiles: files, hitNormalDialog: new StubOHsHitNormalDialogService
+            {
+                Request = (_, _) =>
+                Task.FromResult(save ? new OHsHitNormalConfiguration("n.wav", "s.wav", "d.wav") : null)
+            });
         try
         {
             await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
@@ -33,7 +37,8 @@ public class WorkstationHitNormalTests
         finally { await vm.DeactivateAsync(); }
     }
 
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task CancelledLateCompletionCannotCommit(bool replaceProject)
     {
         var gate = new TaskCompletionSource<OHsHitNormalConfiguration?>();
@@ -87,7 +92,8 @@ public class WorkstationHitNormalTests
         finally { await vm.DeactivateAsync(); }
     }
 
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task UnchangedSaveOrPresentationErrorDoesNotWrite(bool fail)
     {
         var writes = 0;

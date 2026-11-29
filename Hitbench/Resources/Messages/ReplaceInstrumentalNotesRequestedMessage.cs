@@ -1,4 +1,5 @@
 using Hitbench.Resources.DataModels;
+
 namespace Hitbench.Resources.Messages;
 
 public sealed class ReplaceInstrumentalNotesRequestedMessage(InstrumentalTrackContext context, Guid requestId, long expectedRevision, IReadOnlyList<InstrumentalNoteSnapshot> desiredNotes, IReadOnlyList<Guid> affectedNoteIds)

@@ -1,6 +1,6 @@
-using NAudio.Wave;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
+using NAudio.Wave;
 
 namespace Hitbench.Test.Services;
 
@@ -16,6 +16,7 @@ public class WorkstationAudioServiceTests
         Assert.That(service.IsPrepared, Is.True);
         Assert.That(service.GetSnapshot().Error, Does.Contain("invalid file name"));
     }
+
     [Test]
     public async Task RepeatedPlacementsUseOneFileSnapshotPerUpdate()
     {
@@ -33,6 +34,7 @@ public class WorkstationAudioServiceTests
         await service.UpdateSamplesAsync(project.ProjectPath, events, default);
         Assert.That(decodes, Is.EqualTo(2), "A subsequent update still detects the changed source");
     }
+
     [TestCase(70, .14f)]
     [TestCase(200, .4f)]
     public async Task LegacyNodeGainDoesNotAttenuateTrackGain(int gain, float expected)
@@ -112,14 +114,15 @@ public class WorkstationAudioServiceTests
     [TestCase(true)]
     public async Task ReadinessFollowsSongPreparationAndOpenReset(bool decoderFails)
     {
-        using var project=new TestProjectFolder();
-        using var service=new WorkstationAudioService(_=>decoderFails?throw new IOException("decode failed"):CreateStream(new float[16],44_100,2),()=>new StubWavePlayer());
-        Assert.That(service.IsPrepared,Is.False);
+        using var project = new TestProjectFolder();
+        using var service = new WorkstationAudioService(_ => decoderFails ? throw new IOException("decode failed") : CreateStream(new float[16], 44_100, 2), () => new StubWavePlayer());
+        Assert.That(service.IsPrepared, Is.False);
         service.Open("song.wav");
-        await service.UpdateSamplesAsync(project.ProjectPath,[],default);
-        Assert.That(service.IsPrepared,Is.EqualTo(!decoderFails));
-        service.Open("another.wav");Assert.That(service.IsPrepared,Is.False);
+        await service.UpdateSamplesAsync(project.ProjectPath, [], default);
+        Assert.That(service.IsPrepared, Is.EqualTo(!decoderFails));
+        service.Open("another.wav"); Assert.That(service.IsPrepared, Is.False);
     }
+
     [Test]
     public async Task PreparedPlaybackAppliesSongAndSampleGainIndependently()
     {
@@ -217,7 +220,6 @@ public class WorkstationAudioServiceTests
             [new SamplePlaybackEvent(1, "missing.wav", 0, 100)], CancellationToken.None);
         service.Play();
 
-
         Assert.Multiple(() =>
         {
             Assert.That(service.GetSnapshot().IsPlaying, Is.True);
@@ -249,7 +251,6 @@ public class WorkstationAudioServiceTests
         service.Open("song.wav");
 
         service.Play();
-
 
         Assert.That(service.GetSnapshot().Error, Does.Contain("prepared"));
     }
@@ -392,10 +393,8 @@ public class WorkstationAudioServiceTests
         await PrepareAsync(service);
         service.Play();
 
-
         players[0].RaiseStopped();
         service.Play();
-
 
         Assert.Multiple(() =>
         {
@@ -554,5 +553,4 @@ public class WorkstationAudioServiceTests
         using var project = new TestProjectFolder();
         await service.UpdateSamplesAsync(project.ProjectPath, [], CancellationToken.None);
     }
-
 }

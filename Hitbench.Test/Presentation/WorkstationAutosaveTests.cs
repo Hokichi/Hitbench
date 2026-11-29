@@ -1,7 +1,7 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
+
 namespace Hitbench.Test.Presentation;
 
 public sealed class WorkstationAutosaveTests
@@ -45,7 +45,7 @@ public sealed class WorkstationAutosaveTests
             projectFiles: files, timeProvider: clock, saveDelay: delay.WaitAsync);
         try
         {
-            await vm.LoadAsync("project.json",default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
             vm.ToggleTracksCollapsedCommand.Execute(null);
             for (var i = 1; i < 10; i++)
             {

@@ -1,7 +1,5 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Media;
 using Hitbench.Resources.CustomControls;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 

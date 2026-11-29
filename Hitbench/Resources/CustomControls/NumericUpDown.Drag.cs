@@ -9,11 +9,14 @@ public partial class NumericUpDown
 {
     public static readonly DependencyProperty ClampIntegerToRangeProperty = DependencyProperty.Register(
         nameof(ClampIntegerToRange), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false));
+
     public static readonly DependencyProperty IsVerticalDragEnabledProperty = DependencyProperty.Register(
         nameof(IsVerticalDragEnabled), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false,
             (d, e) => { if (!(bool)e.NewValue) ((NumericUpDown)d).CancelVerticalDrag(); }));
+
     private static readonly DependencyPropertyKey IsVerticalDragActivePropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(IsVerticalDragActive), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false));
+
     public static readonly DependencyProperty IsVerticalDragActiveProperty = IsVerticalDragActivePropertyKey.DependencyProperty;
     public bool ClampIntegerToRange { get => (bool)GetValue(ClampIntegerToRangeProperty); set => SetValue(ClampIntegerToRangeProperty, value); }
     public bool IsVerticalDragEnabled { get => (bool)GetValue(IsVerticalDragEnabledProperty); set => SetValue(IsVerticalDragEnabledProperty, value); }
@@ -36,6 +39,7 @@ public partial class NumericUpDown
     }
 
     private void OnDragOwnerDeactivated(object? sender, EventArgs e) => CancelVerticalDrag();
+
     private void DetachDragOwner()
     {
         if (_dragOwner is not null) _dragOwner.Deactivated -= OnDragOwnerDeactivated;
@@ -120,6 +124,8 @@ public partial class NumericUpDown
         base.OnLostMouseCapture(e);
         if (e.OriginalSource == this) CancelVerticalDrag();
     }
+
     protected virtual bool TryCaptureVerticalDragPointer() => CaptureMouse();
+
     protected virtual void ReleaseVerticalDragPointer() => ReleaseMouseCapture();
 }

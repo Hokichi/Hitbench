@@ -1,5 +1,5 @@
-using System.Collections.ObjectModel;
 using Hitbench.Resources.DataModels;
+using System.Collections.ObjectModel;
 
 namespace Hitbench.Resources.Messages;
 

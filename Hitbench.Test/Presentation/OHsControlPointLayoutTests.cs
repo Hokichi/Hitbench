@@ -60,6 +60,8 @@ public class OHsControlPointLayoutTests
         Assert.That(OHsControlPointLayout.GetExtents([], 10000, 1000), Is.Empty);
     }
 
-    [TestCase(0, 1000)][TestCase(double.NaN, 1000)][TestCase(1000, double.PositiveInfinity)]
+    [TestCase(0, 1000)]
+    [TestCase(double.NaN, 1000)]
+    [TestCase(1000, double.PositiveInfinity)]
     public void InvalidGeometryProducesNoExtents(double duration, double width) => Assert.That(OHsControlPointLayout.GetExtents([new(Guid.NewGuid(), 0, 50, "Normal")], duration, width), Is.Empty);
 }

@@ -1,8 +1,8 @@
-using System.Windows.Controls;
-using System.Windows.Data;
 using Hitbench.Test.Services;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
+using System.Windows.Controls;
+using System.Windows.Data;
 
 namespace Hitbench.Test.Presentation;
 
@@ -19,11 +19,12 @@ public sealed class OHsUpdatePopupTests
         using var source = new InMemoryPresentationSource();
         var downloading = vm.DownloadAsync(default);
         popup.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
-            { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent });
+        { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent });
         UiTestPump.Run(downloading);
         Assert.That(downloading.Result, Is.Null);
         popup.Detach();
     }
+
     [Test]
     public void ProgressAndTextUseRealBindingsAndSharedResourceContracts()
     {

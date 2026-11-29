@@ -1,4 +1,3 @@
-using System.Windows;
 using Hitbench.Services.Dialogs;
 
 namespace Hitbench.Test.Presentation;

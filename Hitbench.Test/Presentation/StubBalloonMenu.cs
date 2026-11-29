@@ -12,13 +12,27 @@ public sealed class StubBalloonMenu : BalloonMenu
     public List<bool> PresentationRequests { get; } = [];
 
     public List<bool> PopupRequests { get; } = [];
-    public StubBalloonMenu() { PresentPopup = PopupRequests.Add; Expanded += (_, _) => PresentationRequests.Add(true); Collapsed += (_, _) => PresentationRequests.Add(false); }
+
+    public StubBalloonMenu()
+    {
+        PresentPopup = PopupRequests.Add; Expanded += (_, _) => PresentationRequests.Add(true); Collapsed += (_, _) => PresentationRequests.Add(false);
+    }
+
     protected override bool IsPointerWithinMenu() => PointerInside;
+
     protected override bool OwnsKeyboardFocus => FocusInside;
-    protected override bool FocusMenuElement(UIElement target) { FocusRequests.Add(target); FocusInside = true; return true; }
+
+    protected override bool FocusMenuElement(UIElement target)
+    {
+        FocusRequests.Add(target); FocusInside = true; return true;
+    }
+
     public void Activate() => OnClick();
+
     public void Enter() => OnMouseEnter(new MouseEventArgs(Mouse.PrimaryDevice, 0));
+
     public void Leave() => OnMouseLeave(new MouseEventArgs(Mouse.PrimaryDevice, 0));
+
     public void PressKey(Key key, UIElement? target = null)
     {
         using var source = new InMemoryPresentationSource();
@@ -26,6 +40,7 @@ public sealed class StubBalloonMenu : BalloonMenu
         element.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = KeyDownEvent });
         element.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = KeyUpEvent });
     }
+
     public void LoseFocus()
     {
         FocusInside = false;

@@ -37,6 +37,7 @@ public static class OHsTrackDragGeometry
     }
 
     private static bool IsFinite(Point point) => double.IsFinite(point.X) && double.IsFinite(point.Y);
+
     private static bool IsValid(Rect bounds) => !bounds.IsEmpty && IsFinite(bounds.TopLeft) &&
         double.IsFinite(bounds.Width) && double.IsFinite(bounds.Height) && bounds.Width > 0 && bounds.Height > 0;
 }

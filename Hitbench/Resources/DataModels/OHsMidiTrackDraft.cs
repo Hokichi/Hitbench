@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 
 namespace Hitbench.Resources.DataModels;
 
@@ -22,8 +22,10 @@ public sealed partial class OHsMidiTrackDraft : ObservableValidator
     public string InclusionName => $"Include MIDI track {Source.TrackIndex + 1}: {SourceName}";
     public string NameInputName => $"Import name for track {Source.TrackIndex + 1}: {SourceName}";
     public string ColorInputName => $"Change color for track {Source.TrackIndex + 1}: {SourceName}";
+
     public string? UnavailableReason => CanSelect ? null : Source.HasExcludedPercussion && Source.ExcludedPitchCount == 0
         ? "Percussion only" : "No importable notes";
+
     public bool IsSelected
     {
         get => isSelected;

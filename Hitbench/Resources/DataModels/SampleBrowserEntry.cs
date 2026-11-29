@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace Hitbench.Resources.DataModels;
+
 public sealed partial class SampleBrowserEntry(string fullPath, string name, bool isDirectory) : ObservableObject
 {
     public string FullPath { get; } = fullPath;

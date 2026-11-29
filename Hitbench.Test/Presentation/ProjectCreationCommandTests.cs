@@ -33,7 +33,8 @@ public sealed class ProjectCreationCommandTests
         finally { vm.Deactivate(); }
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task CancellationOrDeactivationSuppressesLateNavigation(bool deactivate)
     {
         var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);

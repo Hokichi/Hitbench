@@ -6,6 +6,7 @@ namespace Hitbench.Resources.CustomControls;
 public class BalloonCheckBox : BalloonControl
 {
     protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new BalloonCheckBoxAutomationPeer(this);
+
     public static readonly DependencyProperty CheckedBackgroundProperty =
         DependencyProperty.Register(nameof(CheckedBackground), typeof(Brush), typeof(BalloonCheckBox),
             new PropertyMetadata(Brushes.MintCream, OnPresentationPropertyChanged));
@@ -109,6 +110,7 @@ public class BalloonCheckBox : BalloonControl
 
     protected override Brush ResolveHoveredBackground() => IsChecked
         ? SystemParameters.HighContrast ? SystemColors.HighlightBrush : TryFindResource("Brush.Navy.Hover") as Brush ?? base.ResolveHoveredBackground() : base.ResolveHoveredBackground();
+
     protected override Brush ResolvePressedBackground() => IsChecked
         ? SystemParameters.HighContrast ? SystemColors.HighlightBrush : TryFindResource("Brush.Navy.Pressed") as Brush ?? base.ResolvePressedBackground() : base.ResolvePressedBackground();
 
@@ -140,5 +142,3 @@ public class BalloonCheckBox : BalloonControl
         ((BalloonCheckBox)d).RefreshPresentation();
     }
 }
-
-

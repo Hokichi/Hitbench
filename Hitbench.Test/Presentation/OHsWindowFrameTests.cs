@@ -1,6 +1,6 @@
-using System.Windows;
-using System.Runtime.InteropServices;
 using Hitbench.Services.Ui;
+using System.Runtime.InteropServices;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 

@@ -1,4 +1,5 @@
 using Hitbench.ViewModels.Popups;
+
 namespace Hitbench.Test.Presentation;
 
 public sealed class OHsMapsetSampleImportPopupVMTests
@@ -14,6 +15,7 @@ public sealed class OHsMapsetSampleImportPopupVMTests
         Assert.That(vm.TryCompleteSelection(true), Is.True);
         Assert.That(vm.SelectedPaths, Is.EqualTo(new[] { "drum-hitclap.wav" }));
     }
+
     [Test]
     public void SelectionIsCheckedByDefaultAndCompletesOnce()
     {

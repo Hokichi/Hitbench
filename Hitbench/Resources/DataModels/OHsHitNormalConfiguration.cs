@@ -9,7 +9,9 @@ public sealed record OHsHitNormalConfiguration(string NormalPath = "", string So
 
     public string GetPath(string sampleset) => sampleset switch
     {
-        "Normal" => NormalPath, "Soft" => SoftPath, "Drum" => DrumPath,
+        "Normal" => NormalPath,
+        "Soft" => SoftPath,
+        "Drum" => DrumPath,
         _ => throw new ArgumentException("Invalid sampleset.", nameof(sampleset))
     };
 

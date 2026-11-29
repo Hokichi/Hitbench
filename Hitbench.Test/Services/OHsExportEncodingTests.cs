@@ -1,8 +1,9 @@
-using System.Text;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
 using Hitbench.Services.ProjectFiles;
+using System.Text;
+
 namespace Hitbench.Test.Services;
 
 public class OHsExportEncodingTests
@@ -14,6 +15,7 @@ public class OHsExportEncodingTests
             foreach (var destination in new[] { OHsExportDestination.Project, OHsExportDestination.Beatmap })
                 yield return new TestCaseData(encoding, destination);
     }
+
     [TestCaseSource(nameof(Encodings))]
     public async Task PreservesSourceEncodingAndUnicode(Encoding encoding, OHsExportDestination destination)
     {
@@ -29,6 +31,7 @@ public class OHsExportEncodingTests
         Assert.That(await File.ReadAllBytesAsync(Path.Combine(output, "Song [輸出 $1].osu")), Is.EqualTo(encoding.GetPreamble().Concat(encoding.GetBytes(expected)).ToArray()));
         Assert.That(await File.ReadAllBytesAsync(path), Is.EqualTo(bytes));
     }
+
     [TestCase(new byte[] { 0xff })]
     [TestCase(new byte[] { 0xff, 0xfe, 0x00 })]
     [TestCase(new byte[] { 0xff, 0xfe, 0x00, 0x00, 0xff })]

@@ -13,5 +13,3 @@
 
     <Rectangle Fill="{Binding Color, ElementName=Root}" OpacityMask="{StaticResource PathMaskBrush}" />
 </UserControl>
-
-

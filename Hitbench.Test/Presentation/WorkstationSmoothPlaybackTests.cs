@@ -1,25 +1,30 @@
-using Hitbench.Test;
-using System.Windows;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
-using Hitbench.ViewModels.Shell;
 using Hitbench.Services;
+using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
 using System.Windows.Controls;
-using ScrollBar = System.Windows.Controls.Primitives.ScrollBar;
 
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
 public class WorkstationSmoothPlaybackTests
 {
-    [TestCase(32)] [TestCase(128)]
+    [TestCase(32)]
+    [TestCase(128)]
     public void ExplicitFramesMoveSharedOffsetWithoutScrollingLayoutOrSeeking(int zoom)
     {
         var audio = new StubWorkstationAudioService();
         var playback = new MarkerPlaybackCoordinator(audio, (_, token) => Task.Delay(Timeout.Infinite, token));
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), IsMarkerStatic = true, WorkstationZoom = zoom,
-            Tracks = [new Track { Samples = [new Sample { Timestamp = 2000 }] }], ControlPoints = [new() { Timestamp = 2000 }] };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            IsMarkerStatic = true,
+            WorkstationZoom = zoom,
+            Tracks = [new Track { Samples = [new Sample { Timestamp = 2000 }] }],
+            ControlPoints = [new() { Timestamp = 2000 }]
+        };
         var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "audio", project)) };
         var vm = new WorkstationPageVM(source, playback, new Hitbench.Services.Ui.UiScheduler(System.Windows.Threading.Dispatcher.CurrentDispatcher));
         var page = new WorkstationPage(vm); page.SetProjectPath("project.json");
@@ -75,6 +80,7 @@ public class WorkstationSmoothPlaybackTests
         }
         finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
+
     [Test]
     public void ControlPointLaneReusesGeometryAndLayoutForFractionalMovement()
     {
@@ -116,24 +122,44 @@ public class WorkstationSmoothPlaybackTests
         lane.HorizontalOffset = 17000.25; lane.UpdateLayout();
         Assert.That(target.TranslatePoint(new Point(), lane).X, Is.EqualTo(0).Within(.001));
     }
+
     [Test]
     public void SampleGridRetainsContentWhileHitTestingUsesLiveOffset()
     {
         var node = new Sample { Timestamp = 3000 };
-        var grid = new BeatGridView { Duration = TimeSpan.FromSeconds(10), ContentWidth = 1600, ViewportWidth = 200,
-            IsPlaybackMarkerStatic = true, HorizontalOffset = 400, Samples = [node], CanPlaceSamples = true };
+        var grid = new BeatGridView
+        {
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1600,
+            ViewportWidth = 200,
+            IsPlaybackMarkerStatic = true,
+            HorizontalOffset = 400,
+            Samples = [node],
+            CanPlaceSamples = true
+        };
         UiTestPump.Layout(grid, 200, 60); grid.PrepareDrawing(); var builds = grid.ContentBuildCount;
         for (var i = 1; i <= 100; i++) { grid.HorizontalOffset = 400 + i / 4d; grid.PrepareDrawing(); }
         Assert.That(grid.ContentBuildCount, Is.EqualTo(builds));
         Assert.That(grid.FindSampleAt(new Point(480 - 425, 30)), Is.SameAs(node));
         grid.HorizontalOffset = 500.25; grid.PrepareDrawing(); Assert.That(grid.ContentBuildCount, Is.EqualTo(builds + 1));
     }
+
     [Test]
     public void PianoRollRetainsTimeDrawingAndUsesLiveNoteBounds()
     {
         var note = new Hitbench.Resources.DataModels.InstrumentalNoteSnapshot(Guid.NewGuid(), "C4", 3000);
-        var roll = new PianoRollView { Duration = TimeSpan.FromSeconds(10), ContentWidth = 1600, ViewportWidth = 200,
-            KeyColumnWidth = 60, LaneHeight = 20, VerticalOffset = 1200, IsPlaybackMarkerStatic = true, HorizontalOffset = 400, Notes = [note] };
+        var roll = new PianoRollView
+        {
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 1600,
+            ViewportWidth = 200,
+            KeyColumnWidth = 60,
+            LaneHeight = 20,
+            VerticalOffset = 1200,
+            IsPlaybackMarkerStatic = true,
+            HorizontalOffset = 400,
+            Notes = [note]
+        };
         UiTestPump.Layout(roll, 260, 400); roll.PrepareDrawing(); var builds = roll.ContentBuildCount;
         var before = roll.GetNoteBounds(note);
         for (var i = 1; i <= 100; i++) { roll.HorizontalOffset = 400 + i / 4d; roll.PrepareDrawing(); }
@@ -141,14 +167,21 @@ public class WorkstationSmoothPlaybackTests
         var after = roll.GetNoteBounds(note); Assert.That(after.Left, Is.EqualTo(before.Left - 25));
         Assert.That(roll.FindNoteAt(new Point(after.Left + after.Width / 2, after.Top + after.Height / 2)), Is.EqualTo(note));
     }
+
     [SetUp]
     public void Setup() => new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
 
     [Test]
     public void WaveformRetainsContentAcrossFractionalOffsets()
     {
-        var waveform = new WaveformView { Data = new WaveformData(TimeSpan.FromSeconds(10), Enumerable.Repeat(.5f, 1000).ToArray()),
-            ViewportWidth = 200, ZoomFactor = 8, IsPlaybackMarkerStatic = true, HorizontalOffset = 400 };
+        var waveform = new WaveformView
+        {
+            Data = new WaveformData(TimeSpan.FromSeconds(10), Enumerable.Repeat(.5f, 1000).ToArray()),
+            ViewportWidth = 200,
+            ZoomFactor = 8,
+            IsPlaybackMarkerStatic = true,
+            HorizontalOffset = 400
+        };
         UiTestPump.Layout(waveform, 1600, 100); waveform.PrepareDrawing();
         var drawing = waveform.ContentDrawing;
         var builds = waveform.ContentBuildCount;

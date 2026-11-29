@@ -2,7 +2,6 @@ using Hitbench.Resources.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
@@ -12,14 +11,20 @@ public sealed class BalloonMenuPresentationTests
 {
     internal static void Drain() => UiTestPump.Run(Dispatcher.CurrentDispatcher.InvokeAsync(
         () => { }, DispatcherPriority.ApplicationIdle).Task);
+
     internal static void Load(FrameworkElement control) => control.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+
     internal static void Unload(FrameworkElement control) => control.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
 
     internal static StubBalloonMenu Create(int count = 4)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var menu = new StubBalloonMenu { ButtonText = "Actions", ButtonIcon = Application.Current.FindResource("BarsSolid"),
-            Style = (Style)Application.Current.FindResource(typeof(BalloonMenu)) };
+        var menu = new StubBalloonMenu
+        {
+            ButtonText = "Actions",
+            ButtonIcon = Application.Current.FindResource("BarsSolid"),
+            Style = (Style)Application.Current.FindResource(typeof(BalloonMenu))
+        };
         for (var i = 0; i < count; i++) menu.Options.Add(new BalloonMenuOption
         { ButtonText = $"Action {i}", ButtonIcon = Application.Current.FindResource("Folder") });
         var host = new Grid { Resources = Application.Current.Resources };
@@ -132,7 +137,6 @@ public sealed class BalloonMenuPresentationTests
         finally { Unload(menu); }
     }
 
-
     [TestCase(FlowDirection.LeftToRight)]
     [TestCase(FlowDirection.RightToLeft)]
     public void VerticalLayoutPreservesOptionContentDirection(FlowDirection ownerDirection)
@@ -146,7 +150,6 @@ public sealed class BalloonMenuPresentationTests
         }
         finally { Unload(menu); }
     }
-
 
     [Test]
     public void ExplicitOptionDirectionSurvivesAdoptionAndReopening()
@@ -165,7 +168,9 @@ public sealed class BalloonMenuPresentationTests
         finally { Unload(menu); }
     }
 
-    [TestCase(1, 48)] [TestCase(4, 48)] [TestCase(4, 32)]
+    [TestCase(1, 48)]
+    [TestCase(4, 48)]
+    [TestCase(4, 32)]
     public void PopupLeavesFollowingControlInPlace(int count, double size)
     {
         var menu = Create(count); var parent = (Grid)menu.Parent;
@@ -199,7 +204,8 @@ public sealed class BalloonMenuPresentationTests
         finally { Unload(menu); }
     }
 
-    [TestCase(true)] [TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public void ExpandedHandlerCanDisableOrCloseOwnerWithoutLeavingActiveOptions(bool disable)
     {
         var menu = Create();
@@ -276,7 +282,6 @@ public sealed class BalloonMenuPresentationTests
         finally { Unload(menu); }
     }
 
-
     [Test]
     public void OwnerResizeDismissesActiveSession()
     {
@@ -292,5 +297,4 @@ public sealed class BalloonMenuPresentationTests
         }
         finally { Unload(menu); }
     }
-
 }

@@ -1,6 +1,6 @@
+using Hitbench.Services.Ui;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Hitbench.Services.Ui;
 
 namespace Hitbench.Test.Presentation;
 

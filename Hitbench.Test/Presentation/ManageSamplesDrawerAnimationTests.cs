@@ -1,19 +1,19 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Messaging;
-using Microsoft.Extensions.DependencyInjection;
 using Hitbench.Resources.DataModels;
-using Hitbench.ViewModels.Popups;
-using Hitbench.Views.Popups;
-using Hitbench.Views.Pages;
 using Hitbench.Services;
+using Hitbench.ViewModels.Popups;
 using Hitbench.ViewModels.Shell;
+using Hitbench.Views.Pages;
+using Hitbench.Views.Popups;
+using Microsoft.Extensions.DependencyInjection;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
-[Apartment(ApartmentState.STA)] [NonParallelizable]
+[Apartment(ApartmentState.STA)]
+[NonParallelizable]
 public sealed class ManageSamplesDrawerAnimationTests
 {
     private ServiceProvider services = null!;
@@ -146,7 +146,8 @@ public sealed class ManageSamplesDrawerAnimationTests
         exited.SetResult(); UiTestPump.Run(closing); UiTestPump.Run(showing);
     }
 
-    [TestCase(true)][TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public void CancellationDuringEntranceOrExitSettlesWithoutRendering(bool entrance)
     {
         var transition = new TaskCompletionSource();

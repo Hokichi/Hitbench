@@ -15,17 +15,17 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-        <ControlTemplate x:Key="RegularCheckBoxTemplate" TargetType="CheckBox">
-            <Border
+    <ControlTemplate x:Key="RegularCheckBoxTemplate" TargetType="CheckBox">
+        <Border
                 Padding="{TemplateBinding Padding}"
                 Background="{TemplateBinding Background}"
                 Style="{StaticResource BaseBorderStyle}">
-                <Grid Style="{StaticResource BaseGridStyle}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border
+            <Grid Style="{StaticResource BaseGridStyle}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border
                         x:Name="CheckBorder"
                         Width="16"
                         Height="16"
@@ -34,15 +34,15 @@
                         BorderBrush="{DynamicResource Brush.Border.Control}"
                         BorderThickness="1.5"
                         CornerRadius="4">
-                        <c:Icon
+                    <c:Icon
                             x:Name="CheckedIcon"
                             Width="10"
                             Height="10"
                             Path="{StaticResource Check}"
                             Visibility="Collapsed"
                             Color="{DynamicResource Brush.Text.OnAccent}" />
-                    </Border>
-                    <ContentPresenter
+                </Border>
+                <ContentPresenter
                         x:Name="CheckboxLabel"
                         Grid.Column="1"
                         Margin="8,0,0,0"
@@ -55,45 +55,74 @@
                         TextElement.FontStyle="{TemplateBinding FontStyle}"
                         TextElement.FontSize="{TemplateBinding FontSize}"
                         TextElement.Foreground="{TemplateBinding Foreground}" />
-                </Grid>
-            </Border>
-            <ControlTemplate.Triggers>
+            </Grid>
+        </Border>
+        <ControlTemplate.Triggers>
 
-                <Trigger Property="IsPressed" Value="True"><Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource Brush.Background.Pressed}"/></Trigger>
-                <Trigger Property="IsChecked" Value="{x:Null}"><Setter TargetName="CheckedIcon" Property="Visibility" Value="Visible"/><Setter TargetName="CheckedIcon" Property="Path" Value="{StaticResource Minus}"/><Setter TargetName="CheckedIcon" Property="Color" Value="{DynamicResource Brush.Text.Primary}"/></Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource Brush.Background.Pressed}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="{x:Null}">
+                <Setter TargetName="CheckedIcon" Property="Visibility" Value="Visible" />
+                <Setter TargetName="CheckedIcon" Property="Path" Value="{StaticResource Minus}" />
+                <Setter TargetName="CheckedIcon" Property="Color" Value="{DynamicResource Brush.Text.Primary}" />
+            </Trigger>
 
-                <Trigger Property="Content" Value="{x:Null}">
-                    <Setter TargetName="CheckboxLabel" Property="Visibility" Value="Collapsed" />
-                </Trigger>
-                <Trigger Property="IsChecked" Value="True">
-                    <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource Brush.Navy}" />
-                    <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{DynamicResource Brush.Navy.Text}" />
-                    <Setter TargetName="CheckedIcon" Property="Visibility" Value="Visible" />
-                </Trigger>
-                <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="IsEnabled" Value="True"/></MultiTrigger.Conditions><Setter TargetName="CheckBorder" Property="BorderBrush" Value="{DynamicResource Brush.Text.Primary}"/></MultiTrigger>
-                <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsPressed" Value="True"/><Condition Property="IsChecked" Value="True"/></MultiTrigger.Conditions><Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource Brush.Navy.Pressed}"/></MultiTrigger>
-                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
-                    <Setter TargetName="CheckedIcon" Property="Color" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-                    <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-                    <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
-                </DataTrigger>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True" />
-                        <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Value="True" />
-                    </MultiDataTrigger.Conditions>
-                    <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
-                    <Setter TargetName="CheckedIcon" Property="Color" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
-                </MultiDataTrigger>
-            </ControlTemplate.Triggers>
-        </ControlTemplate>
+            <Trigger Property="Content" Value="{x:Null}">
+                <Setter TargetName="CheckboxLabel" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource Brush.Navy}" />
+                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{DynamicResource Brush.Navy.Text}" />
+                <Setter TargetName="CheckedIcon" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsMouseOver" Value="True" />
+                    <Condition Property="IsEnabled" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{DynamicResource Brush.Text.Primary}" />
+            </MultiTrigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsPressed" Value="True" />
+                    <Condition Property="IsChecked" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource Brush.Navy.Pressed}" />
+            </MultiTrigger>
+            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                <Setter TargetName="CheckedIcon" Property="Color" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                <Setter TargetName="CheckBorder" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True" />
+                    <Condition Binding="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="CheckBorder" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                <Setter TargetName="CheckedIcon" Property="Color" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+            </MultiDataTrigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
 
     <Style x:Key="RegularCheckBoxStyle" TargetType="CheckBox" BasedOn="{StaticResource BaseCheckBoxStyle}">
-        <Setter Property="Template" Value="{StaticResource RegularCheckBoxTemplate}"/><Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}"/><Setter Property="FontFamily" Value="{DynamicResource Regular}"/>
-        <Setter Property="FontWeight" Value="Normal" /><Setter Property="FontSize" Value="{StaticResource FontSize.Body}"/>
-        <Setter Property="FocusVisualStyle" Value="{DynamicResource OHsSampleManagerKeyboardFocusStyle}"/><Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="True"/>
-        <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}"/></Trigger><DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True"><Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"/></DataTrigger></Style.Triggers>
+        <Setter Property="Template" Value="{StaticResource RegularCheckBoxTemplate}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Regular}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="FontSize" Value="{StaticResource FontSize.Body}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource OHsSampleManagerKeyboardFocusStyle}" />
+        <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="True" />
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Disabled}" />
+            </Trigger>
+            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
-    <Style TargetType="CheckBox" BasedOn="{StaticResource RegularCheckBoxStyle}"/>
+    <Style TargetType="CheckBox" BasedOn="{StaticResource RegularCheckBoxStyle}" />
 </ResourceDictionary>

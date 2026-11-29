@@ -1,15 +1,15 @@
+using Hitbench.Resources.Helpers;
 using System.Collections;
-using System.Collections.Specialized;
 using System.Collections.ObjectModel;
-using System.Windows.Automation.Peers;
+using System.Collections.Specialized;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
-using System.Windows.Media;
-using Hitbench.Resources.Helpers;
 using System.Windows.Input;
 using System.Windows.Markup;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Hitbench.Resources.CustomControls;
@@ -22,6 +22,7 @@ public class BalloonMenu : BalloonButton
 {
     private static readonly DependencyPropertyKey IsExpandedPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(IsExpanded), typeof(bool), typeof(BalloonMenu), new PropertyMetadata(false));
+
     public static readonly DependencyProperty IsExpandedProperty = IsExpandedPropertyKey.DependencyProperty;
     private Popup? popup;
     private Border? surface;
@@ -36,10 +37,10 @@ public class BalloonMenu : BalloonButton
     {
         DefaultStyleKeyProperty.OverrideMetadata(typeof(BalloonMenu), new FrameworkPropertyMetadata(typeof(BalloonMenu)));
         ShouldShowTextProperty.OverrideMetadata(typeof(BalloonMenu), new FrameworkPropertyMetadata(false, null, (_, _) => false));
-
     }
 
     public ObservableCollection<BalloonMenuOption> Options { get; } = [];
+
     public static readonly DependencyProperty OptionsSourceProperty = DependencyProperty.Register(
         nameof(OptionsSource), typeof(IEnumerable), typeof(BalloonMenu),
         new PropertyMetadata(null, (owner, args) => ((BalloonMenu)owner).RefreshOptions(args.OldValue as INotifyCollectionChanged)));
@@ -64,13 +65,17 @@ public class BalloonMenu : BalloonButton
         OptionsSource is null ? adoptedOptions : FindDescendants<BalloonMenuOption>(items).ToArray();
 
     public bool IsExpanded => (bool)GetValue(IsExpandedProperty);
+
     public event EventHandler? Expanded;
+
     public event EventHandler? Collapsed;
+
     internal FrameworkElement? PresentationRoot => popup?.Child as FrameworkElement;
     internal Action<bool>? PresentPopup { get; set; }
     internal long PresentationGeneration { get; private set; }
     internal BalloonMenuOption? ActiveOption { get; private set; }
     protected virtual bool OwnsKeyboardFocus => IsKeyboardFocusWithin || PresentationRoot?.IsKeyboardFocusWithin == true;
+
     protected virtual bool FocusMenuElement(UIElement target) => target.Focus();
 
     protected override AutomationPeer OnCreateAutomationPeer() => new BalloonMenuAutomationPeer(this);
@@ -251,10 +256,18 @@ public class BalloonMenu : BalloonButton
         attached && IsEnabled && IsExpanded && option.Visibility == Visibility.Visible && ReferenceEquals(option.MenuOwner, this) && (OptionsSource is not null || Options.Contains(option));
 
     protected virtual bool IsPointerWithinMenu() => IsMouseOver || PresentationRoot?.IsMouseOver == true;
+
     private void OnPopupLostFocus(object sender, KeyboardFocusChangedEventArgs e) => QueueFocusCheck();
+
     private void OnPopupClosed(object? sender, EventArgs e) => NotifyPopupClosed();
-    internal void NotifyPopupClosed() { if (IsExpanded) CloseMenu(); }
+
+    internal void NotifyPopupClosed()
+    {
+        if (IsExpanded) CloseMenu();
+    }
+
     private void OnOwnerGeometryChanged(object? sender, EventArgs e) => CloseMenu();
+
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
         base.OnDpiChanged(oldDpi, newDpi);
@@ -441,9 +454,15 @@ public class BalloonMenu : BalloonButton
         PresentationSource.RemoveSourceChangedHandler(this, OnSourceChanged);
     }
 
-    private void OnOwnerVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e) { if (!(bool)e.NewValue) CloseMenu(); }
+    private void OnOwnerVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (!(bool)e.NewValue) CloseMenu();
+    }
+
     private void OnOwnerDeactivated(object? sender, EventArgs e) => CloseMenu();
+
     private void OnSourceChanged(object sender, SourceChangedEventArgs e) => CloseMenu();
+
     private void OnPreProcessInput(object sender, PreProcessInputEventArgs e)
     {
         if (e.StagingItem.Input is MouseButtonEventArgs { ButtonState: MouseButtonState.Pressed } && !IsPointerWithinMenu())

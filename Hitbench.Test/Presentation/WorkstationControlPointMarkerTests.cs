@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
@@ -50,8 +49,12 @@ public class WorkstationControlPointMarkerTests
     [Test]
     public async Task LoadedAndEditedTimestampSnapshotsAreImmutableDistinctAndLive()
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints =
-            [new() { Timestamp = 500, Volume = 50 }, new() { Timestamp = 500, Volume = 75 }, new() { Timestamp = 1500, Volume = 20 }] };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints =
+            [new() { Timestamp = 500, Volume = 50 }, new() { Timestamp = 500, Volume = 75 }, new() { Timestamp = 1500, Volume = 20 }]
+        };
         var owner = WorkstationControlPointStateTests.Create(project, new());
         try
         {
@@ -74,9 +77,12 @@ public class WorkstationControlPointMarkerTests
     [Test]
     public async Task ReloadFailureClearsPreviousTimestampPresentation()
     {
-        var source = new StubWorkstationSourceService { Load = (path, _) => path == "old.json"
+        var source = new StubWorkstationSourceService
+        {
+            Load = (path, _) => path == "old.json"
             ? Task.FromResult(new WorkstationSource("map", "song", new ProjectData { ControlPoints = [new() { Timestamp = 1000 }] }))
-            : Task.FromException<WorkstationSource>(new IOException("Missing project.")) };
+            : Task.FromException<WorkstationSource>(new IOException("Missing project."))
+        };
         var owner = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler());
         try
         {

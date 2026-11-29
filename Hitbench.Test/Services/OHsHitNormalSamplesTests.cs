@@ -18,7 +18,10 @@ public class OHsHitNormalSamplesTests
             Is.EqualTo(new OHsHitNormalConfiguration("a.wav", "Mapset/b.ogg", "c.mp3")));
     }
 
-    [TestCase("null")][TestCase("12")][TestCase("\"../bad.wav\"")][TestCase("\"bad.txt\"")]
+    [TestCase("null")]
+    [TestCase("12")]
+    [TestCase("\"../bad.wav\"")]
+    [TestCase("\"bad.txt\"")]
     public void MalformedHitNormalMembersAreRejected(string value) =>
         Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize("{\"NormalHitNormalPath\":" + value + "}"));
 
@@ -77,7 +80,8 @@ public class OHsHitNormalSamplesTests
     public void InvalidSkinPathsAreRejected(string path) =>
         Assert.That(OHsHitNormalSamples.GetPathError(path), Is.Not.Null);
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void LinkedSkinFoldersAndFilesCannotResolve(bool fileLink)
     {
         var root = Directory.CreateTempSubdirectory();

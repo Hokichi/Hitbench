@@ -46,14 +46,18 @@ public sealed class OHsTrackDragAdorner : Adorner
         Phantom.Visibility = gap is null ? Visibility.Collapsed : Visibility.Visible;
         InvalidateMeasure();
     }
+
     protected override int VisualChildrenCount => children?.Count ?? 0;
+
     protected override Visual GetVisualChild(int index) => children[index];
+
     protected override Size MeasureOverride(Size constraint)
     {
         CursorTag.Measure(new Size(Math.Max(0, viewport.Width), double.PositiveInfinity));
         Phantom.Measure(new Size(Math.Max(0, viewport.Width), Math.Max(0, PreviewExtent)));
         return AdornedElement.RenderSize;
     }
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         var width = Math.Min(viewport.Width, CursorTag.DesiredSize.Width);

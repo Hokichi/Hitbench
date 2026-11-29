@@ -1,8 +1,8 @@
-using System.Windows;
-using Microsoft.Extensions.DependencyInjection;
 using Hitbench.Services;
 using Hitbench.Services.FileSystem;
 using Hitbench.ViewModels.Popups;
+using Microsoft.Extensions.DependencyInjection;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 

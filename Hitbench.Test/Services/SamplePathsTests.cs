@@ -46,6 +46,7 @@ public sealed class SamplePathsTests
         }
         finally { root.Delete(true); outside.Delete(true); }
     }
+
     [TestCase("R&B", "RB")]
     [TestCase("&", "Instrumental")]
     [TestCase(" CON ", "_CON")]
@@ -53,15 +54,22 @@ public sealed class SamplePathsTests
     public void NormalizesFolderNames(string input, string expected) =>
         Assert.That(SamplePaths.NormalizeFolderName(input), Is.EqualTo(expected));
 
-    [Test] public void LeavesRoomForSampleFileNames() =>
+    [Test]
+    public void LeavesRoomForSampleFileNames() =>
         Assert.That(SamplePaths.NormalizeFolderName(new string('A', 81)), Is.EqualTo(new string('A', 80)));
 
-    [TestCase("../C3.wav")][TestCase("Piano/../C3.wav")][TestCase("C:/C3.wav")]
-    [TestCase("/C3.wav")][TestCase("Piano//C3.wav")][TestCase("CON/C3.wav")][TestCase("Piano/C3.flac")]
+    [TestCase("../C3.wav")]
+    [TestCase("Piano/../C3.wav")]
+    [TestCase("C:/C3.wav")]
+    [TestCase("/C3.wav")]
+    [TestCase("Piano//C3.wav")]
+    [TestCase("CON/C3.wav")]
+    [TestCase("Piano/C3.flac")]
     public void RejectsUnsafeRelativeReferences(string path) =>
         Assert.That(SamplePaths.GetRelativePathError(path), Is.Not.Null);
 
-    [TestCase("C3.wav")][TestCase("Piano/C#3.OGG")]
+    [TestCase("C3.wav")]
+    [TestCase("Piano/C#3.OGG")]
     public void AcceptsRootAndNestedAudio(string path) =>
         Assert.That(SamplePaths.GetRelativePathError(path), Is.Null);
 }

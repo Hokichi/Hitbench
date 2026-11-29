@@ -1,17 +1,14 @@
+using Hitbench.Resources.DataModels;
+using Hitbench.Services;
+using Hitbench.ViewModels.Shell;
+using Hitbench.Views.Pages;
+using Microsoft.Extensions.DependencyInjection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Media;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
-using CommunityToolkit.Mvvm.Messaging;
-using Microsoft.Extensions.DependencyInjection;
-using Hitbench.Resources.DataModels;
-using Hitbench.Services;
-using Hitbench.ViewModels.Popups;
-using Hitbench.ViewModels.Shell;
-using Hitbench.Views.Pages;
-using Hitbench.Views.Popups;
 
 namespace Hitbench.Test.Presentation;
 
@@ -39,12 +36,15 @@ public class ControlPointsBottomHostTests
         ((ContentControl)shell.FindName("PageHost")).Content = page;
         drawer = new(); cancellation = new(); showing = Task.CompletedTask;
     }
+
     private static void Drain() => UiTestPump.Run(Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.Background).Task);
+
     private void Show(bool bottom, Func<bool, CancellationToken, Task>? transition = null)
     {
         showing = shell.PresentDrawerAsync(drawer, cancellation.Token, transition ?? ((_, _) => Task.CompletedTask), bottom);
         Drain();
     }
+
     [TearDown]
     public void TearDown()
     {
@@ -57,7 +57,8 @@ public class ControlPointsBottomHostTests
         finally { SynchronizationContext.SetSynchronizationContext(previousContext); }
     }
 
-    [TestCase(true)][TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public void BothAxesDockWithoutBlockingWorkstation(bool bottom)
     {
         Show(bottom);
@@ -139,6 +140,7 @@ public class ControlPointsBottomHostTests
         }
         finally { popupRoot.Children.Remove((Visual)popup.Child); }
     }
+
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
         yield return root;
@@ -146,7 +148,8 @@ public class ControlPointsBottomHostTests
             foreach (var child in Descendants(VisualTreeHelper.GetChild(root, index))) yield return child;
     }
 
-    [TestCase(true)][TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public void FocusPolicyRestoresOwnedFocusAndVetoesCancellation(bool bottom)
     {
         Show(bottom);
@@ -155,7 +158,8 @@ public class ControlPointsBottomHostTests
         Assert.That(shell.ShouldRestoreDrawerFocus(true, true), Is.False);
     }
 
-    [TestCase(true)][TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public void ClosingKeepsModeUntilExitThenResetsForNextPresentation(bool bottom)
     {
         var exit = new TaskCompletionSource();
@@ -171,7 +175,8 @@ public class ControlPointsBottomHostTests
         Assert.That(shell.IsBlockingDrawerVisible, Is.False);
     }
 
-    [TestCase(true)][TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public void CancellationBoundsIgnoredEntranceAndLateCompletionCannotResetNewMode(bool bottom)
     {
         var presenter = (ContentControl)shell.FindName(bottom ? "InstrumentalDrawerHost" : "SampleManagerHost");

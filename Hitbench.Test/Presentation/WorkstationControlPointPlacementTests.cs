@@ -1,17 +1,21 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Messages;
-using Hitbench.Services;
 
 namespace Hitbench.Test.Presentation;
 
 public class WorkstationControlPointPlacementTests
 {
-    [TestCase(0, "Drum")][TestCase(4, "Soft")][TestCase(75, "Drum")]
+    [TestCase(0, "Drum")]
+    [TestCase(4, "Soft")]
+    [TestCase(75, "Drum")]
     public async Task AddCapturesMarkerAndInheritsBothPredecessorFields(int volume, string sampleset)
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints =
-            [new() { Timestamp = 2000, Volume = 25 }, new() { Timestamp = 900, Volume = volume, Sampleset = sampleset }] };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints =
+            [new() { Timestamp = 2000, Volume = 25 }, new() { Timestamp = 900, Volume = volume, Sampleset = sampleset }]
+        };
         var audio = new StubWorkstationAudioService(); var files = new DelayedProjectFileService();
         var owner = WorkstationControlPointStateTests.Create(project, audio, files);
         try
@@ -73,8 +77,12 @@ public class WorkstationControlPointPlacementTests
     [Test]
     public async Task MovePreservesIdentityAndSettingsRejectsDuplicateStaleAndNoOp()
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints =
-            [new() { Timestamp = 500, Volume = 4, Sampleset = "Drum" }, new() { Timestamp = 1000 }] };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints =
+            [new() { Timestamp = 500, Volume = 4, Sampleset = "Drum" }, new() { Timestamp = 1000 }]
+        };
         var audio = new StubWorkstationAudioService(); var files = new DelayedProjectFileService(); var owner = WorkstationControlPointStateTests.Create(project, audio, files);
         try
         {

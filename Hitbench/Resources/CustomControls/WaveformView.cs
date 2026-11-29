@@ -1,9 +1,9 @@
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Media;
 using Hitbench.Core.Constants;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Hitbench.Resources.CustomControls;
 
@@ -12,50 +12,65 @@ public sealed partial class WaveformView : FrameworkElement
     public static readonly DependencyProperty IsPlaybackMarkerStaticProperty = DependencyProperty.Register(nameof(IsPlaybackMarkerStatic), typeof(bool), typeof(WaveformView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
     public bool IsPlaybackMarkerStatic { get => (bool)GetValue(IsPlaybackMarkerStaticProperty); set => SetValue(IsPlaybackMarkerStaticProperty, value); }
     public static readonly DependencyProperty ShowPlaybackMarkerProperty = DependencyProperty.Register(nameof(ShowPlaybackMarker), typeof(bool), typeof(WaveformView), new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender));
-    public bool ShowPlaybackMarker { get => (bool)GetValue(ShowPlaybackMarkerProperty); set => SetValue(ShowPlaybackMarkerProperty,value); }
+    public bool ShowPlaybackMarker { get => (bool)GetValue(ShowPlaybackMarkerProperty); set => SetValue(ShowPlaybackMarkerProperty, value); }
     public static readonly DependencyProperty CenterWaveformProperty = DependencyProperty.Register(nameof(CenterWaveform), typeof(bool), typeof(WaveformView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
-    public bool CenterWaveform { get => (bool)GetValue(CenterWaveformProperty); set => SetValue(CenterWaveformProperty,value); }
+    public bool CenterWaveform { get => (bool)GetValue(CenterWaveformProperty); set => SetValue(CenterWaveformProperty, value); }
     public static readonly DependencyProperty BarCountProperty = DependencyProperty.Register(nameof(BarCount), typeof(int), typeof(WaveformView), new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender));
     public int BarCount { get => (int)GetValue(BarCountProperty); set => SetValue(BarCountProperty, value); }
     public static readonly DependencyProperty BarThicknessProperty = DependencyProperty.Register(nameof(BarThickness), typeof(double), typeof(WaveformView), new FrameworkPropertyMetadata(1d, FrameworkPropertyMetadataOptions.AffectsRender));
     public double BarThickness { get => (double)GetValue(BarThicknessProperty); set => SetValue(BarThicknessProperty, value); }
     public static readonly DependencyProperty MarkerThicknessProperty = DependencyProperty.Register(nameof(MarkerThickness), typeof(double), typeof(WaveformView), new FrameworkPropertyMetadata(1.5d, FrameworkPropertyMetadataOptions.AffectsRender));
     public double MarkerThickness { get => (double)GetValue(MarkerThicknessProperty); set => SetValue(MarkerThicknessProperty, value); }
-    public static readonly DependencyProperty ShowBeatRulerProperty=DependencyProperty.Register(nameof(ShowBeatRuler),typeof(bool),typeof(WaveformView),new FrameworkPropertyMetadata(false,FrameworkPropertyMetadataOptions.AffectsRender));
-    public bool ShowBeatRuler {get=>(bool)GetValue(ShowBeatRulerProperty);set=>SetValue(ShowBeatRulerProperty,value);}
+    public static readonly DependencyProperty ShowBeatRulerProperty = DependencyProperty.Register(nameof(ShowBeatRuler), typeof(bool), typeof(WaveformView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+    public bool ShowBeatRuler { get => (bool)GetValue(ShowBeatRulerProperty); set => SetValue(ShowBeatRulerProperty, value); }
+
     public static readonly DependencyProperty DataProperty = DependencyProperty.Register(
         nameof(Data), typeof(WaveformData), typeof(WaveformView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty PositionProperty = DependencyProperty.Register(
         nameof(Position), typeof(TimeSpan), typeof(WaveformView),
         new FrameworkPropertyMetadata(TimeSpan.Zero, (sender, _) => ((WaveformView)sender).UpdateMarker()));
+
     public static readonly DependencyProperty ZoomFactorProperty = DependencyProperty.Register(
         nameof(ZoomFactor), typeof(double), typeof(WaveformView), new FrameworkPropertyMetadata(8d, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty ViewportWidthProperty = DependencyProperty.Register(
         nameof(ViewportWidth), typeof(double), typeof(WaveformView), new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty HorizontalOffsetProperty = DependencyProperty.Register(
         nameof(HorizontalOffset), typeof(double), typeof(WaveformView), new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty WaveformBrushProperty = DependencyProperty.Register(
         nameof(WaveformBrush), typeof(Brush), typeof(WaveformView), new FrameworkPropertyMetadata(SystemColors.HighlightBrush, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty PlayedWaveformBrushProperty = DependencyProperty.Register(
         nameof(PlayedWaveformBrush), typeof(Brush), typeof(WaveformView), new FrameworkPropertyMetadata(SystemColors.HighlightBrush, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public Brush PlayedWaveformBrush { get => (Brush)GetValue(PlayedWaveformBrushProperty); set => SetValue(PlayedWaveformBrushProperty, value); }
     private readonly RectangleGeometry playedClip = new();
 
     public static readonly DependencyProperty MarkerBrushProperty = DependencyProperty.Register(
         nameof(MarkerBrush), typeof(Brush), typeof(WaveformView), new FrameworkPropertyMetadata(SystemColors.HighlightTextBrush, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty ControlPointTimestampsProperty = DependencyProperty.Register(
         nameof(ControlPointTimestamps), typeof(IReadOnlyList<int>), typeof(WaveformView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty ControlPointBrushProperty = DependencyProperty.Register(
         nameof(ControlPointBrush), typeof(Brush), typeof(WaveformView), new FrameworkPropertyMetadata(SystemColors.WindowTextBrush, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty ControlPointOpacityProperty = DependencyProperty.Register(
         nameof(ControlPointOpacity), typeof(double), typeof(WaveformView), new FrameworkPropertyMetadata(1d, FrameworkPropertyMetadataOptions.AffectsRender),
         value => value is double opacity && opacity >= 0 && opacity <= 1);
+
     public static readonly DependencyProperty TextBrushProperty = DependencyProperty.Register(
         nameof(TextBrush), typeof(Brush), typeof(WaveformView), new FrameworkPropertyMetadata(SystemColors.WindowTextBrush, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty FontFamilyProperty = DependencyProperty.Register(
         nameof(FontFamily), typeof(FontFamily), typeof(WaveformView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty SeekCommandProperty = DependencyProperty.Register(
         nameof(SeekCommand), typeof(ICommand), typeof(WaveformView), new FrameworkPropertyMetadata(null));
+
     public static readonly DependencyProperty UninheritedPointsProperty = DependencyProperty.Register(nameof(UninheritedPoints), typeof(IReadOnlyList<UninheritedPoint>), typeof(WaveformView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty SubdivisionProperty = DependencyProperty.Register(nameof(Subdivision), typeof(int), typeof(WaveformView), new FrameworkPropertyMetadata(4, FrameworkPropertyMetadataOptions.AffectsRender));
 
@@ -75,8 +90,10 @@ public sealed partial class WaveformView : FrameworkElement
     public IReadOnlyList<UninheritedPoint>? UninheritedPoints { get => (IReadOnlyList<UninheritedPoint>?)GetValue(UninheritedPointsProperty); set => SetValue(UninheritedPointsProperty, value); }
     public int Subdivision { get => (int)GetValue(SubdivisionProperty); set => SetValue(SubdivisionProperty, value); }
 
-    public WaveformView() { FlowDirection = FlowDirection.LeftToRight; InitializeDrawing(); }
-
+    public WaveformView()
+    {
+        FlowDirection = FlowDirection.LeftToRight; InitializeDrawing();
+    }
 
     private readonly DrawingVisual contentVisual = new();
     private readonly DrawingVisual markerVisual = new();
@@ -85,6 +102,7 @@ public sealed partial class WaveformView : FrameworkElement
     private bool contentDirty = true;
     internal DrawingGroup? ContentDrawing { get; private set; }
     protected override int VisualChildrenCount => 2;
+
     protected override Visual GetVisualChild(int index) => index switch
     { 0 => contentHost, 1 => markerVisual, _ => throw new ArgumentOutOfRangeException(nameof(index)) };
 
@@ -118,9 +136,14 @@ public sealed partial class WaveformView : FrameworkElement
 
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
     { base.OnRenderSizeChanged(info); InvalidateContent(); }
+
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     { base.OnDpiChanged(oldDpi, newDpi); InvalidateContent(); }
-    private void InvalidateContent() { retainedViewport.Invalidate(); contentDirty = true; InvalidateVisual(); }
+
+    private void InvalidateContent()
+    {
+        retainedViewport.Invalidate(); contentDirty = true; InvalidateVisual();
+    }
 
     internal void PrepareDrawing()
     {
@@ -136,7 +159,10 @@ public sealed partial class WaveformView : FrameworkElement
         UpdateMarker();
     }
 
-    protected override void OnRender(DrawingContext context) { base.OnRender(context); PrepareDrawing(); }
+    protected override void OnRender(DrawingContext context)
+    {
+        base.OnRender(context); PrepareDrawing();
+    }
 
     private void DrawMarker(DrawingContext context)
     {
@@ -201,9 +227,9 @@ public sealed partial class WaveformView : FrameworkElement
         var offset = retainedViewport.Origin + retainedViewport.Start;
         var waveformBrush = SystemParameters.HighContrast ? SystemColors.HighlightBrush : WaveformBrush;
         var textBrush = SystemParameters.HighContrast ? SystemColors.WindowTextBrush : TextBrush;
-        var rulerHeight=ShowBeatRuler?24:0;
-        var baselineY = CenterWaveform ? rulerHeight + (height-rulerHeight)/2 : rulerHeight+Math.Max(12, (height-rulerHeight - 22) / 2);
-        var amplitude = Math.Max(0, baselineY-rulerHeight - 8);
+        var rulerHeight = ShowBeatRuler ? 24 : 0;
+        var baselineY = CenterWaveform ? rulerHeight + (height - rulerHeight) / 2 : rulerHeight + Math.Max(12, (height - rulerHeight - 22) / 2);
+        var amplitude = Math.Max(0, baselineY - rulerHeight - 8);
         var waveformPen = new Pen(waveformBrush, 1);
         var baselinePen = new Pen(textBrush, 1) { DashStyle = DashStyles.Dot };
 
@@ -215,16 +241,16 @@ public sealed partial class WaveformView : FrameworkElement
         var endPixel = Math.Min((int)Math.Ceiling(width), (int)Math.Ceiling(offset + viewport));
         var peaks = new StreamGeometry();
         using (var geometry = peaks.Open())
-        for (var pixel = startPixel; pixel < endPixel; pixel++)
-        {
-            var peakStart = Math.Clamp((int)(pixel / width * data.Peaks.Count), 0, data.Peaks.Count - 1);
-            var peakEnd = Math.Clamp((int)Math.Ceiling((pixel + 1) / width * data.Peaks.Count), peakStart + 1, data.Peaks.Count);
-            var peak = 0f;
-            for (var index = peakStart; index < peakEnd; index++) peak = Math.Max(peak, data.Peaks[index]);
-            var extent = peak * amplitude;
-            geometry.BeginFigure(new Point(pixel + 0.5, baselineY - extent), false, false);
-            geometry.LineTo(new Point(pixel + 0.5, baselineY + extent), true, false);
-        }
+            for (var pixel = startPixel; pixel < endPixel; pixel++)
+            {
+                var peakStart = Math.Clamp((int)(pixel / width * data.Peaks.Count), 0, data.Peaks.Count - 1);
+                var peakEnd = Math.Clamp((int)Math.Ceiling((pixel + 1) / width * data.Peaks.Count), peakStart + 1, data.Peaks.Count);
+                var peak = 0f;
+                for (var index = peakStart; index < peakEnd; index++) peak = Math.Max(peak, data.Peaks[index]);
+                var extent = peak * amplitude;
+                geometry.BeginFigure(new Point(pixel + 0.5, baselineY - extent), false, false);
+                geometry.LineTo(new Point(pixel + 0.5, baselineY + extent), true, false);
+            }
 
         peaks.Freeze();
         drawingContext.DrawGeometry(null, waveformPen, peaks);
@@ -233,19 +259,19 @@ public sealed partial class WaveformView : FrameworkElement
             new Pen(SystemParameters.HighContrast ? SystemColors.HighlightBrush : PlayedWaveformBrush, 1), peaks));
         drawingContext.DrawDrawing(played);
 
-        if(ShowBeatRuler && UninheritedPoints is not null)
+        if (ShowBeatRuler && UninheritedPoints is not null)
         {
-            var lastLabelRight=double.NegativeInfinity;
-            foreach(var beat in BeatGridCalculator.GetLines(UninheritedPoints,1,offset/width*data.Duration.TotalMilliseconds,(offset+viewport)/width*data.Duration.TotalMilliseconds))
+            var lastLabelRight = double.NegativeInfinity;
+            foreach (var beat in BeatGridCalculator.GetLines(UninheritedPoints, 1, offset / width * data.Duration.TotalMilliseconds, (offset + viewport) / width * data.Duration.TotalMilliseconds))
             {
-                var labelX=beat.Milliseconds/data.Duration.TotalMilliseconds*width+4;
-                if(labelX<lastLabelRight+8)continue;
-                var label=new FormattedText(string.Format(System.Globalization.CultureInfo.CurrentCulture,"{0:0.###} s",beat.Milliseconds/1000),
-                    System.Globalization.CultureInfo.CurrentCulture,FlowDirection.LeftToRight,
-                    new Typeface(FontFamily??TryFindResource("Regular") as FontFamily??SystemFonts.MessageFontFamily,FontStyles.Normal,FontWeights.Normal,FontStretches.Normal),
-                    11,textBrush,VisualTreeHelper.GetDpi(this).PixelsPerDip);
-                drawingContext.DrawText(label,new Point(labelX,4));
-                lastLabelRight=labelX+label.Width;
+                var labelX = beat.Milliseconds / data.Duration.TotalMilliseconds * width + 4;
+                if (labelX < lastLabelRight + 8) continue;
+                var label = new FormattedText(string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0:0.###} s", beat.Milliseconds / 1000),
+                    System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                    new Typeface(FontFamily ?? TryFindResource("Regular") as FontFamily ?? SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+                    11, textBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                drawingContext.DrawText(label, new Point(labelX, 4));
+                lastLabelRight = labelX + label.Width;
             }
         }
         if (ControlPointTimestamps is { } timestamps)

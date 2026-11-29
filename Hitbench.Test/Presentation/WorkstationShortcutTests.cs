@@ -1,11 +1,10 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -95,7 +94,9 @@ public class WorkstationShortcutTests
         {
             DependencyObject input = kind switch
             {
-                "password" => new PasswordBox(), "editable-combo" => new ComboBox { IsEditable = true }, _ => new TextBox()
+                "password" => new PasswordBox(),
+                "editable-combo" => new ComboBox { IsEditable = true },
+                _ => new TextBox()
             };
             var before = vm.ScrollWithMarker;
             Assert.That(page.HandlePlaybackKey(Key.F, ModifierKeys.None, false, input), Is.False);
@@ -193,9 +194,12 @@ public class WorkstationShortcutTests
     private static (WorkstationPage Page, WorkstationPageVM Vm, InMemoryView View) CreateShortcutPage()
     {
         var track = new Hitbench.Core.Entities.Track { SelectedSampleFileName = "a.wav" };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
             new Hitbench.Core.Entities.WorkstationSource("map.osu", "audio.wav",
-                new Hitbench.Core.Entities.ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] })) };
+                new Hitbench.Core.Entities.ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] }))
+        };
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), new StubSampleFileService(["a.wav"]));
         var page = new WorkstationPage(vm);
@@ -235,8 +239,12 @@ public class WorkstationShortcutTests
         UiTestPump.Run(page.LoadCompletion); vm.IsAdditionMode = true;
         DependencyObject origin = kind switch
         {
-            "text" => new TextBox(), "password" => new PasswordBox(), "selector" => new ComboBox(),
-            "slider" => new Slider(), "button" => new Button(), _ => new BeatGridView()
+            "text" => new TextBox(),
+            "password" => new PasswordBox(),
+            "selector" => new ComboBox(),
+            "slider" => new Slider(),
+            "button" => new Button(),
+            _ => new BeatGridView()
         };
         Assert.That(page.HandlePlaybackKey(Key.Z, ModifierKeys.Control, false, origin), Is.False);
         Assert.That(page.HandlePlaybackKey(Key.Y, ModifierKeys.Control, false, origin), Is.False);
@@ -305,6 +313,7 @@ public class WorkstationShortcutTests
         Assert.That(grid.RequestSamplePlacement(), Is.True);
         Assert.That(placement, Is.EqualTo(125));
     }
+
     [SetUp]
     public void Setup() => new VolumeWheelTests().SetUp();
 
@@ -324,8 +333,12 @@ public class WorkstationShortcutTests
         UiTestPump.Run(page.LoadCompletion); vm.IsAdditionMode = true;
         DependencyObject origin = kind switch
         {
-            "text" => new TextBox(), "password" => new PasswordBox(), "selector" => new ComboBox(),
-            "slider" => new Slider(), "button" => new Button(), _ => new BeatGridView()
+            "text" => new TextBox(),
+            "password" => new PasswordBox(),
+            "selector" => new ComboBox(),
+            "slider" => new Slider(),
+            "button" => new Button(),
+            _ => new BeatGridView()
         };
         Assert.That(page.HandlePlaybackKey(Key.Right, ModifierKeys.None, false, origin), Is.True);
         UiTestPump.Run(page.PlaybackInputCompletion);

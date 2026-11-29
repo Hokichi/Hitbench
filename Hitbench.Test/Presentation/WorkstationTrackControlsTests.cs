@@ -1,12 +1,11 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls.Primitives;
-using System.Windows.Automation.Peers;
-using System.Windows.Automation.Provider;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls.Primitives;
 using Track = Hitbench.Core.Entities.Track;
 
 namespace Hitbench.Test.Presentation;
@@ -22,7 +21,7 @@ public class WorkstationTrackControlsTests
     public void ToolbarTrackActionsPreserveCommandsAndResourceContracts(string theme, System.Windows.FlowDirection direction)
     {
         Application.Current.Resources.MergedDictionaries[0] = new ResourceDictionary
-            { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
+        { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
         var presentations = 0;
         var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), sampleFiles: new StubSampleFileService(["a.wav"]), sampleDialog: new StubSampleFileDialogService([]),
@@ -54,8 +53,11 @@ public class WorkstationTrackControlsTests
     public void MixedAndEmptyTrackStatesUseAggregateCommands(bool empty)
     {
         var tracks = empty ? new List<Track>() : new List<Track> { new() { IsTrackMuted = true }, new() };
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map", "song", new ProjectData { Tracks = tracks, UninheritedPoints = TimingTestData.Points([0], [120]) })) },
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map", "song", new ProjectData { Tracks = tracks, UninheritedPoints = TimingTestData.Points([0], [120]) }))
+        },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler());
         try
         {
@@ -72,9 +74,9 @@ public class WorkstationTrackControlsTests
             Assert.That(vm.TrackAuditionRevision, Is.EqualTo(revision + 1));
             using var input = new InMemoryPresentationSource();
             mute.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, input, 0, System.Windows.Input.Key.Space)
-                { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent });
+            { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent });
             mute.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, input, 0, System.Windows.Input.Key.Space)
-                { RoutedEvent = System.Windows.Input.Keyboard.KeyUpEvent });
+            { RoutedEvent = System.Windows.Input.Keyboard.KeyUpEvent });
             Assert.That(tracks.All(track => !track.IsTrackMuted), Is.True);
             Assert.That(vm.TrackAuditionRevision, Is.EqualTo(revision + 2));
         }
@@ -89,8 +91,11 @@ public class WorkstationTrackControlsTests
     {
         Application.Current.Resources.MergedDictionaries[0] = new ResourceDictionary { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
         var track = new Hitbench.Core.Entities.Track { IsTrackMuted = true, IsTrackSoloed = true };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) }))
+        };
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler());
         var page = new WorkstationPage(vm) { FlowDirection = direction }; page.SetProjectPath("project.json");
         using var view = new InMemoryView(new Window { Content = page, Width = 900, Height = 700 });
@@ -123,5 +128,3 @@ public class WorkstationTrackControlsTests
         UiTestPump.Run(page.DeactivateAsync());
     }
 }
-
-

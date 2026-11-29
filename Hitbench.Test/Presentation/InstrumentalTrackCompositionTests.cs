@@ -1,13 +1,13 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Helpers;
-using Hitbench.Services;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
@@ -21,6 +21,7 @@ public class InstrumentalTrackCompositionTests
         Assert.That(Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Hitbench.Services.FileSystem.IOHsMidiFileReader>(services), Is.TypeOf<Hitbench.Services.FileSystem.OHsMidiFileReader>());
         Assert.That(Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Hitbench.Services.Dialogs.IOHsMidiImportDialogService>(services), Is.TypeOf<Hitbench.Services.Dialogs.OHsMidiImportDialogService>());
     }
+
     [Test]
     public void InstrumentRowHasArrangementWithoutCardMenu()
     {
@@ -37,8 +38,10 @@ public class InstrumentalTrackCompositionTests
         Assert.That(Children(row).OfType<Hitbench.Resources.CustomControls.BeatGridView>(), Is.Empty);
         UiTestPump.Run(page.DeactivateAsync());
     }
+
     private static IEnumerable<DependencyObject> Children(DependencyObject root)
     { yield return root; for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++) foreach (var child in Children(System.Windows.Media.VisualTreeHelper.GetChild(root, i))) yield return child; }
+
     [Test]
     public void SelectorChoosesInstrumentTemplate()
     {
@@ -47,6 +50,7 @@ public class InstrumentalTrackCompositionTests
         Assert.That(selector.SelectTemplate(new InstrumentalTrack(), new ContentControl()), Is.SameAs(instrument));
         Assert.That(selector.SelectTemplate(new Track(), new ContentControl()), Is.SameAs(sample));
     }
+
     [Test]
     public void PopupSpaceDoesNotConsumeTextInput()
     {

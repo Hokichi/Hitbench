@@ -5,7 +5,9 @@ namespace Hitbench.Test.Services;
 public sealed class OHsExportOwnershipTests
 {
     private const string Manifest = ".osuhitsounder-export.json";
+
     private static string State(TestProjectFolder folder) => Path.Combine(Path.GetDirectoryName(folder.ProjectPath)!, Manifest);
+
     private static Task<string> Publish(OHsExportPublisher publisher, TestProjectFolder folder, string content) =>
         publisher.PublishAsync(folder.ProjectPath, new Dictionary<string, string> { ["a.wav"] = "sample" },
             (stage, token) => File.WriteAllTextAsync(Path.Combine(stage, "a.wav"), content, token), default);
@@ -21,7 +23,8 @@ public sealed class OHsExportOwnershipTests
         Assert.That(await File.ReadAllTextAsync(Path.Combine(output, "a.wav")), Is.EqualTo("new"));
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task LegacyOwnershipMigratesOnlyAfterSuccessfulPublication(bool fail)
     {
         using var folder = new TestProjectFolder();
@@ -46,7 +49,8 @@ public sealed class OHsExportOwnershipTests
         }
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task SidecarFailureRestoresExportAndPreservesOwnershipRecovery(bool failRecovery)
     {
         using var folder = new TestProjectFolder();

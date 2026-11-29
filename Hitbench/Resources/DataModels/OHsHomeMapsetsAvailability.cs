@@ -1,2 +1,4 @@
 namespace Hitbench.Resources.DataModels;
-public enum OHsHomeMapsetsAvailability { Inactive, Loading, NotFound, Empty, Available }
+
+public enum OHsHomeMapsetsAvailability
+{ Inactive, Loading, NotFound, Empty, Available }

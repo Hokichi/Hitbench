@@ -1,7 +1,7 @@
+using Hitbench.Resources.CustomControls;
+using Hitbench.Views.Shell;
 using System.Windows;
 using System.Windows.Automation;
-using Hitbench.Views.Shell;
-using Hitbench.Resources.CustomControls;
 
 namespace Hitbench.Test.Presentation;
 
@@ -150,4 +150,3 @@ public sealed class OHsShellHeaderTests
         UiControlContract.AssertStyle<BalloonButton>(action, "OHsBalloonNeutralActionStyle");
     }
 }
-

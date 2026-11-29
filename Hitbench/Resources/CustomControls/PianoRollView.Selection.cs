@@ -1,11 +1,11 @@
-using System.Diagnostics;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Threading;
 using Hitbench.Core.Constants;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Helpers;
 using Hitbench.Services;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace Hitbench.Resources.CustomControls;
 
@@ -17,11 +17,15 @@ public sealed partial class PianoRollView
     private long selectionTick;
     private bool IsRectangleGesture => pointerInteraction && dragging && pressedNote is null && !IsAdditionMode && !pointerModifiers.HasFlag(ModifierKeys.Control);
     internal bool IsRegionAutoScrollActive => selectionTimer?.IsEnabled == true;
+
     internal bool IsNoteVisuallySelected(InstrumentalNoteSnapshot note) =>
         IsRectangleGesture ? regionSelection.Contains(note.Id) : SelectedNoteIds.Contains(note.Id) || note.Id == SelectedNoteId;
+
     private Point SelectionContentPoint(Point point) => new(Math.Clamp(point.X - KeyColumnWidth, 0, TimeViewportWidth) + HorizontalOffset,
         Math.Clamp(point.Y, 0, Math.Max(0, ActualHeight)) + VerticalOffset);
+
     private Rect SelectionContentBounds => new(selectionOrigin, SelectionContentPoint(pointerLast));
+
     private Rect SelectionViewportBounds
     {
         get { var bounds = SelectionContentBounds; bounds.Offset(KeyColumnWidth - HorizontalOffset, -VerticalOffset); return bounds; }
@@ -79,6 +83,7 @@ public sealed partial class PianoRollView
         }
         if (!selectionTimer.IsEnabled) { selectionTick = Stopwatch.GetTimestamp(); selectionTimer.Start(); }
     }
+
     internal void AdvanceRegionSelection(TimeSpan elapsed)
     {
         if (!IsRectangleGesture || !CanEdit || !IsEnabled) { selectionTimer?.Stop(); return; }

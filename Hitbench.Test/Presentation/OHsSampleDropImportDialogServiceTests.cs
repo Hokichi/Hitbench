@@ -1,6 +1,7 @@
-using System.Windows.Threading;
 using Hitbench.Services.Dialogs;
 using Hitbench.ViewModels.Popups;
+using System.Windows.Threading;
+
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
@@ -28,6 +29,7 @@ public sealed class OHsSampleDropImportDialogServiceTests
         UiTestPump.Run(operation);
         Assert.That(operation.Result, Is.Empty);
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public void PresenterReturnsOnlyCheckedPathsAndAlwaysDisposes(bool accept)

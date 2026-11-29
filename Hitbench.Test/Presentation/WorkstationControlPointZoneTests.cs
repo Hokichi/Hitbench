@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
@@ -10,8 +9,12 @@ public class WorkstationControlPointZoneTests
     [Test]
     public async Task DisabledEditsRetainStoredValueAndOneSavePerAcceptedMutation()
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints =
-            [new() { Volume = 80 }, new() { Timestamp = 1000, Volume = 20 }] };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints =
+            [new() { Volume = 80 }, new() { Timestamp = 1000, Volume = 20 }]
+        };
         var files = new DelayedProjectFileService(); files.Release();
         var audio = new StubWorkstationAudioService(); var owner = WorkstationControlPointStateTests.Create(project, audio, files);
         try
@@ -36,11 +39,18 @@ public class WorkstationControlPointZoneTests
         finally { await owner.DeactivateAsync(); }
     }
 
-    [TestCase(false, false)][TestCase(true, false)][TestCase(false, true)][TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
     public async Task SplitUsesCurrentMarkerCopiesSettingsAndKeepsOriginalIdentity(bool disabled, bool playing)
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints =
-            [new() { Timestamp = 1000, Volume = 4, Sampleset = "Drum", IsDisabled = disabled }, new() { Timestamp = 3000 }] };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints =
+            [new() { Timestamp = 1000, Volume = 4, Sampleset = "Drum", IsDisabled = disabled }, new() { Timestamp = 3000 }]
+        };
         var audio = new StubWorkstationAudioService(); var files = new DelayedProjectFileService(); files.Release();
         var owner = WorkstationControlPointStateTests.Create(project, audio, files);
         try
@@ -68,7 +78,12 @@ public class WorkstationControlPointZoneTests
         finally { await owner.DeactivateAsync(); }
     }
 
-    [TestCase(999)][TestCase(1000)][TestCase(1000.4)][TestCase(2999.6)][TestCase(3000)][TestCase(4000)]
+    [TestCase(999)]
+    [TestCase(1000)]
+    [TestCase(1000.4)]
+    [TestCase(2999.6)]
+    [TestCase(3000)]
+    [TestCase(4000)]
     public async Task SplitRejectsOutsideAndRoundedBoundaries(double marker)
     {
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new() { Timestamp = 1000 }, new() { Timestamp = 3000 }] };
@@ -112,8 +127,12 @@ public class WorkstationControlPointZoneTests
     [Test]
     public async Task EarlierDuplicateCannotSplit()
     {
-        var owner = WorkstationControlPointStateTests.Create(new() { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints =
-            [new() { Timestamp = 1000 }, new() { Timestamp = 1000 }, new() { Timestamp = 3000 }] }, new());
+        var owner = WorkstationControlPointStateTests.Create(new()
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            ControlPoints =
+            [new() { Timestamp = 1000 }, new() { Timestamp = 1000 }, new() { Timestamp = 3000 }]
+        }, new());
         try
         {
             await WorkstationControlPointStateTests.Ready(owner); owner.Position = TimeSpan.FromMilliseconds(2000); var state = owner.ControlPointsState!;

@@ -129,19 +129,24 @@ public class HomeFolderServiceTests
         await service.LoadProjectsAsync(default);
         Assert.That(File.ReadAllText(sentinel), Is.EqualTo("audio"));
     }
+
     [Test]
     public async Task BootCreatesSharedSavedDirectoryWithoutProjects()
     {
         Assert.That((await new HomeFolderService(appRoot).LoadProjectsAsync(default)).Count, Is.Zero);
         Assert.That(Directory.Exists(Path.Combine(appRoot, "saved")), Is.True);
     }
+
     private string root = null!;
     private string appRoot = null!;
-    [SetUp] public void SetUp()
+
+    [SetUp]
+    public void SetUp()
     {
         root = Directory.CreateTempSubdirectory("Hitbench-tests-").FullName;
         appRoot = Path.Combine(root, "app");
     }
+
     [TearDown] public void TearDown() => Directory.Delete(root, true);
 
     [Test]
@@ -249,7 +254,10 @@ public class HomeFolderServiceTests
         var cachePath = Path.Combine(appRoot, "data.json");
         File.WriteAllText(cachePath, System.Text.Json.JsonSerializer.Serialize(new
         {
-            Version = 2, SongsRoot = Path.Combine(root, "Songs"), Folders = new[] { "A" }, Songs = Array.Empty<object>()
+            Version = 2,
+            SongsRoot = Path.Combine(root, "Songs"),
+            Folders = new[] { "A" },
+            Songs = Array.Empty<object>()
         }));
         var result = await new HomeFolderService(appRoot).LoadSongsAsync(Path.Combine(root, "Songs"), CancellationToken.None);
         Assert.That(result!.ReadPage(0, 10).Single().Title, Is.EqualTo("Recovered"));

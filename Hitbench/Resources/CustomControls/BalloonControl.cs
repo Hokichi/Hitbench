@@ -24,6 +24,7 @@ public class BalloonControl : ButtonBase
     private const string PartTextContent = "PART_TextContent";
     private const string PartButtonText = "PART_ButtonText";
     private const string PartSubText = "PART_SubText";
+
     // --- DefaultBackground ---
     public static readonly DependencyProperty DefaultBackgroundProperty =
         DependencyProperty.Register(nameof(DefaultBackground), typeof(Brush), typeof(BalloonControl),
@@ -37,6 +38,7 @@ public class BalloonControl : ButtonBase
     public static readonly DependencyProperty PressedBackgroundProperty =
         DependencyProperty.Register(nameof(PressedBackground), typeof(Brush), typeof(BalloonControl),
             new PropertyMetadata(null, OnPresentationPropertyChanged));
+
     public Brush? PressedBackground
     {
         get => (Brush?)GetValue(PressedBackgroundProperty);
@@ -259,7 +261,6 @@ public class BalloonControl : ButtonBase
         }
         if (e.Property == ForegroundProperty || e.Property == IsEnabledProperty)
             ApplyForeground();
-
     }
 
     private static void OnGeometryInvalidated(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -287,9 +288,11 @@ public class BalloonControl : ButtonBase
     protected virtual Brush ResolveHoveredBackground() => SystemParameters.HighContrast ? SystemColors.HighlightBrush : HoveredBackground;
 
     protected virtual Brush ResolvePressedBackground() => SystemParameters.HighContrast ? SystemColors.HighlightBrush : PressedBackground ?? ResolveHoveredBackground();
+
     protected virtual Brush ResolveForeground() => SystemParameters.HighContrast
         ? !IsEnabled ? SystemColors.GrayTextBrush : IsMouseOver || IsPressed ? SystemColors.HighlightTextBrush : SystemColors.WindowTextBrush
         : Foreground;
+
     private void ApplyForeground()
     {
         var brush = ResolveForeground();
@@ -359,8 +362,10 @@ public class BalloonControl : ButtonBase
         {
             case Geometry geometry:
                 return geometry;
+
             case GeometryDrawing geometryDrawing:
                 return geometryDrawing.Geometry;
+
             case DrawingGroup drawingGroup:
                 foreach (var drawing in drawingGroup.Children)
                 {
@@ -388,4 +393,3 @@ public class BalloonControl : ButtonBase
         _overlay.Data = geometry;
     }
 }
-

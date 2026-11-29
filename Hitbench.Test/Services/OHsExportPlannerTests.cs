@@ -1,17 +1,20 @@
 using Hitbench.Core.Enums;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
+
 namespace Hitbench.Test.Services;
 
 public class OHsExportPlannerTests
 {
     private static OHsExportVoice Voice(int time, string file, string set = "Normal", SampleType type = SampleType.Clap) => new(time, file, 100, set, type, 0);
+
     private static OHsExportInput Input(OHsExportVoice[] voices, int start = 1, params int[] points)
     {
         var map = OHsExportBeatmap.Parse("[TimingPoints]\n0,500,4,1,1,100,1,0\n");
         return new(new("Hitsounds", start, ".ogg", ".ogg", false), map, voices,
             map.TimingPoints.Concat(points.Select(t => new OHsExportTimingPoint(t, "-100", 4, 1, start, 40, 0, OHsExportTimingKind.ProjectControl))).OrderBy(p => p.Timestamp).ToArray());
     }
+
     [TestCase(100, 0), TestCase(100, 1), TestCase(100, 2), TestCase(0, 1), TestCase(int.MaxValue, 0), TestCase(int.MaxValue - 1, 1)]
     public void NeighboringVoicesUseOneMillisecondWindow(int anchor, int gap)
     {
@@ -55,6 +58,7 @@ public class OHsExportPlannerTests
         Assert.That(plan.Circles[0].SampleIndex, Is.Not.EqualTo(plan.Circles[2].SampleIndex));
         AssertResolvedSources(input, plan);
     }
+
     [Test]
     public void DenseCirclesSwitchAfterPreviousLookupAndReuseBank()
     {
@@ -66,12 +70,14 @@ public class OHsExportPlannerTests
         var free = OHsExportPlanner.Plan(Input([Voice(1000, "a.wav"), Voice(1002, "b.wav")], 1, 1006), default);
         Assert.That(free.AdditionalPointCount, Is.Zero);
     }
+
     [Test]
     public void LastAvailableBankCannotChangeFallbackFamilyToAvoidConflict()
     {
         Assert.Throws<InvalidOperationException>(() => OHsExportPlanner.Plan(Input([Voice(100, "normal.wav", "Normal", SampleType.Normal), Voice(200, "clap.wav", "Soft")], 999), default));
         Assert.Throws<InvalidOperationException>(() => OHsExportPlanner.Plan(Input([Voice(100, "a.wav"), Voice(200, "b.wav")], 999), default));
     }
+
     [Test]
     public void ZeroGainSourcesReuseOneSilentSlotAtTheLastAvailableIndex()
     {
@@ -80,6 +86,7 @@ public class OHsExportPlannerTests
         Assert.That(plan.Circles.Select(c => c.Timestamp), Is.EqualTo(new[] { 100, 200 }));
         Assert.That(plan.AdditionalPointCount, Is.Zero);
     }
+
     [Test]
     public void FutureFirstRowOnlyNeedsAnchorWhenNativeFallbackWouldChangeEarlierSamples()
     {
@@ -88,6 +95,7 @@ public class OHsExportPlannerTests
         Assert.That(OHsExportPlanner.Plan(new(input.Options, input.Beatmap, input.Voices, future), default).AdditionalPointCount, Is.Zero);
         Assert.That(OHsExportPlanner.Plan(new(input.Options, input.Beatmap, input.Voices, future.Select(p => p with { Volume = 40 }).ToArray()), default).AdditionalPointCount, Is.EqualTo(1));
     }
+
     [Test]
     public void EmptyArrangementRetainsRequiredRowsAndCancellationIsObserved()
     {
@@ -118,6 +126,7 @@ public class OHsExportPlannerTests
             }
         }
     }
+
     [Test]
     public void AlternateTwoSlotRepresentationsMatchIndependentOracle()
     {
@@ -142,6 +151,7 @@ public class OHsExportPlannerTests
             }
         }
     }
+
     [Test]
     public void MinimumFilePlansChooseDeterministicRecipes()
     {
@@ -200,7 +210,9 @@ public class OHsExportPlannerTests
         Assert.That(plan.Circles[1].SampleIndex, Is.EqualTo(plan.Circles[3].SampleIndex));
     }
 
-    [TestCase(1)] [TestCase(2)] [TestCase(3)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
     public void MixedRepresentativeChoicesMatchIndependentOracle(int capacity)
     {
         var voices = new[] { 100, 300 }.SelectMany(time => new[]
@@ -219,7 +231,7 @@ public class OHsExportPlannerTests
         }).ToArray();
         var singleton = new[] { "Normal" }.Select(set =>
             (IReadOnlyDictionary<OHsExportSlot, string>)new Dictionary<OHsExportSlot, string>
-                { [new(set, SampleType.Normal)] = silence, [new("Soft", SampleType.Whistle)] = direct }).ToArray();
+            { [new(set, SampleType.Normal)] = silence, [new("Soft", SampleType.Whistle)] = direct }).ToArray();
         var groups = new (int Timestamp, IReadOnlyList<IReadOnlyDictionary<OHsExportSlot, string>> Choices)[]
             { (100, choices), (200, singleton), (300, choices) };
         var expected = OHsExportBruteForceOracle.MinimumAudioFiles(groups.Select(g => g.Choices).ToArray(), capacity, new HashSet<string> { OHsExportAsset.NativeFallback.Id });
@@ -291,7 +303,9 @@ public class OHsExportPlannerTests
         AssertResolvedSources(input, plan);
     }
 
-    [TestCase(1)] [TestCase(2)] [TestCase(3)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
     public void AllNormalFamiliesKeepNativeFallbackSeparate(int capacity)
     {
         var input = Input([Voice(100, "a.wav", "Normal", SampleType.Normal), Voice(200, "b.wav", "Soft", SampleType.Normal),
@@ -305,7 +319,9 @@ public class OHsExportPlannerTests
         }
     }
 
-    [TestCase("Normal", "Normal")] [TestCase("Soft", "Normal")] [TestCase("Drum", "Normal")]
+    [TestCase("Normal", "Normal")]
+    [TestCase("Soft", "Normal")]
+    [TestCase("Drum", "Normal")]
     public void FallbackUsesTimingFamilyRegardlessOfAuthoredNormalFamily(string authored, string support)
     {
         var input = Input([Voice(100, "a.wav", authored, SampleType.Normal), Voice(200, "c.wav", "Drum")]);

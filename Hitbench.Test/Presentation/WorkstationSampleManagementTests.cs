@@ -1,11 +1,10 @@
-using Hitbench.Test;
-using Hitbench.Services.ProjectFiles;
 using CommunityToolkit.Mvvm.Messaging;
-using Hitbench.Resources.Messages;
-using Hitbench.Resources.DataModels;
-using Hitbench.Services;
-using Hitbench.ViewModels.Shell;
 using Hitbench.Core.Entities;
+using Hitbench.Resources.DataModels;
+using Hitbench.Resources.Messages;
+using Hitbench.Services;
+using Hitbench.Services.ProjectFiles;
+using Hitbench.ViewModels.Shell;
 
 namespace Hitbench.Test.Presentation;
 
@@ -13,8 +12,11 @@ public sealed class WorkstationSampleManagementTests
 {
     private static WorkstationPageVM CreateOwner(StubSampleManagementDialogService manager,
         StubInstrumentalTrackDialogService? dialogs = null, ProjectData? project = null, WeakReferenceMessenger? messenger = null) =>
-        new(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song",
-                project ?? new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new()] })) },
+        new(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song",
+                project ?? new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new()] }))
+        },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
             new StubSampleFileService(["piano.wav"]), new StubSampleFileDialogService([]),
             messenger: messenger ?? new WeakReferenceMessenger(), sampleManagementDialog: manager, instrumentDialogs: dialogs);
@@ -45,7 +47,8 @@ public sealed class WorkstationSampleManagementTests
         finally { closed.TrySetResult(); await vm.DeactivateAsync(); }
     }
 
-    [TestCase(true)] [TestCase(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public async Task RapidSamplesRequestsSettleLatestDesiredState(bool reopen)
     {
         var first = new TaskCompletionSource(); var next = new TaskCompletionSource(); var exiting = new TaskCompletionSource();
@@ -89,8 +92,11 @@ public sealed class WorkstationSampleManagementTests
         var arrangement = new TaskCompletionSource<InstrumentalTrackContext>();
         var samples = new TaskCompletionSource(); var samplesClosed = new TaskCompletionSource();
         var calls = 0; CancellationToken pianoToken = default;
-        var dialogs = new StubInstrumentalTrackDialogService { Arrangement = async (data, token) =>
-        { calls++; pianoToken = token; arrangement.TrySetResult(data.Track.Context); await Task.Delay(Timeout.Infinite, token); } };
+        var dialogs = new StubInstrumentalTrackDialogService
+        {
+            Arrangement = async (data, token) =>
+        { calls++; pianoToken = token; arrangement.TrySetResult(data.Track.Context); await Task.Delay(Timeout.Infinite, token); }
+        };
         var manager = new StubSampleManagementDialogService
         {
             Present = (_, token) => { samples.TrySetResult(); return samplesClosed.Task.WaitAsync(token); },
@@ -156,10 +162,16 @@ public sealed class WorkstationSampleManagementTests
         var other = new InstrumentalTrack { KeyFiles = new() { ["C4"] = "piano.wav" } };
         var first = new TaskCompletionSource(); var next = new TaskCompletionSource(); var samples = new TaskCompletionSource();
         CancellationToken sampleToken = default;
-        var manager = new StubSampleManagementDialogService { Present = (_, token) =>
-        { sampleToken = token; samples.TrySetResult(); return Task.Delay(Timeout.Infinite, token); } };
-        var dialogs = new StubInstrumentalTrackDialogService { Arrangement = (data, token) =>
-        { if (data.Track.Name == "Next") next.TrySetResult(); else first.TrySetResult(); return Task.Delay(Timeout.Infinite, token); } };
+        var manager = new StubSampleManagementDialogService
+        {
+            Present = (_, token) =>
+        { sampleToken = token; samples.TrySetResult(); return Task.Delay(Timeout.Infinite, token); }
+        };
+        var dialogs = new StubInstrumentalTrackDialogService
+        {
+            Arrangement = (data, token) =>
+        { if (data.Track.Name == "Next") next.TrySetResult(); else first.TrySetResult(); return Task.Delay(Timeout.Infinite, token); }
+        };
         other.Name = "Next";
         var vm = CreateOwner(manager, dialogs, new() { Tracks = [track, other], UninheritedPoints = TimingTestData.Points([0], [120]) });
         try
@@ -204,10 +216,16 @@ public sealed class WorkstationSampleManagementTests
         var track = new InstrumentalTrack { KeyFiles = new() { ["C4"] = "piano.wav" } };
         var opened = new TaskCompletionSource(); var samples = new TaskCompletionSource(); var closePiano = new TaskCompletionSource();
         var calls = 0;
-        var manager = new StubSampleManagementDialogService { Present = (_, token) =>
-        { samples.TrySetResult(); return Task.Delay(Timeout.Infinite, token); } };
-        var dialogs = new StubInstrumentalTrackDialogService { Arrangement = (_, token) =>
-        { calls++; opened.TrySetResult(); return closePiano.Task.WaitAsync(token); } };
+        var manager = new StubSampleManagementDialogService
+        {
+            Present = (_, token) =>
+        { samples.TrySetResult(); return Task.Delay(Timeout.Infinite, token); }
+        };
+        var dialogs = new StubInstrumentalTrackDialogService
+        {
+            Arrangement = (_, token) =>
+        { calls++; opened.TrySetResult(); return closePiano.Task.WaitAsync(token); }
+        };
         var vm = CreateOwner(manager, dialogs, new() { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) });
         try
         {
@@ -266,7 +284,8 @@ public sealed class WorkstationSampleManagementTests
     {
         var instrument = new Hitbench.Core.Entities.InstrumentalTrack
         {
-            KeyFiles = new() { ["C3"] = "Piano/C3.wav" }, Notes = [new() { Key = "C3", Timestamp = 125 }]
+            KeyFiles = new() { ["C3"] = "Piano/C3.wav" },
+            Notes = [new() { Key = "C3", Timestamp = 125 }]
         };
         var sample = new Hitbench.Core.Entities.Track { SelectedSampleFileName = "Piano/C3.wav" };
         var project = new Hitbench.Core.Entities.ProjectData { Tracks = [sample, instrument], UninheritedPoints = TimingTestData.Points([0], [120]) };
@@ -346,7 +365,7 @@ public sealed class WorkstationSampleManagementTests
             await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true; await vm.FlushPlaybackUpdatesAsync();
             audio.PrepareSamplesAsync = token => { preparing.TrySetResult(); return prepared.Task.WaitAsync(token); };
             vm.AddSampleTrackCommand.Execute(null);
-        { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
+            { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
             Assert.That(vm.PlaceSample(vm.Tracks.Single(), 0), Is.True);
             await preparing.Task.WaitAsync(TimeSpan.FromSeconds(3));
             var playing = vm.PlayPauseCommand.ExecuteAsync(null);
@@ -358,35 +377,39 @@ public sealed class WorkstationSampleManagementTests
         finally { prepared.TrySetResult(); closed.TrySetResult(); await vm.DeactivateAsync(); }
     }
 
-    [Test] public async Task PreviousSessionCannotChangeReloadedProject()
+    [Test]
+    public async Task PreviousSessionCannotChangeReloadedProject()
     {
-        var messenger=new WeakReferenceMessenger(); var manager=new StubSampleManagementDialogService();
-        SampleManagementContext? previous=null;
-        manager.Present=(context,_)=>{previous=context;return Task.CompletedTask;};
-        var vm=new WorkstationPageVM(new StubWorkstationSourceService(),new MarkerPlaybackCoordinator(new StubWorkstationAudioService(),Task.Delay),new ImmediateUiScheduler(),
-            new StubSampleFileService(["hit.wav"]),new StubSampleFileDialogService(Array.Empty<string>()),messenger:messenger,sampleManagementDialog:manager);
-        await vm.LoadAsync("project.json",default); vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true; await vm.ManageSamplesCommand.ExecuteAsync(null);
-        await vm.LoadAsync("project.json",default); vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true;
-        messenger.Send(new ProjectSamplesChangedMessage(previous!,["obsolete.wav"])); await vm.FlushSavesAsync();
-        Assert.That(vm.SampleFiles,Is.EqualTo(new[]{"hit.wav"})); await vm.DeactivateAsync();
-        messenger.Send(new ProjectSamplesChangedMessage(previous!,[])); Assert.That(vm.SampleFiles,Is.EqualTo(new[]{"hit.wav"}));
+        var messenger = new WeakReferenceMessenger(); var manager = new StubSampleManagementDialogService();
+        SampleManagementContext? previous = null;
+        manager.Present = (context, _) => { previous = context; return Task.CompletedTask; };
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
+            new StubSampleFileService(["hit.wav"]), new StubSampleFileDialogService(Array.Empty<string>()), messenger: messenger, sampleManagementDialog: manager);
+        await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true; await vm.ManageSamplesCommand.ExecuteAsync(null);
+        await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true;
+        messenger.Send(new ProjectSamplesChangedMessage(previous!, ["obsolete.wav"])); await vm.FlushSavesAsync();
+        Assert.That(vm.SampleFiles, Is.EqualTo(new[] { "hit.wav" })); await vm.DeactivateAsync();
+        messenger.Send(new ProjectSamplesChangedMessage(previous!, [])); Assert.That(vm.SampleFiles, Is.EqualTo(new[] { "hit.wav" }));
     }
-    [Test] public async Task RenameAndDeletionKeepPlacementsAndRestoreAvailability()
+
+    [Test]
+    public async Task RenameAndDeletionKeepPlacementsAndRestoreAvailability()
     {
         var messenger = new WeakReferenceMessenger(); var files = new StubSampleFileService(["hit.wav", "replacement.wav"]);
         var manager = new StubSampleManagementDialogService();
         var saves = new DelayedProjectFileService(); saves.Release();
         var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), MarkerPlaybackCoordinator.DelayAsync),
-            new ImmediateUiScheduler(), files, new StubSampleFileDialogService(Array.Empty<string>()), projectFiles:saves, messenger: messenger, sampleManagementDialog: manager);
+            new ImmediateUiScheduler(), files, new StubSampleFileDialogService(Array.Empty<string>()), projectFiles: saves, messenger: messenger, sampleManagementDialog: manager);
         await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true;
         vm.AddSampleTrackCommand.Execute(null);
-        { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); } var track = vm.Tracks.Single(); vm.PlaceSample(track, 0); var node = track.Samples.Single();
+        { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
+        var track = vm.Tracks.Single(); vm.PlaceSample(track, 0); var node = track.Samples.Single();
         var renamed = new TaskCompletionSource();
         manager.Present = (context, _) => { messenger.Send(new ProjectSamplesChangedMessage(context, ["kick.wav", "replacement.wav"], "hit.wav", "kick.wav")); renamed.TrySetResult(); return Task.CompletedTask; };
         await vm.ManageSamplesCommand.ExecuteAsync(null);
         await renamed.Task.WaitAsync(TimeSpan.FromSeconds(3)); await vm.FlushSavesAsync();
         Assert.That(track.SelectedSampleFileName, Is.EqualTo("kick.wav")); Assert.That(node.FileName, Is.EqualTo("kick.wav"));
-        await vm.FlushSavesAsync(); Assert.That(ProjectDataSerializer.Deserialize(saves.LatestJson!).Tracks.Single().Samples.Single().FileName,Is.EqualTo("kick.wav"));
+        await vm.FlushSavesAsync(); Assert.That(ProjectDataSerializer.Deserialize(saves.LatestJson!).Tracks.Single().Samples.Single().FileName, Is.EqualTo("kick.wav"));
         var deleted = new TaskCompletionSource();
         manager.Present = (context, _) => { messenger.Send(new ProjectSamplesChangedMessage(context, ["replacement.wav"], "kick.wav")); deleted.TrySetResult(); return Task.CompletedTask; };
         await vm.ManageSamplesCommand.ExecuteAsync(null);

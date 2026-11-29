@@ -2,6 +2,7 @@ using Hitbench.Core.Entities;
 using Hitbench.Core.Enums;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
+
 namespace Hitbench.Test.Services;
 
 public class OHsExportBeatmapWriterTests
@@ -85,6 +86,7 @@ public class OHsExportBeatmapWriterTests
         var duplicate = new OHsExportPlan([plan.Circles[0], plan.Circles[0]], plan.TimingPoints, plan.Banks, plan.AdditionalPointCount);
         Assert.Throws<InvalidDataException>(() => OHsExportBeatmapWriter.Write(input, duplicate));
     }
+
     [Test]
     public void DenseTimingResolvesEveryCircleToItsActualPlannedBank()
     {

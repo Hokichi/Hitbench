@@ -1,6 +1,7 @@
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
 using Hitbench.ViewModels.Popups;
+
 namespace Hitbench.Test.Presentation;
 
 public class InstrumentalSingleSelectionTests

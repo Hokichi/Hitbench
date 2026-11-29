@@ -1,9 +1,9 @@
+using Hitbench.Core.Entities;
+using Hitbench.Services;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Input;
 using System.Windows.Media;
-using Hitbench.Core.Entities;
-using Hitbench.Services;
 
 namespace Hitbench.Resources.CustomControls;
 
@@ -15,6 +15,7 @@ public sealed partial class BeatGridView : FrameworkElement
     public static readonly DependencyProperty DragPreviewTimestampsProperty = DependencyProperty.Register(nameof(DragPreviewTimestamps), typeof(IReadOnlyList<int>), typeof(BeatGridView), RenderMetadata());
     public double ZoomFactor { get => (double)GetValue(ZoomFactorProperty); set => SetValue(ZoomFactorProperty, value); }
     public IReadOnlyList<int>? DragPreviewTimestamps { get => (IReadOnlyList<int>?)GetValue(DragPreviewTimestampsProperty); set => SetValue(DragPreviewTimestampsProperty, value); }
+
     private static FrameworkPropertyMetadata RenderMetadata(object? value = null) =>
         new(value, FrameworkPropertyMetadataOptions.AffectsRender, OnGeometryChanged);
 
@@ -31,13 +32,17 @@ public sealed partial class BeatGridView : FrameworkElement
     public static readonly DependencyProperty CanPlaceSamplesProperty = DependencyProperty.Register(nameof(CanPlaceSamples), typeof(bool), typeof(BeatGridView), new FrameworkPropertyMetadata(false, OnCanPlaceChanged));
     public static readonly DependencyProperty HoverBrushProperty = DependencyProperty.Register(nameof(HoverBrush), typeof(Brush), typeof(BeatGridView), RenderMetadata());
     public static readonly DependencyProperty MarkerBrushProperty = DependencyProperty.Register(nameof(MarkerBrush), typeof(Brush), typeof(BeatGridView), RenderMetadata());
+
     public static readonly DependencyProperty PositionProperty = DependencyProperty.Register(
         nameof(Position), typeof(TimeSpan), typeof(BeatGridView),
         new FrameworkPropertyMetadata(TimeSpan.Zero, (sender, _) => ((BeatGridView)sender).UpdateMarker()));
+
     public static readonly DependencyProperty PlaybackMarkerBrushProperty = DependencyProperty.Register(nameof(PlaybackMarkerBrush), typeof(Brush), typeof(BeatGridView),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty PlaybackMarkerOutlineBrushProperty = DependencyProperty.Register(nameof(PlaybackMarkerOutlineBrush), typeof(Brush), typeof(BeatGridView),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty FocusBrushProperty = DependencyProperty.Register(nameof(FocusBrush), typeof(Brush), typeof(BeatGridView), RenderMetadata());
     public static readonly DependencyProperty PressedBrushProperty = DependencyProperty.Register(nameof(PressedBrush), typeof(Brush), typeof(BeatGridView), RenderMetadata());
     public static readonly DependencyProperty SelectionBrushProperty = DependencyProperty.Register(nameof(SelectionBrush), typeof(Brush), typeof(BeatGridView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -51,8 +56,10 @@ public sealed partial class BeatGridView : FrameworkElement
     public static readonly RoutedEvent SampleRemovalRequestedEvent = EventManager.RegisterRoutedEvent(nameof(SampleRemovalRequested), RoutingStrategy.Bubble, typeof(EventHandler<SampleRemovalRequestedEventArgs>), typeof(BeatGridView));
 
     public static readonly RoutedEvent SampleSelectionRequestedEvent = EventManager.RegisterRoutedEvent(nameof(SampleSelectionRequested), RoutingStrategy.Bubble, typeof(EventHandler<SampleSelectionRequestedEventArgs>), typeof(BeatGridView));
+
     public event EventHandler<SampleSelectionRequestedEventArgs> SampleSelectionRequested
     { add => AddHandler(SampleSelectionRequestedEvent, value); remove => RemoveHandler(SampleSelectionRequestedEvent, value); }
+
     public IReadOnlyList<UninheritedPoint>? UninheritedPoints { get => (IReadOnlyList<UninheritedPoint>?)GetValue(UninheritedPointsProperty); set => SetValue(UninheritedPointsProperty, value); }
     public int Subdivision { get => (int)GetValue(SubdivisionProperty); set => SetValue(SubdivisionProperty, value); }
     public TimeSpan Duration { get => (TimeSpan)GetValue(DurationProperty); set => SetValue(DurationProperty, value); }
@@ -77,6 +84,7 @@ public sealed partial class BeatGridView : FrameworkElement
     public Sample? PressedSample { get => (Sample?)GetValue(PressedSampleProperty); set => SetValue(PressedSampleProperty, value); }
     public bool SuppressPlacementFeedback { get => (bool)GetValue(SuppressPlacementFeedbackProperty); set => SetValue(SuppressPlacementFeedbackProperty, value); }
     public BeatInterval? ActiveInterval { get; private set; }
+
     internal bool HasPlacementPreview => IsEnabled && CanPlaceSamples && AllowNodeCreation &&
         !IsNodeDragActive && !SuppressPlacementFeedback && Duration > TimeSpan.Zero &&
         double.IsFinite(ContentWidth) && ContentWidth > 0 && ActualWidth > 0 && ActualHeight > 0 &&
@@ -86,7 +94,9 @@ public sealed partial class BeatGridView : FrameworkElement
         FindSampleInInterval(interval) is null;
 
     private readonly SampleTimeIndex sampleIndex = new();
+
     internal void RefreshSampleIndex() => sampleIndex.Invalidate();
+
     private IReadOnlyList<Sample> SamplesInRange(double left, double right)
     {
         if (Duration <= TimeSpan.Zero || !double.IsFinite(ContentWidth) || ContentWidth <= 0) return [];
@@ -95,13 +105,17 @@ public sealed partial class BeatGridView : FrameworkElement
         return sampleIndex.Query((left + HorizontalOffset - half) / ContentWidth * Duration.TotalMilliseconds,
             (right + HorizontalOffset + half) / ContentWidth * Duration.TotalMilliseconds);
     }
+
     private IReadOnlyList<Sample> SamplesAtTimes(double minimum, double maximum)
     {
         sampleIndex.Update(Samples, SamplesRevision);
         return sampleIndex.Query(minimum, maximum);
     }
+
     private HashSet<Sample> selectedMembership = new(ReferenceEqualityComparer.Instance);
+
     private bool IsSampleSelected(Sample sample) => selectedMembership.Contains(sample);
+
     private bool IsSampleHidden(Sample sample) => IsNodeDragActive && !IsNodeDragCopy && IsSampleSelected(sample);
 
     private IEnumerable<Sample> SamplesInHitOrder(IReadOnlyList<Sample>? candidates = null)
@@ -264,7 +278,7 @@ public sealed partial class BeatGridView : FrameworkElement
 
     public Rect GetSampleBounds(int timestampMilliseconds)
     {
-        return OHsSampleNodeDrawing.GetBounds(timestampMilliseconds,Duration,ContentWidth,HorizontalOffset,0,ActualHeight,ZoomFactor);
+        return OHsSampleNodeDrawing.GetBounds(timestampMilliseconds, Duration, ContentWidth, HorizontalOffset, 0, ActualHeight, ZoomFactor);
     }
 
     public double? GetPlaybackMarkerX()
@@ -279,7 +293,6 @@ public sealed partial class BeatGridView : FrameworkElement
         return Math.Clamp(x, 0.75, Math.Max(0.75, viewport - 0.75));
     }
 
-
     private readonly DrawingVisual feedbackVisual = new();
     private bool feedbackDirty = true;
     internal long ContentBuildCount { get; private set; }
@@ -290,6 +303,7 @@ public sealed partial class BeatGridView : FrameworkElement
     private bool contentDirty = true;
     internal DrawingGroup? ContentDrawing { get; private set; }
     protected override int VisualChildrenCount => 3;
+
     protected override Visual GetVisualChild(int index) => index switch
     { 0 => contentHost, 1 => feedbackVisual, 2 => markerVisual, _ => throw new ArgumentOutOfRangeException(nameof(index)) };
 
@@ -324,10 +338,19 @@ public sealed partial class BeatGridView : FrameworkElement
 
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
     { base.OnRenderSizeChanged(info); InvalidateContent(); }
+
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     { base.OnDpiChanged(oldDpi, newDpi); InvalidateContent(); }
-    private void InvalidateContent() { retainedViewport.Invalidate(); contentDirty = feedbackDirty = true; InvalidateVisual(); }
-    private void InvalidateFeedback() { feedbackDirty = true; InvalidateVisual(); }
+
+    private void InvalidateContent()
+    {
+        retainedViewport.Invalidate(); contentDirty = feedbackDirty = true; InvalidateVisual();
+    }
+
+    private void InvalidateFeedback()
+    {
+        feedbackDirty = true; InvalidateVisual();
+    }
 
     internal void PrepareDrawing()
     {
@@ -348,7 +371,10 @@ public sealed partial class BeatGridView : FrameworkElement
         UpdateMarker();
     }
 
-    protected override void OnRender(DrawingContext context) { base.OnRender(context); PrepareDrawing(); }
+    protected override void OnRender(DrawingContext context)
+    {
+        base.OnRender(context); PrepareDrawing();
+    }
 
     private void DrawMarker(DrawingContext context)
     {
@@ -373,6 +399,7 @@ public sealed partial class BeatGridView : FrameworkElement
         double.IsFinite(availableSize.Height) ? Math.Max(0, availableSize.Height) : 36);
 
     protected override AutomationPeer OnCreateAutomationPeer() => new BeatGridViewAutomationPeer(this);
+
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
     {
         base.OnGotKeyboardFocus(e);
@@ -392,8 +419,16 @@ public sealed partial class BeatGridView : FrameworkElement
         pressedInterval = null;
         InvalidateContent();
     }
-    protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); UpdatePointerPosition(e.GetPosition(this).X); }
-    protected override void OnMouseLeave(MouseEventArgs e) { base.OnMouseLeave(e); UpdatePointerPosition(null); }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e); UpdatePointerPosition(e.GetPosition(this).X);
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e); UpdatePointerPosition(null);
+    }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
@@ -430,9 +465,7 @@ public sealed partial class BeatGridView : FrameworkElement
         base.OnKeyDown(e);
         if (e.Key is Key.Left or Key.Right) e.Handled = MoveActiveInterval(e.Key == Key.Right);
         else if (e.Key == Key.Enter && !e.IsRepeat) e.Handled = RequestSamplePlacement();
-
     }
-
 
     private BeatInterval? IntervalAt(double x)
     {

@@ -25,9 +25,13 @@ public class OHsExportRampTests
             ? new InstrumentalTrack { KeyFiles = new() { ["C4"] = "a.wav" }, Notes = [new() { Key = "C4", Timestamp = time }] }
             : new Track { Samples = [new() { FileName = "a.wav", Timestamp = time }] };
         track.SampleType = SampleType.Normal; track.Addition = "Normal";
-        var project = new ProjectData { Tracks = [track], ControlPoints = initiallySilent
+        var project = new ProjectData
+        {
+            Tracks = [track],
+            ControlPoints = initiallySilent
             ? [new() { Volume = 0 }, new() { Timestamp = 100, Volume = 0, IsRamp = true }, new() { Timestamp = 1000, Volume = 100 }]
-            : [new() { Volume = 10, IsRamp = true }, new() { Timestamp = 1000, Volume = 50 }, new() { Timestamp = 1500, Volume = 20 }] };
+            : [new() { Volume = 10, IsRamp = true }, new() { Timestamp = 1000, Volume = 50 }, new() { Timestamp = 1500, Volume = 20 }]
+        };
         var request = new OHsExportRequest(Guid.NewGuid(), folder.ProjectPath, source, "unused.wav", ProjectDataSerializer.Serialize(project), new("Hitsounds", 1, format, format, false));
         var directory = await new OHsExportService().ExportAsync(request, default);
         var text = await File.ReadAllTextAsync(Path.Combine(directory, "Song [Hitsounds].osu"));
@@ -58,8 +62,11 @@ public class OHsExportRampTests
         await File.WriteAllTextAsync(source, "[TimingPoints]\n0,500,4,1,1,100,1,0\n");
         using var audio = DecodedAudio.CopyFrom(Enumerable.Repeat(.1f, 17640).ToArray());
         await OHsExportAudio.WriteFileAsync(Path.Combine(root, "Samples", "a.wav"), audio, default);
-        var project = new ProjectData { ControlPoints = [new() { Volume = 10, IsRamp = true }, new() { Timestamp = 2000, Volume = 80 }],
-            Tracks = [new() { SampleType = SampleType.Normal, Samples = Enumerable.Range(0, 12).Select(i => new Hitbench.Core.Entities.Sample { FileName = "a.wav", Timestamp = 100 + i * 100 }).ToList() }] };
+        var project = new ProjectData
+        {
+            ControlPoints = [new() { Volume = 10, IsRamp = true }, new() { Timestamp = 2000, Volume = 80 }],
+            Tracks = [new() { SampleType = SampleType.Normal, Samples = Enumerable.Range(0, 12).Select(i => new Hitbench.Core.Entities.Sample { FileName = "a.wav", Timestamp = 100 + i * 100 }).ToList() }]
+        };
         var request = new OHsExportRequest(Guid.NewGuid(), folder.ProjectPath, source, "unused.wav", ProjectDataSerializer.Serialize(project), new("Hitsounds", 1, ".wav", ".wav", false));
         Directory.CreateDirectory(Path.Combine(root, "Export"));
         await File.WriteAllTextAsync(Path.Combine(root, "Export", "keep.txt"), "keep");
@@ -125,9 +132,12 @@ public class OHsExportRampTests
         var request = new OHsExportRequest(Guid.NewGuid(), folder.ProjectPath, map, "unused.wav", ProjectDataSerializer.Serialize(new ProjectData()), new("Hitsounds", 1, ".wav", ".wav", false));
         var exporter = new OHsExportService();
         var output = await exporter.ExportAsync(request, default);
-        var project = new ProjectData { Tracks =
+        var project = new ProjectData
+        {
+            Tracks =
             [new() { Volume = 200, SampleType = SampleType.Normal, Samples = [new() { FileName = "positive.wav", Timestamp = 0 }] },
-             new() { SampleType = SampleType.Normal, Samples = [new() { FileName = "negative.wav", Timestamp = 2 }] }] };
+             new() { SampleType = SampleType.Normal, Samples = [new() { FileName = "negative.wav", Timestamp = 2 }] }]
+        };
         var clippingRequest = request with { ProjectJson = ProjectDataSerializer.Serialize(project) };
         await exporter.ExportAsync(clippingRequest, default);
         var published = await File.ReadAllTextAsync(Path.Combine(output, "Song [Hitsounds].osu"));

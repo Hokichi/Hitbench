@@ -1,14 +1,13 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -29,9 +28,13 @@ public class WorkstationRegionSelectionTests
         new VolumeWheelTests().SetUp();
         first = new Sample { Timestamp = 1000, FileName = "a.wav" };
         second = new Sample { Timestamp = 1500, FileName = "b.wav" };
-        var data = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks =
+        var data = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            Tracks =
             [new Track { SelectedSampleFileName = "a.wav", Samples = [first] },
-             new Track { SelectedSampleFileName = "b.wav", Samples = [second] }] };
+             new Track { SelectedSampleFileName = "b.wav", Samples = [second] }]
+        };
         saves = new DelayedProjectFileService(); saves.Release();
         vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "audio.wav", data)) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
@@ -43,10 +46,12 @@ public class WorkstationRegionSelectionTests
         grids = Descendants<BeatGridView>(page).ToArray();
         foreach (var grid in grids) { grid.ContentWidth = 1000; grid.ViewportWidth = 500; grid.HorizontalOffset = 0; }
     }
+
     [TearDown]
     public void Cleanup() { UiTestPump.Run(page.DeactivateAsync()); view.Dispose(); }
 
     private Point PagePoint(int row, double x, double y) => grids[row].TranslatePoint(new Point(x, y), page);
+
     private void StartBox(bool reverse = false, double left = 40, double right = 250)
     {
         var start = reverse ? PagePoint(1, right, grids[1].ActualHeight - 1) : PagePoint(0, left, 1);
@@ -55,7 +60,9 @@ public class WorkstationRegionSelectionTests
         Assert.That(page.BeginNodePointer(grids[row], page.TranslatePoint(start, grids[row]), start), Is.True);
         page.UpdateNodePointer(end, grids[1 - row], page.TranslatePoint(end, grids[1 - row]));
     }
+
     private void Release() => UiTestPump.Run(page.CompleteNodePointerAsync());
+
     private void AssertNoAdorner()
     {
         var list = (ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList");
@@ -78,6 +85,7 @@ public class WorkstationRegionSelectionTests
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { first, second }));
         Assert.That(vm.Tracks.Sum(t => t.Samples.Count), Is.EqualTo(2));
     }
+
     [Test]
     public void AdditionModeDragDoesNotStartRectangleOrChangeSelection()
     {
@@ -89,6 +97,7 @@ public class WorkstationRegionSelectionTests
         Assert.That(vm.Tracks.Sum(t => t.Samples.Count), Is.EqualTo(2));
         Assert.That(vm.CanUndo, Is.False);
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public void ModeChangeCancelsSelectionGestureWithoutPlacingNodes(bool activeBox)
@@ -107,12 +116,14 @@ public class WorkstationRegionSelectionTests
         Assert.That(vm.Tracks.Sum(t => t.Samples.Count), Is.EqualTo(2));
         Assert.That(vm.CanUndo, Is.False);
     }
+
     [Test]
     public void PartialIntersectionSelectsNode()
     {
         StartBox(right: grids[0].GetSampleBounds(first.Timestamp).Left + 1);
         Assert.That(vm.SelectedSamples.Single(), Is.SameAs(first));
     }
+
     [Test]
     public void RegionClipsToHorizontalViewport()
     {
@@ -120,6 +131,7 @@ public class WorkstationRegionSelectionTests
         StartBox(right: 2000);
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { first, second }));
     }
+
     [Test]
     public void RectangleUsesCurrentHorizontalOffsetAndScale()
     {
@@ -127,6 +139,7 @@ public class WorkstationRegionSelectionTests
         StartBox(left: 5, right: 160);
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { first, second }));
     }
+
     [TestCase(true)]
     [TestCase(false)]
     public void BlankClickPlacesOnlyInAdditionMode(bool addition)
@@ -139,6 +152,7 @@ public class WorkstationRegionSelectionTests
         if (addition) Assert.That(vm.Tracks[0].Samples.Last().Timestamp, Is.EqualTo(3000));
         else Assert.That(vm.SelectedSamples, Is.Empty);
     }
+
     [Test]
     public void EmptyBoxReturningToOriginNeverPlacesNode()
     {
@@ -149,6 +163,7 @@ public class WorkstationRegionSelectionTests
         Release(); Assert.That(vm.Tracks.Sum(t => t.Samples.Count), Is.EqualTo(2));
         Assert.That(vm.CanUndo, Is.False);
     }
+
     [TestCase("selected")]
     [TestCase("unselected")]
     [TestCase("blank")]
@@ -173,6 +188,7 @@ public class WorkstationRegionSelectionTests
         Assert.That(new[] { first.Timestamp, second.Timestamp }, Is.EqualTo(new[] { 1000, 1500 }));
         Assert.That(vm.CanUndo, Is.EqualTo(origin != "blank")); AssertNoAdorner();
     }
+
     [Test]
     public void CtrlClickTogglesOnlyAfterRelease()
     {
@@ -183,6 +199,7 @@ public class WorkstationRegionSelectionTests
         page.BeginNodePointer(grids[0], new Point(100, grids[0].ActualHeight / 2), p, ModifierKeys.Control);
         Release(); Assert.That(vm.SelectedSamples.Single(), Is.SameAs(second));
     }
+
     [Test]
     public void IntroducingCtrlSwitchesMovementToDuplication()
     {
@@ -199,6 +216,7 @@ public class WorkstationRegionSelectionTests
         vm.UndoCommand.Execute(null);
         Assert.That(vm.Tracks[0].Samples.Single(), Is.SameAs(first));
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public void EscapeKeepsSelectionAndRepeatedKeyDoesNotClear(bool moveNodes)
@@ -219,6 +237,7 @@ public class WorkstationRegionSelectionTests
         page.HandlePlaybackKey(Key.Escape, ModifierKeys.None, false, grids[0]);
         Assert.That(vm.SelectedSamples, Is.Empty);
     }
+
     [TestCase("capture")]
     [TestCase("recycle")]
     [TestCase("overlay")]
@@ -242,6 +261,7 @@ public class WorkstationRegionSelectionTests
         Assert.That(vm.Tracks.Sum(t => t.Samples.Count), Is.EqualTo(2)); Assert.That(vm.CanUndo, Is.False);
         if (reason != "deactivate") Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { first, second }));
     }
+
     [Test]
     public void RectangleDoesNotSelectTracksBelowViewportOrForceRealization()
     {
@@ -257,6 +277,7 @@ public class WorkstationRegionSelectionTests
         Assert.That(vm.SelectedSamples.Contains(vm.Tracks.Last().Samples.Single()), Is.False);
         Assert.That(((ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList")).ItemContainerGenerator.ContainerFromItem(vm.Tracks.Last()), Is.Null);
     }
+
     [Test]
     public void ScrolledSelectionCanEditAndReturnWithLatestSnapshot()
     {
@@ -291,8 +312,8 @@ public class WorkstationRegionSelectionTests
         }
         view.UpdateLayout();
         var source = Descendants<BeatGridView>(page).First();
-        var begin = source.TranslatePoint(new Point(1,1), page);
-        Assert.That(page.BeginNodePointer(source, new Point(1,1), begin), Is.True);
+        var begin = source.TranslatePoint(new Point(1, 1), page);
+        Assert.That(page.BeginNodePointer(source, new Point(1, 1), begin), Is.True);
         var end = source.TranslatePoint(new Point(source.ViewportWidth - 1, component.ActualHeight + 100), page);
         page.UpdateNodePointer(end, null, default);
         for (var i = 0; i < 100; i++) { component.AdvanceRegionSelection(TimeSpan.FromMilliseconds(50)); view.UpdateLayout(); }
@@ -316,6 +337,7 @@ public class WorkstationRegionSelectionTests
         Assert.That(component.TimelineHorizontalOffset, Is.GreaterThan(before));
         Assert.That(page.IsRegionSelectionActive, Is.True);
     }
+
     private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)

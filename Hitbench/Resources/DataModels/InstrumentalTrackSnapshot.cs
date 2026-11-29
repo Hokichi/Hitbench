@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+
 namespace Hitbench.Resources.DataModels;
 
 public sealed class InstrumentalTrackSnapshot(InstrumentalTrackContext context, string name, int trackVolume, IReadOnlyDictionary<string, string> keyFiles, IReadOnlyList<InstrumentalNoteSnapshot> notes, IReadOnlyList<string>? availableFiles, long revision, string folderName = "", IReadOnlyList<string>? reservedFolderNames = null, bool canUndo = false, bool canRedo = false, int trackColorIndex = 0, string? trackColor = null)

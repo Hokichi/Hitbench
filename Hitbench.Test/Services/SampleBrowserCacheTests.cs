@@ -1,6 +1,8 @@
 using Hitbench.Services.FileSystem;
 using NAudio.Wave;
+
 namespace Hitbench.Test.Services;
+
 public sealed class SampleBrowserCacheTests
 {
     [Test]
@@ -10,14 +12,14 @@ public sealed class SampleBrowserCacheTests
         try
         {
             var master = Path.Combine(root.FullName, "master.wav");
-            using (var writer = new WaveFileWriter(master, new WaveFormat(44100,16,1))) writer.Write(new byte[8820],0,8820);
+            using (var writer = new WaveFileWriter(master, new WaveFormat(44100, 16, 1))) writer.Write(new byte[8820], 0, 8820);
             using var browser = new SampleBrowserService(openDecoder: path => new WaveFileReader(path));
             var first = await browser.ReadMetadataAsync(master, default);
             File.SetLastWriteTimeUtc(master, File.GetLastWriteTimeUtc(master).AddSeconds(10));
             Assert.That(await browser.ReadMetadataAsync(master, default), Is.Not.SameAs(first));
             for (var i = 0; i < 513; i++)
             {
-                var path = Path.Combine(root.FullName, i + ".wav"); File.Copy(master,path);
+                var path = Path.Combine(root.FullName, i + ".wav"); File.Copy(master, path);
                 await browser.ReadMetadataAsync(path, default);
                 if (i < 33) await browser.ReadWaveformAsync(path, default);
             }
@@ -30,6 +32,7 @@ public sealed class SampleBrowserCacheTests
         }
         finally { root.Delete(true); }
     }
+
     [Test]
     public async Task CancellingOneMetadataWaiterPreservesTheOther()
     {
@@ -39,7 +42,7 @@ public sealed class SampleBrowserCacheTests
         var opens = 0;
         try
         {
-            using (var writer = new WaveFileWriter(path, new WaveFormat(44100,16,1))) writer.Write(new byte[8820],0,8820);
+            using (var writer = new WaveFileWriter(path, new WaveFormat(44100, 16, 1))) writer.Write(new byte[8820], 0, 8820);
             using var browser = new SampleBrowserService(openDecoder: p => { Interlocked.Increment(ref opens); opened.TrySetResult(); if (!release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException(); return new WaveFileReader(p); });
             using var cancellation = new CancellationTokenSource();
             var first = browser.ReadMetadataAsync(path, cancellation.Token);
@@ -56,6 +59,7 @@ public sealed class SampleBrowserCacheTests
         }
         finally { release.Set(); File.Delete(path); }
     }
+
     [Test]
     public async Task RepeatedUnchangedMetadataAndWaveformReuseDecoder()
     {

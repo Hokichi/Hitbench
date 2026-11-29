@@ -1,5 +1,7 @@
 using Hitbench.Resources.Helpers;
+
 namespace Hitbench.Test.Presentation;
+
 public sealed class SelectionAutoScrollTests
 {
     [TestCase(100, 20, 0)]

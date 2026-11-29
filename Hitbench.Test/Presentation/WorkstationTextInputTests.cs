@@ -1,11 +1,11 @@
+using Hitbench.Services;
+using Hitbench.ViewModels.Shell;
+using Hitbench.Views.Pages;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
-using Hitbench.Services;
-using Hitbench.ViewModels.Shell;
-using Hitbench.Views.Pages;
 
 namespace Hitbench.Test.Presentation;
 
@@ -35,8 +35,11 @@ public class WorkstationTextInputTests
         var rich = new RichTextBox(new FlowDocument(new Paragraph(run)));
         DependencyObject origin = kind switch
         {
-            "password" => new PasswordBox(), "visual" => VisualTreeHelper.GetChild(text, 0),
-            "content" => run, "editable" => new ComboBox { IsEditable = true }, _ => text
+            "password" => new PasswordBox(),
+            "visual" => VisualTreeHelper.GetChild(text, 0),
+            "content" => run,
+            "editable" => new ComboBox { IsEditable = true },
+            _ => text
         };
         Assert.That(page.HandlePlaybackKey(Key.D3, ModifierKeys.Control, false, origin), Is.False);
         Assert.That(vm.Subdivision, Is.EqualTo(4));

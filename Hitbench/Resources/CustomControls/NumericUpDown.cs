@@ -13,18 +13,25 @@ public partial class NumericUpDown : Control
 {
     public static readonly RoutedEvent InputCommittedEvent = EventManager.RegisterRoutedEvent(
         nameof(InputCommitted), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(NumericUpDown));
+
     public event RoutedEventHandler InputCommitted
     { add => AddHandler(InputCommittedEvent, value); remove => RemoveHandler(InputCommittedEvent, value); }
+
     private const string PartTextBox = "PART_TextBox";
     private const string PartUpButton = "PART_UpButton";
     private const string PartDownButton = "PART_DownButton";
+
     public static readonly DependencyProperty IsIntegerOnlyProperty = DependencyProperty.Register(
         nameof(IsIntegerOnly), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false));
+
     private static readonly DependencyPropertyKey InputErrorPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(InputError), typeof(string), typeof(NumericUpDown), new PropertyMetadata(null));
+
     public static readonly DependencyProperty InputErrorProperty = InputErrorPropertyKey.DependencyProperty;
+
     private static readonly DependencyPropertyKey HasInputErrorPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(HasInputError), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false));
+
     public static readonly DependencyProperty HasInputErrorProperty = HasInputErrorPropertyKey.DependencyProperty;
     public bool IsIntegerOnly { get => (bool)GetValue(IsIntegerOnlyProperty); set => SetValue(IsIntegerOnlyProperty, value); }
     public string? InputError => (string?)GetValue(InputErrorProperty);
@@ -411,5 +418,3 @@ public partial class NumericUpDown : Control
                string.Compare(text, index, separator, 0, separator.Length, StringComparison.Ordinal) == 0;
     }
 }
-
-

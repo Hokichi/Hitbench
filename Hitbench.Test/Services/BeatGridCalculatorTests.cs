@@ -1,6 +1,5 @@
-using Hitbench.Test;
-using Hitbench.Services;
 using Hitbench.Core.Entities;
+using Hitbench.Services;
 
 namespace Hitbench.Test.Services;
 
@@ -19,6 +18,7 @@ public class BeatGridCalculatorTests
         Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
         Assert.That(BeatGridCalculator.PrepareTiming(TimingTestData.Points([0], [])), Is.Null);
     }
+
     [TestCase(300, 250, 500)]
     [TestCase(500, 500, 750)]
     [TestCase(999.9, 750, 1000)]

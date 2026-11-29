@@ -5,14 +5,18 @@ namespace Hitbench.Test.Services;
 public sealed class InstrumentalSampleFileTests
 {
     private string root = null!, project = null!;
-    [SetUp] public void Setup()
+
+    [SetUp]
+    public void Setup()
     {
         root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         project = Path.Combine(root, "project.json");
     }
+
     [TearDown] public void Cleanup() => Directory.Delete(root, true);
 
-    [Test] public async Task NestedCopiesCanBeListedRenamedAndDeletedWithoutOverwriting()
+    [Test]
+    public async Task NestedCopiesCanBeListedRenamedAndDeletedWithoutOverwriting()
     {
         var service = new SampleFileService();
         var folder = await service.EnsureFolderAsync(project, "R&B", "", [], default);
@@ -28,7 +32,8 @@ public sealed class InstrumentalSampleFileTests
         Assert.That(File.ReadAllBytes(Path.Combine(root, "Samples", "RB", "C3 (2).wav")), Is.EqualTo(new byte[] { 1, 2 }));
     }
 
-    [Test] public async Task AllocatesAroundDiskAndPersistedReservationsAndRenamesCaseOnly()
+    [Test]
+    public async Task AllocatesAroundDiskAndPersistedReservationsAndRenamesCaseOnly()
     {
         var service = new SampleFileService();
         Directory.CreateDirectory(Path.Combine(root, "Samples", "RB"));
@@ -41,7 +46,8 @@ public sealed class InstrumentalSampleFileTests
         Assert.That(File.ReadAllBytes(Path.Combine(root, "Samples", "piano", "C3.wav")), Is.EqualTo(new byte[] { 4 }));
     }
 
-    [Test] public async Task DiscoveryKeepsAllContendersAndIgnoresNonNotesAndSubfolders()
+    [Test]
+    public async Task DiscoveryKeepsAllContendersAndIgnoresNonNotesAndSubfolders()
     {
         File.WriteAllBytes(Path.Combine(root, "C3.wav"), [1]);
         File.WriteAllBytes(Path.Combine(root, "C3.mp3"), [2]);
@@ -71,7 +77,9 @@ public sealed class InstrumentalSampleFileTests
         Assert.That(result.Candidates[key], Is.EqualTo(new[] { path }));
     }
 
-    [TestCase("A40.wav")][TestCase("C0S.wav")][TestCase("C3S.flac")]
+    [TestCase("A40.wav")]
+    [TestCase("C0S.wav")]
+    [TestCase("C3S.flac")]
     public async Task IgnoresFilesWithoutSupportedNotePrefix(string fileName)
     {
         var path = Path.Combine(root, fileName); File.WriteAllBytes(path, [1]);
@@ -80,14 +88,16 @@ public sealed class InstrumentalSampleFileTests
         Assert.That(result.IgnoredPaths, Is.EqualTo(new[] { path }));
     }
 
-    [Test] public async Task KeepsSuffixedVariantsTogetherForConflictSelection()
+    [Test]
+    public async Task KeepsSuffixedVariantsTogetherForConflictSelection()
     {
         File.WriteAllBytes(Path.Combine(root, "C3S.wav"), [1]); File.WriteAllBytes(Path.Combine(root, "C3T.wav"), [2]);
         var result = await new SampleFileService().FindNoteFilesAsync(root, default);
         Assert.That(result.Candidates["C3"].Select(Path.GetFileName), Is.EqualTo(new[] { "C3S.wav", "C3T.wav" }));
     }
 
-    [Test] public async Task FailedCopyAndEmptyFolderCleanupNeverDeleteExistingFiles()
+    [Test]
+    public async Task FailedCopyAndEmptyFolderCleanupNeverDeleteExistingFiles()
     {
         var service = new SampleFileService();
         var folder = await service.EnsureFolderAsync(project, "Piano", "", [], default);
@@ -101,7 +111,10 @@ public sealed class InstrumentalSampleFileTests
         Assert.That(File.Exists(Path.Combine(root, "Samples", folder, "C3.wav")), Is.True);
     }
 
-    [TestCase(true, false)][TestCase(true, true)][TestCase(false, false)][TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
     public void LinkedSamplesCannotEscapeProject(bool directory, bool dangling)
     {
         var outside = Path.Combine(root, directory ? "outside" : "outside.wav");

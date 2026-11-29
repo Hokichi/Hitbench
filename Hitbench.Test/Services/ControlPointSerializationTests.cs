@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Services.ProjectFiles;
 
@@ -9,8 +8,11 @@ public class ControlPointSerializationTests
     [Test]
     public void NegativePointIsAcceptedOnlyAtTheFirstTimingOffset()
     {
-        var project = new ProjectData { UninheritedPoints = TimingTestData.Points([-100, -50], [120, 150]),
-            ControlPoints = [new() { Timestamp = -100, Volume = 40, Sampleset = "Soft" }] };
+        var project = new ProjectData
+        {
+            UninheritedPoints = TimingTestData.Points([-100, -50], [120, 150]),
+            ControlPoints = [new() { Timestamp = -100, Volume = 40, Sampleset = "Soft" }]
+        };
         var saved = ProjectDataSerializer.Deserialize(ProjectDataSerializer.Serialize(project));
         Assert.That((saved.ControlPoints.Single().Timestamp, saved.ControlPoints.Single().Volume), Is.EqualTo((-100, 40)));
         project.ControlPoints[0].Timestamp = -50;
@@ -26,7 +28,9 @@ public class ControlPointSerializationTests
         Assert.That((point.Timestamp, point.Volume, point.Sampleset, point.IsDisabled), Is.EqualTo((900, 0, "Drum", true)));
     }
 
-    [TestCase("null")][TestCase("\"true\"")][TestCase("1")]
+    [TestCase("null")]
+    [TestCase("\"true\"")]
+    [TestCase("1")]
     public void InvalidDisabledFlagIsRejected(string value) =>
         Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize("{\"ControlPoints\":[{\"Timestamp\":0,\"IsDisabled\":" + value + "}]}"));
 
@@ -38,7 +42,9 @@ public class ControlPointSerializationTests
     [TestCase("{\"ControlPoints\":null}")]
     public void MissingPointsAreEmpty(string json) => Assert.That(ProjectDataSerializer.Deserialize(json).ControlPoints, Is.Empty);
 
-    [TestCase("Normal")][TestCase("Soft")][TestCase("Drum")]
+    [TestCase("Normal")]
+    [TestCase("Soft")]
+    [TestCase("Drum")]
     public void RoundTripPreservesExplicitZero(string sampleset)
     {
         var p = new ProjectData { ControlPoints = [new() { Timestamp = 900, Volume = 0, Sampleset = sampleset }] };
@@ -55,13 +61,21 @@ public class ControlPointSerializationTests
         Assert.That(p.ControlPoints.Select(x => x.Sampleset), Is.All.EqualTo("Normal"));
     }
 
-    [TestCase("{}")][TestCase("{\"Timestamp\":-1}")][TestCase("{\"Timestamp\":2147483648}")]
-    [TestCase("{\"Timestamp\":0.5}")][TestCase("{\"Timestamp\":0,\"Volume\":null}")]
-    [TestCase("{\"Timestamp\":0,\"Volume\":101}")][TestCase("{\"Timestamp\":0,\"Volume\":-1}")]
-    [TestCase("{\"Timestamp\":0,\"Volume\":50.5}")][TestCase("{\"Timestamp\":0,\"Sampleset\":false}")]
-    [TestCase("{\"Timestamp\":0,\"Sampleset\":\"Unknown\"}")][TestCase("{\"Timestamp\":0,\"timestamp\":1}")]
+    [TestCase("{}")]
+    [TestCase("{\"Timestamp\":-1}")]
+    [TestCase("{\"Timestamp\":2147483648}")]
+    [TestCase("{\"Timestamp\":0.5}")]
+    [TestCase("{\"Timestamp\":0,\"Volume\":null}")]
+    [TestCase("{\"Timestamp\":0,\"Volume\":101}")]
+    [TestCase("{\"Timestamp\":0,\"Volume\":-1}")]
+    [TestCase("{\"Timestamp\":0,\"Volume\":50.5}")]
+    [TestCase("{\"Timestamp\":0,\"Sampleset\":false}")]
+    [TestCase("{\"Timestamp\":0,\"Sampleset\":\"Unknown\"}")]
+    [TestCase("{\"Timestamp\":0,\"timestamp\":1}")]
     public void InvalidPointsAreRejected(string point) => Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize("{\"ControlPoints\":[" + point + "]}"));
 
-    [TestCase("false")][TestCase("{}")][TestCase("[null]")]
+    [TestCase("false")]
+    [TestCase("{}")]
+    [TestCase("[null]")]
     public void InvalidCollectionIsRejected(string value) => Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize("{\"ControlPoints\":" + value + "}"));
 }

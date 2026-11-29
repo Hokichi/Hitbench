@@ -1,10 +1,10 @@
+using Hitbench.Resources.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using Hitbench.Resources.Helpers;
 
 namespace Hitbench.Resources.CustomControls;
 
@@ -221,10 +221,12 @@ public class SwipeRevealContainer : ContentControl
                 AnimateTo(RevealWidth);
                 e.Handled = true;
                 break;
+
             case Key.Left when RightContent is not null:
                 AnimateTo(-RevealWidth);
                 e.Handled = true;
                 break;
+
             case Key.Escape when IsRevealed:
                 AnimateTo(0);
                 e.Handled = true;

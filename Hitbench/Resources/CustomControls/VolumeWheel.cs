@@ -2,8 +2,8 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Hitbench.Resources.CustomControls;
 
@@ -11,18 +11,23 @@ public sealed class VolumeWheel : Slider
 {
     private static readonly DependencyPropertyKey FilledGeometryPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(FilledGeometry), typeof(Geometry), typeof(VolumeWheel), new PropertyMetadata(Geometry.Empty));
+
     private static readonly DependencyPropertyKey IndicatorGeometryPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(IndicatorGeometry), typeof(Geometry), typeof(VolumeWheel), new PropertyMetadata(Geometry.Empty));
+
     private static readonly DependencyPropertyKey IsPressedPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(IsPressed), typeof(bool), typeof(VolumeWheel), new PropertyMetadata(false));
 
     public static readonly DependencyProperty FilledGeometryProperty = FilledGeometryPropertyKey.DependencyProperty;
     public static readonly DependencyProperty IndicatorGeometryProperty = IndicatorGeometryPropertyKey.DependencyProperty;
     public static readonly DependencyProperty IsPressedProperty = IsPressedPropertyKey.DependencyProperty;
+
     public static readonly DependencyProperty IsActiveProperty = DependencyProperty.Register(
         nameof(IsActive), typeof(bool), typeof(VolumeWheel), new FrameworkPropertyMetadata(false, OnVisualStateChanged));
+
     public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(
         nameof(Label), typeof(string), typeof(VolumeWheel), new FrameworkPropertyMetadata(string.Empty, OnLabelChanged));
+
     public static readonly DependencyProperty PieOpacityProperty = DependencyProperty.Register(
         nameof(PieOpacity), typeof(double), typeof(VolumeWheel), new PropertyMetadata(0.75));
 

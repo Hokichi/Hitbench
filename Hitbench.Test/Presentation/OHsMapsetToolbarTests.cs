@@ -1,9 +1,9 @@
-using System.Windows;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.Helpers;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 

@@ -19,6 +19,7 @@ public static class OHsTimelineViewport
             ? Math.Clamp(initialOffset + deltaX / overviewWidth * contentWidth, minimum, maximum) : null;
 
     private static bool IsPositive(double value) => double.IsFinite(value) && value > 0;
+
     private static bool ValidBounds(double minimum, double maximum) => double.IsFinite(minimum) && double.IsFinite(maximum) && minimum <= maximum;
 
     public static (double Minimum, double Maximum) GetHorizontalBounds(double contentWidth, double viewportWidth,
@@ -29,6 +30,7 @@ public static class OHsTimelineViewport
         var minimum = Math.Min(0, minimumContentX) - edgePadding;
         return (minimum, Math.Max(minimum, Math.Max(contentWidth, maximumContentX) + edgePadding - viewportWidth));
     }
+
     public static (double Minimum, double Maximum) GetHorizontalBounds(double contentWidth, double viewportWidth, double edgePadding)
     {
         if (!double.IsFinite(contentWidth) || contentWidth <= 0 || !double.IsFinite(viewportWidth) || viewportWidth <= 0 ||

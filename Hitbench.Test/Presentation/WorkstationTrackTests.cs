@@ -1,10 +1,9 @@
-using Hitbench.Test;
+using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
-using Hitbench.ViewModels.Shell;
+using Hitbench.Resources.Messages;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.ProjectFiles;
-using CommunityToolkit.Mvvm.Messaging;
-using Hitbench.Resources.Messages;
+using Hitbench.ViewModels.Shell;
 
 namespace Hitbench.Test.Presentation;
 
@@ -18,12 +17,12 @@ public class WorkstationTrackTests
         try
         {
             vm.AddSampleTrackCommand.Execute(null);
-        { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
+            { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
             var added = vm.Tracks.Last();
             vm.AddPianoTrackCommand.Execute(null);
             await vm.RemoveTrackCommand.ExecuteAsync(added);
             vm.AddSampleTrackCommand.Execute(null);
-        { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
+            { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
             Assert.That(vm.Tracks[0], Is.SameAs(saved));
             Assert.That(saved.Color, Is.EqualTo("#123456"));
             Assert.That(vm.Tracks.Skip(1).Select(track => track.Color), Is.All.Null);
@@ -38,10 +37,10 @@ public class WorkstationTrackTests
         try
         {
             vm.AddSampleTrackCommand.Execute(null);
-        { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
+            { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
             vm.AddPianoTrackCommand.Execute(null);
             vm.AddSampleTrackCommand.Execute(null);
-        { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
+            { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
             Assert.That(vm.Tracks.Select(t => t.Color), Is.All.Null);
             Assert.That(vm.Tracks.Select(t => t.Name), Is.EqualTo(new[] { "New Track", "New Track (1)", "New Track (2)" }));
         }
@@ -59,7 +58,7 @@ public class WorkstationTrackTests
         try
         {
             vm.AddSampleTrackCommand.Execute(null);
-        { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
+            { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
             Assert.That(vm.Tracks.Last().Name, Is.EqualTo(expected));
             Assert.That(first.Name, Is.EqualTo("new track"));
             Assert.That(other.Name, Is.EqualTo(occupied));
@@ -90,8 +89,11 @@ public class WorkstationTrackTests
     {
         var track = new Track { SelectedSampleFileName = "kick.wav" };
         var other = new Track();
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track] }))
+        };
         using var audio = new StubWorkstationAudioService();
         var saves = new DelayedProjectFileService(); saves.Release();
         var vm = new WorkstationPageVM(source, new Hitbench.Services.MarkerPlaybackCoordinator(audio, Task.Delay),
@@ -121,8 +123,11 @@ public class WorkstationTrackTests
     public async Task RenamingPersistsOrderedSnapshotsWithoutChangingAudioOrNodeHistory()
     {
         var track = new Track { SelectedSampleFileName = "kick.wav" };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track] }))
+        };
         var audio = new StubWorkstationAudioService();
         var saves = new DelayedProjectFileService();
         var vm = new WorkstationPageVM(source, new Hitbench.Services.MarkerPlaybackCoordinator(audio, Task.Delay),
@@ -154,8 +159,11 @@ public class WorkstationTrackTests
     {
         var track = new Track { Name = "Original" };
         var stranger = new Track { Name = "Other" };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", new ProjectData { Tracks = [track] }))
+        };
         var saves = new DelayedProjectFileService();
         saves.Release();
         var vm = new WorkstationPageVM(source, new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
@@ -194,6 +202,7 @@ public class WorkstationTrackTests
         Assert.That(ProjectDataSerializer.Deserialize(saves.LatestJson!).Tracks, Has.Count.EqualTo(1));
         await vm.DeactivateAsync();
     }
+
     [Test]
     public async Task ImportIsUnavailableWithoutRequiredServices()
     {
@@ -234,7 +243,7 @@ public class WorkstationTrackTests
             Assert.That(vm.CanAddTrack, Is.True);
 
             vm.AddSampleTrackCommand.Execute(null);
-        { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
+            { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
             Assert.That(vm.Tracks.Single().SelectedSampleFileName, Is.EqualTo("kick.wav"));
             Assert.That(vm.Tracks.Single().Samples, Is.Empty);
             await vm.DeactivateAsync();
@@ -478,6 +487,7 @@ public class WorkstationTrackTests
         }
         finally { Directory.Delete(root.FullName, true); }
     }
+
     [Test]
     public async Task SelectionUpdatesPlacedSamplesAndPlaybackWithoutMovingNodes()
     {
@@ -690,7 +700,7 @@ public class WorkstationTrackTests
             await vm.LoadAsync(projectPath, CancellationToken.None);
             vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true;
             vm.AddSampleTrackCommand.Execute(null);
-        { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
+            { if (vm.SampleFiles.FirstOrDefault() is { } selectedFile) vm.SelectSample(vm.Tracks.Last(), selectedFile); }
             var track = vm.Tracks.Single();
             Assert.That(track.SelectedSampleFileName, Is.EqualTo("a.wav"));
             Assert.That(track.Addition, Is.EqualTo("None"));

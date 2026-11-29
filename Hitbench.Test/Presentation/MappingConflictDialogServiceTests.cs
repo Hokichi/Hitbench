@@ -1,13 +1,14 @@
-using System.Windows.Threading;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services.Dialogs;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class MappingConflictDialogServiceTests
 {
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void DialogReturnsImmutableChoicesOrCancellation(bool cancel)
     {
         using var cancellation = new CancellationTokenSource();

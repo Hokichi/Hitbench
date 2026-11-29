@@ -141,6 +141,7 @@ public class OHsSkinDefaultsServiceTests
         }
         finally { Directory.Delete(root, true); }
     }
+
     [Test]
     public async Task ChangedSkinReplacesCacheAndDisablingPreservesIt()
     {

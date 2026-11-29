@@ -1,6 +1,8 @@
-using Newtonsoft.Json.Linq;
 using Hitbench.Services.ProjectFiles;
+using Newtonsoft.Json.Linq;
+
 namespace Hitbench.Test.Services;
+
 public sealed class TrackCollapseCompatibilityTests
 {
     [Test]
@@ -11,6 +13,10 @@ public sealed class TrackCollapseCompatibilityTests
         Assert.That(saved.Property("IsCollapsed"), Is.Null);
         Assert.That(saved["Tracks"]!.Select(t => t["IsCollapsed"]!.Value<bool>()), Is.EqualTo(new[] { true, false, true }));
     }
-    [TestCase("null")][TestCase("1")][TestCase("\"true\"")][TestCase("[]")]
+
+    [TestCase("null")]
+    [TestCase("1")]
+    [TestCase("\"true\"")]
+    [TestCase("[]")]
     public void InvalidTrackCollapseIsRejected(string value) => Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize("{\"Tracks\":[{\"IsCollapsed\":" + value + "}]}"));
 }

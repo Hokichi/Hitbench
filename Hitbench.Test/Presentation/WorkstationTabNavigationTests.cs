@@ -1,3 +1,7 @@
+using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Helpers;
+using Hitbench.ViewModels.Shell;
+using Hitbench.Views.Pages;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -5,10 +9,6 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using Track = Hitbench.Core.Entities.Track;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Resources.Helpers;
-using Hitbench.ViewModels.Shell;
-using Hitbench.Views.Pages;
 
 namespace Hitbench.Test.Presentation;
 

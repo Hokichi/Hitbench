@@ -1,7 +1,7 @@
-using System.Numerics;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
+using System.Numerics;
 
 namespace Hitbench.Test.Services;
 
@@ -29,8 +29,10 @@ public class OHsMidiImportMapperTests
     }
 
     private readonly OHsMidiImportMapper mapper = new();
+
     internal static OHsMidiImportSource Source(long tick = 1920, bool explicitTempo = true) => new("song.mid", 480, explicitTempo,
         [new(0, 500000, 0)], [new(0, 1, "Piano", [new(60, tick, (BigInteger)tick * 500000)])], 0, []);
+
     private static UninheritedPoint[] Points(params (int Offset, int Bpm)[] values) => values.Select(p => new UninheritedPoint { Offset = p.Offset, BPM = p.Bpm }).ToArray();
 
     [TestCase(OHsMidiImportMode.AsIs, 2000)]

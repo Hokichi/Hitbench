@@ -1,6 +1,6 @@
 using System.Windows;
-using System.Windows.Threading;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 

@@ -1,11 +1,10 @@
-using Hitbench.Test;
+using Hitbench.Core.Entities;
+using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.DataModels;
+using Hitbench.Views.Pages;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Core.Entities;
-using Hitbench.Resources.DataModels;
-using Hitbench.Views.Pages;
 
 namespace Hitbench.Test.Presentation;
 

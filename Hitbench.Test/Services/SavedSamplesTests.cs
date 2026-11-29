@@ -5,6 +5,7 @@ namespace Hitbench.Test.Services;
 public sealed class SavedSamplesTests
 {
     private string root = null!, app = null!, project = null!, sample = null!;
+
     [SetUp]
     public void SetUp()
     {
@@ -15,6 +16,7 @@ public sealed class SavedSamplesTests
         sample = Path.Combine(samples.FullName, "kick.wav");
         File.WriteAllBytes(sample, [1, 4, 9, 16]);
     }
+
     [TearDown] public void TearDown() => Directory.Delete(root, true);
 
     [Test]
@@ -43,7 +45,9 @@ public sealed class SavedSamplesTests
         Assert.That(Directory.Exists(Path.Combine(saved.FullName, "KICK.wav")), Is.True);
     }
 
-    [TestCase("../kick.wav")][TestCase("C:/kick.wav")][TestCase("kick.flac")]
+    [TestCase("../kick.wav")]
+    [TestCase("C:/kick.wav")]
+    [TestCase("kick.flac")]
     public void SaveRejectsUnsafePaths(string name) =>
         Assert.ThrowsAsync<ArgumentException>(() => new SampleFileService(app).SaveAsync(project, name, default));
 
@@ -60,7 +64,8 @@ public sealed class SavedSamplesTests
         finally { Directory.Delete(linked); }
     }
 
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void InterruptedSavePublishesNothing(bool cancel)
     {
         using var cancellation = new CancellationTokenSource();

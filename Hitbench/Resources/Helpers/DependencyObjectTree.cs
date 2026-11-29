@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 
@@ -59,5 +58,3 @@ public static class DependencyObjectTree
         return false;
     }
 }
-
-

@@ -11,5 +11,6 @@ internal static class OHsMidiTestData
         file.Write(stream, format: tracks.Length == 1 ? MidiFileFormat.SingleTrack : MidiFileFormat.MultiTrack,
             settings: new WritingSettings { TextEncoding = System.Text.Encoding.UTF8 }); stream.Position = 0; return stream;
     }
+
     public static TrackChunk Track(params MidiEvent[] events) => new(events);
 }

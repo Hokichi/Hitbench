@@ -1,4 +1,3 @@
-using Hitbench.Core.Entities;
 using System.Windows;
 using System.Windows.Media;
 
@@ -35,7 +34,7 @@ public sealed partial class BeatGridView
                     var rect = RetainedBounds(GetDisplayedSampleBounds(sample));
                     if (rect.IsEmpty) continue;
                     rect = Inset(rect);
-                    OHsSampleNodeDrawing.Draw(context,marker, selectedLayer ? selectedBorder : nodeBorder, rect);
+                    OHsSampleNodeDrawing.Draw(context, marker, selectedLayer ? selectedBorder : nodeBorder, rect);
                 }
             if (Samples is not null)
                 foreach (var sample in visible)
@@ -45,9 +44,9 @@ public sealed partial class BeatGridView
                     if (bounds.IsEmpty) continue;
                     var rect = Inset(bounds);
                     if (ReferenceEquals(PressedSample, sample) && pressed is not null)
-                        OHsSampleNodeDrawing.Draw(context,null, new Pen(pressed, 2), rect);
+                        OHsSampleNodeDrawing.Draw(context, null, new Pen(pressed, 2), rect);
                     if (selectedLayer && selectionCue is not null)
-                        OHsSampleNodeDrawing.Draw(context,null, selectedBorder, rect);
+                        OHsSampleNodeDrawing.Draw(context, null, selectedBorder, rect);
                 }
         }
         if (DragPreviewTimestamps is { } previews)
@@ -65,6 +64,7 @@ public sealed partial class BeatGridView
             }
         context.Pop();
     }
+
     private void DrawFeedback(DrawingContext context)
     {
         context.PushClip(new RectangleGeometry(new Rect(RenderSize)));
@@ -83,7 +83,8 @@ public sealed partial class BeatGridView
             var previewBacking = highContrast ? SystemColors.WindowBrush :
                 TryFindResource("Brush.Background.Surface") as Brush ?? SystemColors.WindowBrush;
             var previewBorder = new Pen(highContrast ? SystemColors.WindowTextBrush :
-                TryFindResource("Brush.Text.Primary") as Brush ?? SystemColors.WindowTextBrush, 1) { DashStyle = DashStyles.Dash };
+                TryFindResource("Brush.Text.Primary") as Brush ?? SystemColors.WindowTextBrush, 1)
+            { DashStyle = DashStyles.Dash };
             OHsSampleNodeDrawing.Draw(context, null, new Pen(previewBacking, 3), rect);
             OHsSampleNodeDrawing.Draw(context, null, previewBorder, rect);
             if (pressedInterval is not null && pressed is not null)

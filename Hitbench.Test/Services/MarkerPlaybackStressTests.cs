@@ -1,6 +1,6 @@
-using System.Diagnostics;
-using NAudio.Wave;
 using Hitbench.Services;
+using NAudio.Wave;
+using System.Diagnostics;
 
 namespace Hitbench.Test.Services;
 
@@ -61,7 +61,7 @@ public class MarkerPlaybackStressTests
         allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
         Array.Sort(elapsed);
         var range = schedule.GetOverlappingRange(seconds * 44100L, seconds * 44100L + 64);
-        TestContext.Out.WriteLine($"tracks={tracks}; seconds={seconds}; placements={events.Length}; candidates={range.End-range.Start}; p95={elapsed[950]:F4}ms; p99={elapsed[990]:F4}ms; max={elapsed[^1]:F4}ms; bytes={allocated}; runtime={Environment.Version}");
+        TestContext.Out.WriteLine($"tracks={tracks}; seconds={seconds}; placements={events.Length}; candidates={range.End - range.Start}; p95={elapsed[950]:F4}ms; p99={elapsed[990]:F4}ms; max={elapsed[^1]:F4}ms; bytes={allocated}; runtime={Environment.Version}");
         Assert.That(allocated, Is.Zero);
     }
 

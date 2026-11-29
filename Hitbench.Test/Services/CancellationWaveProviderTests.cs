@@ -1,5 +1,6 @@
-using NAudio.Wave;
 using Hitbench.Services;
+using NAudio.Wave;
+
 namespace Hitbench.Test.Services;
 
 public class CancellationWaveProviderTests
@@ -15,6 +16,7 @@ public class CancellationWaveProviderTests
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => provider.Read(new byte[16], 0, 16));
     }
+
     [Test]
     public void Mp3EncoderFailureIsObserved()
     {

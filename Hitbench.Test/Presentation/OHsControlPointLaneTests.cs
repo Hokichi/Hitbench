@@ -1,6 +1,6 @@
-using System.Windows;
 using Hitbench.Resources.DataModels;
 using Hitbench.Views.Pages;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 

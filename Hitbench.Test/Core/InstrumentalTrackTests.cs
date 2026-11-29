@@ -14,6 +14,7 @@ public class InstrumentalTrackTests
         Assert.That(InstrumentalKeys.GetName(107), Is.EqualTo("B9"));
         Assert.That(InstrumentalKeys.TryGetIndex("C0", out _), Is.False);
     }
+
     [Test]
     public void DomainRejectsCollisionsWithoutMutation()
     {

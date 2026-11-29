@@ -1,6 +1,6 @@
+using Hitbench.Resources.CustomControls;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Hitbench.Resources.CustomControls;
 
 namespace Hitbench.Test.Presentation;
 
@@ -10,8 +10,11 @@ public sealed class StubBalloonComboBox : BalloonComboBox
     public int FocusRequests { get; private set; }
 
     protected override void SetMenuOpen(ContextMenu menu, bool isOpen) => PresentationRequests.Add((menu, isOpen));
+
     protected override void RestoreTriggerFocus() => FocusRequests++;
+
     public void Activate() => InvokeActionMenu();
+
     public void PressKey(Key key)
     {
         using var source = new InMemoryPresentationSource();

@@ -1,5 +1,6 @@
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
+
 namespace Hitbench.Test.Services;
 
 public class InstrumentalPlaybackEventsTests
@@ -11,6 +12,7 @@ public class InstrumentalPlaybackEventsTests
         var events = InstrumentalPlaybackEvents.Build(new Dictionary<string, string> { ["C4"] = "piano.wav" }, notes, 100, null, _ => 1, 1000);
         Assert.That(events.Select(e => e.Timestamp), Is.EqualTo(new[] { 100 }));
     }
+
     [Test]
     public void SharedLookupKeepsCanonicalCasingAndPlacementIdentity()
     {
@@ -23,6 +25,7 @@ public class InstrumentalPlaybackEventsTests
         Assert.That(events.Select(e => e.Id), Is.EqualTo(Enumerable.Range(1, 10000).Select(i => (long)i)));
         Assert.That(events.Select(e => e.Timestamp), Is.EqualTo(Enumerable.Range(0, 10000)));
     }
+
     [Test]
     public void ResolvesKeysIndividuallyAndDistinguishesUnknownAvailability()
     {

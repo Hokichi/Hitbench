@@ -22,11 +22,15 @@ public class HomePageVMTests
         }
         finally { vm.Deactivate(); }
     }
+
     [Test]
     public async Task MapsetInventoryCaptionKeepsFullCountWhileSearching()
     {
-        var vm = CreateVM(new StubHomeFolderService { Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot([
-            new FolderEntry("one", "one", default), new FolderEntry("two", "two", default)])) });
+        var vm = CreateVM(new StubHomeFolderService
+        {
+            Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot([
+            new FolderEntry("one", "one", default), new FolderEntry("two", "two", default)]))
+        });
         try
         {
             await vm.LoadAsync(default); await PresentAsync(vm);
@@ -182,6 +186,7 @@ public class HomePageVMTests
         Assert.That(vm.CanInteract, Is.False);
         Assert.That(vm.IsProcessing, Is.False);
     }
+
     [Test]
     public async Task ProcessingWaitsForCurrentViewportPresentation()
     {
@@ -202,6 +207,7 @@ public class HomePageVMTests
         Assert.That(vm.IsProcessing, Is.False);
         Assert.That(vm.CanInteract, Is.True);
     }
+
     private static HomePageVM CreateVM(StubHomeFolderService folders) =>
         new(folders, new StubAppSettingsService(), new StubInstallationDialogService(),
             new ImmediateUiScheduler(),

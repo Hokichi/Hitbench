@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.Services.ProjectFiles;
@@ -21,6 +20,7 @@ public class WorkstationNodeEditingTests
         vm.IsAdditionMode = true;
         Assert.That(vm.PlaceSample(first, 1500), Is.True);
     }
+
     [Test]
     public void SelectingNodesDisablesFollowingEvenForUnchangedSelection()
     {
@@ -31,6 +31,7 @@ public class WorkstationNodeEditingTests
         vm.ScrollWithMarker = true; vm.SelectNode(second, c, true);
         Assert.That(vm.ScrollWithMarker, Is.False);
     }
+
     [Test]
     public void InvalidSelectionAndClearingDoNotEnableFollowing()
     {
@@ -40,6 +41,7 @@ public class WorkstationNodeEditingTests
         vm.SetNodeSelection([a]); vm.ClearNodeSelection();
         Assert.That(vm.ScrollWithMarker, Is.False);
     }
+
     [Test]
     public void PlacingAndRestoringSelectionDisablesFollowing()
     {
@@ -51,6 +53,7 @@ public class WorkstationNodeEditingTests
         Assert.That(vm.SelectedSamples, Has.Count.EqualTo(1));
         Assert.That(vm.ScrollWithMarker, Is.False);
     }
+
     private WorkstationPageVM vm = null!;
     private StubWorkstationAudioService audio = null!;
     private DelayedProjectFileService saves = null!;

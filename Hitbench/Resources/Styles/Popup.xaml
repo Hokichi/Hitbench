@@ -29,7 +29,6 @@
                 <Grid.RowDefinitions>
                     <RowDefinition x:Name="HeaderRow" Height="61" />
                     <RowDefinition Height="*" />
-
                 </Grid.RowDefinitions>
 
                 <Grid x:Name="HeaderHost">
@@ -94,7 +93,6 @@
                 <Setter TargetName="PopupTitleText" Property="Visibility" Value="Visible" />
                 <Setter TargetName="PopupTitleContentPresenter" Property="Visibility" Value="Collapsed" />
             </Trigger>
-
         </ControlTemplate.Triggers>
     </ControlTemplate>
 

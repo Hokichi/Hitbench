@@ -1,14 +1,14 @@
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Data;
-using System.Windows.Controls.Primitives;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -108,6 +108,7 @@ public sealed class SampleLoaderPopupIntegrationTests
         Assert.That(((ListBox)popup.FindName("SelectedSamplesList")).Items.Cast<SampleBrowserEntry>(), Does.Contain(entry));
         Assert.That(Descendants(view.Root).OfType<TextBlock>().Any(block => Equals(block.ToolTip, entry.FullPath)), Is.True);
     }
+
     [TestCase(200d, 0)]
     [TestCase(180d, 1)]
     [TestCase(150d, 2)]
@@ -156,12 +157,14 @@ public sealed class SampleLoaderPopupIntegrationTests
         vm.ClearSelectedCommand.Execute(null);
         Assert.That(vm.SelectionAnnouncement, Is.EqualTo("0 samples selected"));
     }
+
     [Test]
     public void SampleBrowserUsesSharedPopupTemplateContract()
     {
         Assert.That(popup.Style, Is.SameAs(popup.FindResource("OHsSampleLoaderPopupStyle")));
         Assert.That(popup.Template, Is.SameAs(popup.FindResource("BasePopupTemplate")));
     }
+
     [Test]
     public void SpaceTogglesTheFocusedFileWithoutImporting()
     {
@@ -174,6 +177,7 @@ public sealed class SampleLoaderPopupIntegrationTests
         Assert.That(file.IsChecked, Is.False);
         Assert.That(completion, Is.Null);
     }
+
     [Test]
     public void FilteringThePreviewedFileRetainsItsBasketHighlight()
     {
@@ -186,6 +190,7 @@ public sealed class SampleLoaderPopupIntegrationTests
         Assert.That(basket.SelectedItem, Is.SameAs(file));
         Assert.That(vm.SelectedFile, Is.SameAs(file));
     }
+
     [Test]
     public void WaveformUsesExistingRendererAndSeparateTransportCommands()
     {
@@ -198,6 +203,7 @@ public sealed class SampleLoaderPopupIntegrationTests
         Assert.That(((BalloonButton)popup.FindName("PreviewButton")).Command, Is.SameAs(vm.PlayPreviewCommand));
         Assert.That(((BalloonButton)popup.FindName("StopPreviewButton")).Command, Is.SameAs(vm.StopPreviewCommand));
     }
+
     [Test]
     public void BasketUsesVirtualizedSelectionAndRemovalCommands()
     {
@@ -213,6 +219,7 @@ public sealed class SampleLoaderPopupIntegrationTests
         Assert.That(list.Items, Is.Empty);
         Assert.That(file.IsChecked, Is.False);
     }
+
     [Test]
     public void CompactLocationsDelegateTabWhileStandaloneCheckboxRemainsReachable()
     {
@@ -233,6 +240,7 @@ public sealed class SampleLoaderPopupIntegrationTests
         foreach (var control in Descendants(view.Root).OfType<Control>())
             Assert.That(control.IsTabStop, Is.EqualTo(control.Name is "AutoPlayCheckBox" or "ImportButton" or "ClearSelectedButton"), control.GetType().Name);
     }
+
     [Test]
     public void FolderSearchUsesExistingInputContract()
     {
@@ -244,14 +252,18 @@ public sealed class SampleLoaderPopupIntegrationTests
         input.SetCurrentValue(TextBox.TextProperty, "clap");
         Assert.That(vm.SearchText, Is.EqualTo("clap"));
     }
+
     private static ImmediateUiScheduler CreateScheduler()
     {
         var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
-        return new ImmediateUiScheduler { Invocation = (action, token) =>
+        return new ImmediateUiScheduler
+        {
+            Invocation = (action, token) =>
         {
             if (!dispatcher.CheckAccess()) return dispatcher.InvokeAsync(action, System.Windows.Threading.DispatcherPriority.DataBind, token).Task;
             token.ThrowIfCancellationRequested(); action(); return Task.CompletedTask;
-        } };
+        }
+        };
     }
 
     private SampleLoaderPopup popup = null!;
@@ -602,13 +614,13 @@ public sealed class SampleLoaderPopupIntegrationTests
     [Test]
     public void TimelineBindsBoundsPositionAndDisabledState()
     {
-        var waveform=(WaveformView)popup.FindName("PreviewWaveform");
-        Assert.That(waveform.IsEnabled,Is.False);
+        var waveform = (WaveformView)popup.FindName("PreviewWaveform");
+        Assert.That(waveform.IsEnabled, Is.False);
         UiTestPump.Run(vm.SelectAsync(file)); UiTestPump.Run(vm.SeekAsync(.35)); view.UpdateLayout();
-        Assert.That(waveform.Data,Is.SameAs(vm.Waveform));
-        Assert.That(waveform.Position,Is.EqualTo(TimeSpan.FromSeconds(.35)));
-        Assert.That(waveform.IsEnabled,Is.True);
-        Assert.That(((TextBlock)popup.FindName("PlaybackTimeTextBlock")).Text,Is.EqualTo(vm.PlaybackTimeText));
+        Assert.That(waveform.Data, Is.SameAs(vm.Waveform));
+        Assert.That(waveform.Position, Is.EqualTo(TimeSpan.FromSeconds(.35)));
+        Assert.That(waveform.IsEnabled, Is.True);
+        Assert.That(((TextBlock)popup.FindName("PlaybackTimeTextBlock")).Text, Is.EqualTo(vm.PlaybackTimeText));
     }
 
     [TestCase("Dark", FlowDirection.LeftToRight)]
@@ -638,14 +650,14 @@ public sealed class SampleLoaderPopupIntegrationTests
     [Test]
     public void KeyboardAndPointerTimelineChangesSeekWithoutImport()
     {
-        UiTestPump.Run(vm.SetCheckedAsync(file,true)); view.UpdateLayout();
+        UiTestPump.Run(vm.SetCheckedAsync(file, true)); view.UpdateLayout();
         UiTestPump.Run(popup.HandleWaveformKeyAsync(Key.Right));
-        Assert.That(vm.PlaybackPositionSeconds,Is.EqualTo(.01));
-        var waveform=(WaveformView)popup.FindName("PreviewWaveform");
-        Assert.That(waveform.SeekAt(waveform.ActualWidth*.6),Is.True);
+        Assert.That(vm.PlaybackPositionSeconds, Is.EqualTo(.01));
+        var waveform = (WaveformView)popup.FindName("PreviewWaveform");
+        Assert.That(waveform.SeekAt(waveform.ActualWidth * .6), Is.True);
         UiTestPump.Run(vm.SeekPreviewCommand.ExecutionTask!);
-        Assert.That(vm.PlaybackPositionSeconds,Is.EqualTo(.6).Within(.0001));
-        UiTestPump.Run(popup.HandleWaveformKeyAsync(Key.Enter)); Assert.That(completion,Is.Null);
+        Assert.That(vm.PlaybackPositionSeconds, Is.EqualTo(.6).Within(.0001));
+        UiTestPump.Run(popup.HandleWaveformKeyAsync(Key.Enter)); Assert.That(completion, Is.Null);
     }
 
     [Test]
@@ -668,14 +680,14 @@ public sealed class SampleLoaderPopupIntegrationTests
     [Test]
     public void ScrubPositionIsNotOverwrittenByMonitor()
     {
-        UiTestPump.Run(vm.SelectAsync(file)); UiTestPump.Run(vm.TogglePreviewCommand.ExecuteAsync(null));view.UpdateLayout();
-        var waveform=(WaveformView)popup.FindName("PreviewWaveform");
+        UiTestPump.Run(vm.SelectAsync(file)); UiTestPump.Run(vm.TogglePreviewCommand.ExecuteAsync(null)); view.UpdateLayout();
+        var waveform = (WaveformView)popup.FindName("PreviewWaveform");
         popup.BeginWaveformScrub(); popup.UpdateWaveformScrub(.6);
         UiTestPump.Run(vm.SeekAsync(.2)); view.UpdateLayout();
-        Assert.That(waveform.Position,Is.EqualTo(TimeSpan.FromSeconds(.6)));
+        Assert.That(waveform.Position, Is.EqualTo(TimeSpan.FromSeconds(.6)));
         UiTestPump.Run(popup.CompleteWaveformScrubAsync());
-        Assert.That(vm.PlaybackPositionSeconds,Is.EqualTo(.6));
-        Assert.That(BindingOperations.IsDataBound(waveform,WaveformView.PositionProperty),Is.True);
+        Assert.That(vm.PlaybackPositionSeconds, Is.EqualTo(.6));
+        Assert.That(BindingOperations.IsDataBound(waveform, WaveformView.PositionProperty), Is.True);
     }
 
     [TestCase(null, false)]

@@ -35,5 +35,3 @@ public partial class Icon : UserControl
         set => SetValue(ColorProperty, value);
     }
 }
-
-

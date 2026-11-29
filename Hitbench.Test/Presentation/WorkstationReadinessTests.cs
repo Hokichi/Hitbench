@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 
@@ -14,7 +13,8 @@ public class WorkstationReadinessTests
         {
             Load = (_, _) => Task.FromResult(new Hitbench.Core.Entities.WorkstationSource("map", "song", new Hitbench.Core.Entities.ProjectData
             {
-                UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = Enumerable.Range(0, count).Select(_ => new Hitbench.Core.Entities.Track()).ToList()
+                UninheritedPoints = TimingTestData.Points([0], [120]),
+                Tracks = Enumerable.Range(0, count).Select(_ => new Hitbench.Core.Entities.Track()).ToList()
             }))
         };
         var vm = new WorkstationPageVM(source,
@@ -49,6 +49,7 @@ public class WorkstationReadinessTests
         }
         finally { await vm.DeactivateAsync(); }
     }
+
     [TestCase(640, System.Windows.FlowDirection.LeftToRight), TestCase(900, System.Windows.FlowDirection.RightToLeft)]
     [Apartment(ApartmentState.STA), NonParallelizable]
     public void OverlayWaitsForTwoDistinctFrames(int width, System.Windows.FlowDirection direction)

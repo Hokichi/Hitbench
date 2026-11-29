@@ -10,8 +10,11 @@ public sealed class WorkstationTrackExtentCacheTests
     public async Task ExtentsReuseAggregateAndRemovingTallestRecomputes()
     {
         var first = new Track { IsCollapsed = true }; var second = new Track { IsCollapsed = true };
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map", "song", new ProjectData { Tracks = [first, second] })) },
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map", "song", new ProjectData { Tracks = [first, second] }))
+        },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler());
         await vm.LoadAsync("project.json", default);
         try

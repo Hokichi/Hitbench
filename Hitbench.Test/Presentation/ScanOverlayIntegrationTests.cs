@@ -1,15 +1,15 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services.Ui;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
@@ -18,7 +18,9 @@ namespace Hitbench.Test.Presentation;
 public class ScanOverlayIntegrationTests
 {
     private SynchronizationContext? previous;
-    [SetUp] public void SetUp()
+
+    [SetUp]
+    public void SetUp()
     {
         previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
@@ -33,6 +35,7 @@ public class ScanOverlayIntegrationTests
                 Source = new Uri($"/Hitbench;component/Resources/{resource}", UriKind.Relative)
             });
     }
+
     [TearDown] public void TearDown() => SynchronizationContext.SetSynchronizationContext(previous);
 
     [TestCase("Dark")]
@@ -43,12 +46,13 @@ public class ScanOverlayIntegrationTests
             new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative);
         var page = CreateSongPage();
         var song = new FolderEntry(@"C:\Songs\song", "song", DateTimeOffset.MinValue)
-            { Artist = "Artist", Title = "Title", DisplayName = "Artist - Title" };
+        { Artist = "Artist", Title = "Title", DisplayName = "Artist - Title" };
         var card = (Button)((DataTemplate)page.Resources["HomePageSongTemplate"]).LoadContent();
         card.DataContext = song;
         using var view = new InMemoryView(new Window
         {
-            Width = 400, Height = 240,
+            Width = 400,
+            Height = 240,
             Content = new UserControl { DataContext = page.DataContext, Content = card }
         });
         try
@@ -81,7 +85,8 @@ public class ScanOverlayIntegrationTests
         card.DataContext = song with { BackgroundPath = valid };
         using var view = new InMemoryView(new Window
         {
-            Width = 400, Height = 240,
+            Width = 400,
+            Height = 240,
             Content = new UserControl { DataContext = page.DataContext, Content = card }
         });
         try
@@ -113,7 +118,8 @@ public class ScanOverlayIntegrationTests
         card.DataContext = new FolderEntry(@"C:\Songs\song", "song", DateTimeOffset.MinValue) { Title = "Title" };
         using var view = new InMemoryView(new Window
         {
-            Width = 400, Height = 240,
+            Width = 400,
+            Height = 240,
             Content = new UserControl { DataContext = page.DataContext, Content = card }
         });
         try
@@ -142,10 +148,10 @@ public class ScanOverlayIntegrationTests
         var songs = new TaskCompletionSource<FolderSnapshot?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var readingSongs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var vm = new HomePageVM(new StubHomeFolderService
-            {
-                Find = _ => { started.SetResult(); return pending.Task; },
-                Songs = (_, token) => { readingSongs.SetResult(); return songs.Task.WaitAsync(token); }
-            },
+        {
+            Find = _ => { started.SetResult(); return pending.Task; },
+            Songs = (_, token) => { readingSongs.SetResult(); return songs.Task.WaitAsync(token); }
+        },
             new StubAppSettingsService { Load = _ => Task.FromResult(new AppSettings()) },
             new StubInstallationDialogService { Locate = _ => { picking.SetResult(); return picker.Task; } },
             new UiScheduler(Dispatcher.CurrentDispatcher),
@@ -196,11 +202,11 @@ public class ScanOverlayIntegrationTests
         var songs = new TaskCompletionSource<FolderSnapshot?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var vm = new HomePageVM(new StubHomeFolderService
-            {
-                Find = _ => configured ? throw new AssertionException("Saved path must not scan")
-                    : Task.FromResult(new OsuSearchResult(@"C:\osu", false)),
-                Songs = (_, token) => { reading.SetResult(); return songs.Task.WaitAsync(token); }
-            },
+        {
+            Find = _ => configured ? throw new AssertionException("Saved path must not scan")
+                : Task.FromResult(new OsuSearchResult(@"C:\osu", false)),
+            Songs = (_, token) => { reading.SetResult(); return songs.Task.WaitAsync(token); }
+        },
             new StubAppSettingsService { Load = _ => Task.FromResult(new AppSettings { MapsetsDirectory = configured ? @"C:\osu\Songs" : "" }) },
             new StubInstallationDialogService { Locate = _ => throw new AssertionException("Valid installation must not recover") },
             new UiScheduler(Dispatcher.CurrentDispatcher),

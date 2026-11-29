@@ -1,9 +1,9 @@
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.ProjectFiles;
 using Hitbench.Test.Presentation;
 using Hitbench.ViewModels.Shell.HomePage;
+using System.Diagnostics;
 
 namespace Hitbench.Test.Services;
 
@@ -47,7 +47,7 @@ public class HomeFolderPerformanceTests
                 Assert.That(page, Has.Count.EqualTo(64));
                 Assert.That(page[0].Name, Is.EqualTo($"{count - 1:D5}"));
                 var vm = new HomePageVM(folders, settings, new StubInstallationDialogService
-                    { Locate = _ => throw new AssertionException("Configured startup must not open picker") },
+                { Locate = _ => throw new AssertionException("Configured startup must not open picker") },
                     new ImmediateUiScheduler(),
                     new ProjectFileService(root.FullName), new WeakReferenceMessenger());
                 timer.Restart();
@@ -68,4 +68,3 @@ public class HomeFolderPerformanceTests
         finally { root.Delete(true); }
     }
 }
-

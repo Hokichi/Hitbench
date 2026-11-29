@@ -1,7 +1,7 @@
-using System.Windows.Threading;
 using Hitbench.Services;
 using Hitbench.Services.Dialogs;
 using Hitbench.ViewModels.Popups;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
@@ -10,8 +10,10 @@ namespace Hitbench.Test.Presentation;
 public sealed class SampleFileDialogServiceTests
 {
     private readonly List<StubSamplePreviewService> previews = [];
+
     [SetUp]
     public void Setup() => previews.Clear();
+
     private SampleLoaderPopupVM Create()
     {
         var browser = new StubSampleBrowserService();

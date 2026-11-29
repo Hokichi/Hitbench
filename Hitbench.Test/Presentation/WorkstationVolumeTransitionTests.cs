@@ -1,8 +1,8 @@
-using System.Windows;
-using System.Windows.Controls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
 using static Hitbench.Test.Presentation.VolumeWheelTests;
 
 namespace Hitbench.Test.Presentation;

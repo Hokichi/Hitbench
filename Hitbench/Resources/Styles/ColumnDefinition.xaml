@@ -5,6 +5,5 @@
         x:Key="BaseColumnDefinitionStyle"
         TargetType="ColumnDefinition" />
 
-<GridLength x:Key="OHsWorkstationColumnGap">12</GridLength>
+    <GridLength x:Key="OHsWorkstationColumnGap">12</GridLength>
 </ResourceDictionary>
-

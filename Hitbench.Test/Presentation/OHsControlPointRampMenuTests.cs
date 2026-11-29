@@ -1,8 +1,7 @@
-using Hitbench.Test;
-using System.Windows.Controls;
-using System.Windows.Input;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Helpers;
+using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -20,6 +19,7 @@ public class OHsControlPointRampMenuTests
         UiTestPump.Layout(lane, 1000, 200);
         Assert.That(zone.Curve, Is.SameAs(curve));
     }
+
     [Test]
     public void MenuConvertsBothWaysWithCapturedIdentityAndSharedStyle()
     {

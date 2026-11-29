@@ -13,6 +13,7 @@ public class NodePasteDialogServiceTests
         UiTestPump.Run(collision);
         Assert.That(collision.IsCompletedSuccessfully, Is.True);
     }
+
     [Test]
     public void CancelledCollisionDoesNotOpenDialog()
     {

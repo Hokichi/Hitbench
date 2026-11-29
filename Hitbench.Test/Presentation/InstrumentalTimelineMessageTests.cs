@@ -1,10 +1,9 @@
-using Hitbench.Test;
+using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
-using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
-using CommunityToolkit.Mvvm.Messaging;
 
 namespace Hitbench.Test.Presentation;
 
@@ -18,8 +17,11 @@ public sealed class InstrumentalTimelineMessageTests
         var dialogs = new StubInstrumentalTrackDialogService();
         var messages = new List<OHsInstrumentalTimelineSnapshot>();
         messenger.Register<OHsInstrumentalTimelineChangedMessage>(messages, (_, m) => messages.Add(m.Snapshot));
-        var owner = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
+        var owner = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) }))
+        },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
             messenger: messenger, instrumentDialogs: dialogs);
         dialogs.Arrangement = (data, _) =>
@@ -50,6 +52,7 @@ public sealed class InstrumentalTimelineMessageTests
         }
         finally { await owner.DeactivateAsync(); messenger.UnregisterAll(messages); }
     }
+
     [Test]
     public void PositionSnapshotsShareOwnedTiming()
     {

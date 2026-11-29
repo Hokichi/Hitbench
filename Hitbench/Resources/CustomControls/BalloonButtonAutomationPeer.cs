@@ -7,12 +7,15 @@ namespace Hitbench.Resources.CustomControls;
 public sealed class BalloonButtonAutomationPeer(BalloonButton owner) : FrameworkElementAutomationPeer(owner), IInvokeProvider
 {
     protected override string GetClassNameCore() => nameof(BalloonButton);
+
     protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
+
     protected override string GetNameCore()
     {
         var name = base.GetNameCore();
         return string.IsNullOrEmpty(name) ? owner.ButtonText ?? string.Empty : name;
     }
+
     public override object? GetPattern(PatternInterface patternInterface) =>
         patternInterface == PatternInterface.Invoke ? this : base.GetPattern(patternInterface);
 

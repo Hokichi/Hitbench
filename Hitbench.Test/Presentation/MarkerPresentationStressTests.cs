@@ -1,10 +1,9 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Media;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
-using System.Diagnostics;
 using Hitbench.Test.Services;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -17,8 +16,11 @@ public class MarkerPresentationStressTests
         var events = MarkerStressFixture.Create(tracks);
         var views = Enumerable.Range(0, tracks).Select(track => new BeatGridView
         {
-            Duration = TimeSpan.FromMinutes(5), ContentWidth = 10240, ViewportWidth = 640,
-            UninheritedPoints = TimingTestData.Points([0, 100000, 200000], [60, 120, 240]), PlaybackMarkerBrush = Brushes.White,
+            Duration = TimeSpan.FromMinutes(5),
+            ContentWidth = 10240,
+            ViewportWidth = 640,
+            UninheritedPoints = TimingTestData.Points([0, 100000, 200000], [60, 120, 240]),
+            PlaybackMarkerBrush = Brushes.White,
             Samples = events.Skip(track * 1000).Take(1000).Select(e => new Sample { Timestamp = e.Timestamp }).ToArray()
         }).ToArray();
         foreach (var view in views) { UiTestPump.Layout(view, 640, 72); view.PrepareDrawing(); }
@@ -40,8 +42,15 @@ public class MarkerPresentationStressTests
     [Test]
     public void RecycledTrackAndThemeUseCurrentGeometryAndMarker()
     {
-        var grid = new BeatGridView { Duration = TimeSpan.FromSeconds(10), ContentWidth = 640, ViewportWidth = 640,
-            UninheritedPoints = TimingTestData.Points([0], [120]), Position = TimeSpan.FromSeconds(1), PlaybackMarkerBrush = Brushes.White };
+        var grid = new BeatGridView
+        {
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 640,
+            ViewportWidth = 640,
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            Position = TimeSpan.FromSeconds(1),
+            PlaybackMarkerBrush = Brushes.White
+        };
         UiTestPump.Layout(grid, 640, 72);
         grid.PrepareDrawing();
         var old = grid.ContentDrawing;
@@ -52,11 +61,17 @@ public class MarkerPresentationStressTests
         Assert.That(grid.ContentDrawing, Is.Not.SameAs(old));
         Assert.That(grid.GetPlaybackMarkerX(), Is.EqualTo(64));
     }
+
     [Test]
     public void WaveformPositionRetainsContentAndViewportInvalidatesIt()
     {
-        var wave = new WaveformView { Data = new WaveformData(TimeSpan.FromSeconds(10), [.1f, .5f]),
-            ViewportWidth = 640, FontFamily = SystemFonts.MessageFontFamily, UninheritedPoints = TimingTestData.Points([0], [120]) };
+        var wave = new WaveformView
+        {
+            Data = new WaveformData(TimeSpan.FromSeconds(10), [.1f, .5f]),
+            ViewportWidth = 640,
+            FontFamily = SystemFonts.MessageFontFamily,
+            UninheritedPoints = TimingTestData.Points([0], [120])
+        };
         UiTestPump.Layout(wave, 640, 120);
         wave.PrepareDrawing();
         var content = wave.ContentDrawing;
@@ -71,8 +86,15 @@ public class MarkerPresentationStressTests
     [Test]
     public void TrackPositionRetainsContentAndSampleRevisionInvalidatesIt()
     {
-        var grid = new BeatGridView { Duration = TimeSpan.FromSeconds(10), ContentWidth = 640, ViewportWidth = 640,
-            UninheritedPoints = TimingTestData.Points([0], [120]), PlaybackMarkerBrush = Brushes.White, Samples = [new Sample { Timestamp = 100 }] };
+        var grid = new BeatGridView
+        {
+            Duration = TimeSpan.FromSeconds(10),
+            ContentWidth = 640,
+            ViewportWidth = 640,
+            UninheritedPoints = TimingTestData.Points([0], [120]),
+            PlaybackMarkerBrush = Brushes.White,
+            Samples = [new Sample { Timestamp = 100 }]
+        };
         UiTestPump.Layout(grid, 640, 72);
         grid.PrepareDrawing();
         var content = grid.ContentDrawing;

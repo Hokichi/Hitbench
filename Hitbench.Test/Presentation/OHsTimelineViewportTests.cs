@@ -24,7 +24,10 @@ public class OHsTimelineViewportTests
         Assert.That(OHsTimelineViewport.GetOverviewDragOffset(400, 1000, 500, 1000, -100, 900), Is.EqualTo(900));
     }
 
-    [TestCase(0)] [TestCase(-1)] [TestCase(double.NaN)] [TestCase(double.PositiveInfinity)]
+    [TestCase(0)]
+    [TestCase(-1)]
+    [TestCase(double.NaN)]
+    [TestCase(double.PositiveInfinity)]
     public void OverviewRejectsInvalidGeometry(double width)
     {
         Assert.That(OHsTimelineViewport.GetOverviewBounds(0, 200, width, 500), Is.EqualTo((0d, 0d)));
@@ -34,7 +37,9 @@ public class OHsTimelineViewportTests
         Assert.That(OHsTimelineViewport.GetOverviewOffset(double.NaN, 500, 1000, 200, 0, 800), Is.Null);
     }
 
-    [TestCase(0, -100)] [TestCase(5, 400)] [TestCase(10, 900)]
+    [TestCase(0, -100)]
+    [TestCase(5, 400)]
+    [TestCase(10, 900)]
     public void StaticCoordinatesKeepPlaybackAtCenter(double seconds, double offset)
     {
         Assert.That(OHsTimelineViewport.GetHorizontalBounds(1000, 200, 100), Is.EqualTo((-100d, 900d)));
@@ -52,7 +57,9 @@ public class OHsTimelineViewportTests
         Assert.That(OHsTimelineViewport.GetDragOffset(400, 0, -1000, -100, 900), Is.EqualTo(900));
     }
 
-    [TestCase(0)] [TestCase(double.NaN)] [TestCase(double.PositiveInfinity)]
+    [TestCase(0)]
+    [TestCase(double.NaN)]
+    [TestCase(double.PositiveInfinity)]
     public void InvalidWidthDoesNotProduceScrollOrSeek(double width)
     {
         Assert.That(OHsTimelineViewport.GetHorizontalBounds(width, 200, 100), Is.EqualTo((0d, 0d)));

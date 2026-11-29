@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
@@ -65,11 +64,14 @@ public sealed class WorkstationSampleImportTests
     public async Task FailureInMiddleStillImportsRemainingFiles()
     {
         List<string> attempted = [];
-        var files = new StubSampleFileService([]) { Import = (_, source, _) =>
+        var files = new StubSampleFileService([])
+        {
+            Import = (_, source, _) =>
         {
             attempted.Add(source);
             return source == "b.ogg" ? Task.FromException<string>(new IOException("Access denied")) : Task.FromResult(source);
-        } };
+        }
+        };
         var vm = await Ready(files, new StubSampleFileDialogService(new[] { "a.wav", "b.ogg", "c.mp3" }));
         files.List = (_, _) => Task.FromResult<IReadOnlyList<string>>(["a.wav", "c.mp3"]);
         Assert.That(await vm.ImportSamplesAsync(), Is.EqualTo(new[] { "a.wav", "c.mp3" }));
@@ -94,11 +96,14 @@ public sealed class WorkstationSampleImportTests
     public async Task PausePrecedesSelectionAndDoesNotAutoResume()
     {
         var audio = new StubWorkstationAudioService();
-        var dialog = new StubSampleFileDialogService(Array.Empty<string>()) { Selection = _ =>
+        var dialog = new StubSampleFileDialogService(Array.Empty<string>())
+        {
+            Selection = _ =>
         {
             Assert.That(audio.Snapshot.IsPlaying, Is.False);
             return Task.FromResult<IReadOnlyList<string>>([]);
-        } };
+        }
+        };
         var vm = await Ready(new([]), dialog, audio);
         audio.Play();
         await vm.ImportSamplesAsync();

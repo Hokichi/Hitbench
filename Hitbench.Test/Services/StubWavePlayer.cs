@@ -16,6 +16,7 @@ public sealed class StubWavePlayer : IWavePlayer, IWavePosition
             playbackStopped -= value;
         }
     }
+
     public PlaybackState PlaybackState { get; private set; }
     public WaveFormat OutputWaveFormat { get; private set; } = WaveFormat.CreateIeeeFloatWaveFormat(44_100, 2);
     public float Volume { get; set; } = 1;
@@ -47,7 +48,9 @@ public sealed class StubWavePlayer : IWavePlayer, IWavePosition
         if (FailPlayback) throw new InvalidOperationException("Cannot start device");
         PlaybackState = PlaybackState.Playing;
     }
+
     public void Pause() => PlaybackState = PlaybackState.Paused;
+
     public void Stop()
     {
         if (FailStop) throw new IOException("stop failed");

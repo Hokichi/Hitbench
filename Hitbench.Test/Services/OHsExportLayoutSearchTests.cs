@@ -84,7 +84,9 @@ public class OHsExportLayoutSearchTests
         Assert.That(layout.SelectMany(b => b.Values).Count(a => a.IsNativeFallback), Is.EqualTo(1));
     }
 
-    [TestCase(1)] [TestCase(2)] [TestCase(3)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
     public void OccupiedNormalFamiliesRespectCapacity(int capacity)
     {
         var recipes = Recipes([Voice("a.wav")], [Voice("b.wav", "Soft")], [Voice("c.wav", "Drum")],

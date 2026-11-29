@@ -1,5 +1,7 @@
 using System.Globalization;
+
 namespace Hitbench.Test.Services;
+
 public static class OHsExportPlaybackOracle
 {
     public static float[] Render(string osuText, Func<string, Hitbench.Services.DecodedAudio> resolveOutput, long frameCount, Func<string, Hitbench.Services.DecodedAudio>? resolveNative = null)
@@ -19,6 +21,7 @@ public static class OHsExportPlaybackOracle
         }
         return output.Select(v => (float)Math.Clamp(v, -1, 1)).ToArray();
     }
+
     public static IReadOnlyList<(int Timestamp, int Set, string Type, int Index, int Volume)> Resolve(string osuText)
     {
         var timing = new List<(decimal Time, int Set, int Index, int Volume)>();

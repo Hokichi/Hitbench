@@ -12,7 +12,7 @@ public sealed class HomeInlineProjectCreationTests
     {
         var pending = new TaskCompletionSource<IReadOnlySet<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var files = new StubProjectFileService((_, _, _) => throw new AssertionException("Unexpected save"))
-            { GetNames = _ => pending.Task };
+        { GetNames = _ => pending.Task };
         var vm = Create((_, _, _) => throw new AssertionException("Unexpected save"), new WeakReferenceMessenger(), files);
         try
         {
@@ -123,6 +123,7 @@ public sealed class HomeInlineProjectCreationTests
     }
 
     internal static readonly FolderEntry Mapset = new(@"C:\Songs\Selected", "Selected", default);
+
     internal static HomePageVM Create(Func<DirectoryInfo, string, CancellationToken, Task<string>> save,
         WeakReferenceMessenger messenger, StubProjectFileService? files = null) =>
         new(new StubHomeFolderService(), new StubAppSettingsService(), new StubInstallationDialogService(),

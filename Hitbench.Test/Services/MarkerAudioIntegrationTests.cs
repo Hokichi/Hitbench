@@ -1,9 +1,8 @@
-using Hitbench.Test;
-using NAudio.Wave;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.Test.Presentation;
 using Hitbench.ViewModels.Shell;
+using NAudio.Wave;
 
 namespace Hitbench.Test.Services;
 
@@ -20,7 +19,8 @@ public class MarkerAudioIntegrationTests
         {
             Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song.wav", new ProjectData
             {
-                UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [new Track
+                UninheritedPoints = TimingTestData.Points([0], [120]),
+                Tracks = [new Track
                 {
                     Samples = [new Sample { FileName = "hit.wav", Timestamp = 10 }]
                 }]
@@ -42,7 +42,7 @@ public class MarkerAudioIntegrationTests
             Assert.That(ReadFrame(players[^1]), Is.EqualTo(new[] { .6f, .6f }).Within(.0001));
             vm.RefreshPlayback();
             await vm.SeekCommand.ExecuteAsync(TimeSpan.Zero);
-            Assert.That(ReadFrame(players[^1]), Is.EqualTo(new[] { .2f,.2f }).Within(.0001));
+            Assert.That(ReadFrame(players[^1]), Is.EqualTo(new[] { .2f, .2f }).Within(.0001));
         }
         finally { await vm.DeactivateAsync(); }
     }

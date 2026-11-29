@@ -1,15 +1,19 @@
-using System.Windows;
-using System.Windows.Controls;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+
 namespace Hitbench.Test.Presentation;
+
 [Apartment(ApartmentState.STA), NonParallelizable]
 public class HomeMapsetsDirectoryIntegrationTests
 {
-    [TestCase(false, false)] [TestCase(true, false)] [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
     public void LocationActionsFollowInventory(bool resolved, bool populated)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -19,7 +23,8 @@ public class HomeMapsetsDirectoryIntegrationTests
         var page = new HomePage(vm);
         var window = new Window { Content = page, Width = 1280, Height = 720 };
         using var view = new InMemoryView(window);
-        try {
+        try
+        {
             UiTestPump.Run(page.LoadSongsPresentationAsync(default)); view.UpdateLayout();
             var center = (BalloonButton)page.FindName("LocateOsuFolderButton");
             var toolbar = (BalloonButton)page.FindName("LocateMapsetsDirectoryButton");
@@ -30,6 +35,7 @@ public class HomeMapsetsDirectoryIntegrationTests
             Assert.That(center.ButtonText, Is.EqualTo("Locate osu! folder"));
             Assert.That(((TextBlock)page.FindName("NoMapsetsText")).IsVisible, Is.EqualTo(resolved && !populated));
             Assert.That(toolbar.ToolTip, Is.EqualTo("Locate mapset folder"));
-        } finally { page.Deactivate(); window.Close(); }
+        }
+        finally { page.Deactivate(); window.Close(); }
     }
 }

@@ -1,5 +1,5 @@
-using Newtonsoft.Json.Linq;
 using Hitbench.Services.FileSystem;
+using Newtonsoft.Json.Linq;
 
 namespace Hitbench.Test.Services;
 
@@ -44,6 +44,7 @@ public sealed class AppSettingsVolumeTests
         }
         finally { directory.Delete(true); }
     }
+
     [TestCase("{}", 100)]
     [TestCase("{\"volume\":null}", 100)]
     [TestCase("{\"volume\":42.9}", 42)]

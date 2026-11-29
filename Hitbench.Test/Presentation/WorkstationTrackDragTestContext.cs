@@ -1,11 +1,10 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -49,7 +48,9 @@ public sealed class WorkstationTrackDragTestContext : IDisposable
     }
 
     public OHsWorkstationTrackRow Row(int index) => Descendants<OHsWorkstationTrackRow>((DependencyObject)List.ItemContainerGenerator.ContainerFromIndex(index)).Single();
+
     public Point PointOn(OHsWorkstationTrackRow row) => row.TranslatePoint(new Point(2, 2), Owner);
+
     public Point Start(int index = 0)
     {
         var row = Row(index); var point = PointOn(row);
@@ -58,12 +59,14 @@ public sealed class WorkstationTrackDragTestContext : IDisposable
         View.UpdateLayout();
         return point;
     }
+
     public static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         if (root is T value) yield return value;
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
             foreach (var child in Descendants<T>(VisualTreeHelper.GetChild(root, i))) yield return child;
     }
+
     public void Dispose()
     {
         Owner.Deactivate();

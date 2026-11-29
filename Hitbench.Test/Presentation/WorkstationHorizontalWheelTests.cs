@@ -1,16 +1,16 @@
-using System.Windows;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
 public class WorkstationHorizontalWheelTests
 {
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void PendingSeeksCoalesceAndResetDropsQueuedIntent(bool cancel)
     {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -43,6 +43,7 @@ public class WorkstationHorizontalWheelTests
         }
         finally { release.TrySetResult(); UiTestPump.Run(timeline.CancelNavigationAsync()); UiTestPump.Run(vm.DeactivateAsync()); }
     }
+
     [SetUp]
     public void Setup() => new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
 
@@ -69,7 +70,8 @@ public class WorkstationHorizontalWheelTests
         finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void StaticUserScrollingSeeksAndDraggingMovesTracksInPointerDirection(bool playing)
     {
         var audio = new StubWorkstationAudioService();

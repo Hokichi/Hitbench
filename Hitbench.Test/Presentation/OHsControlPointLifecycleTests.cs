@@ -1,12 +1,11 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Messages;
 using Hitbench.Views.Pages;
 using Hitbench.Views.Popups;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -104,7 +103,7 @@ public class OHsControlPointLifecycleTests
             var input = (TextBox)editor.VolumeControl.Template.FindName("PART_TextBox", editor.VolumeControl);
             input.SelectAll();
             input.RaiseEvent(new TextCompositionEventArgs(Keyboard.PrimaryDevice, new TextComposition(InputManager.Current, input, "5"))
-                { RoutedEvent = TextCompositionManager.PreviewTextInputEvent });
+            { RoutedEvent = TextCompositionManager.PreviewTextInputEvent });
             input.Text = "5";
             using var source = new InMemoryPresentationSource();
             editor.VolumeControl.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
@@ -120,7 +119,8 @@ public class OHsControlPointLifecycleTests
         finally { UiTestPump.Run(owner.DeactivateAsync()); }
     }
 
-    [TestCase(4000)][TestCase(5000)]
+    [TestCase(4000)]
+    [TestCase(5000)]
     public void OffscreenAnchorClosesPopupAndDeactivatedOwnerClearsPendingWork(double offset)
     {
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new() { Timestamp = 500 }, new() { Timestamp = 4000 }] };

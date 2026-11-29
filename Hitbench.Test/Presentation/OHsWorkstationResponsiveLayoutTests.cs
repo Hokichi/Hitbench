@@ -1,15 +1,17 @@
-using System.Windows;
-using System.Windows.Data;
 using Hitbench.Core.Entities;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Data;
 
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class OHsWorkstationResponsiveLayoutTests
 {
-    [TestCase(700, 240)][TestCase(200, 240)][TestCase(700, 100)]
+    [TestCase(700, 240)]
+    [TestCase(200, 240)]
+    [TestCase(700, 100)]
     public void SuppliedSideColumnDeterminesTimelineViewport(double width, double side)
     {
         new VolumeWheelTests().SetUp();
@@ -26,6 +28,7 @@ public sealed class OHsWorkstationResponsiveLayoutTests
         }
         finally { list.Deactivate(); UiTestPump.Run(vm.DeactivateAsync()); }
     }
+
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
         yield return root;

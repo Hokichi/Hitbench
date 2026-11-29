@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
@@ -11,7 +10,8 @@ namespace Hitbench.Test.Presentation;
 
 public sealed class WorkstationInstrumentalFolderTests
 {
-    [TestCase("RB/C3.wav")][TestCase(@"RB\C3.wav")]
+    [TestCase("RB/C3.wav")]
+    [TestCase(@"RB\C3.wav")]
     public void FolderAndNestedMappingsRoundTripWithoutMigratingLegacy(string reference)
     {
         var project = new ProjectData { Tracks = [new InstrumentalTrack { FolderName = "RB", KeyFiles = new() { ["C3"] = reference } }] };
@@ -21,11 +21,14 @@ public sealed class WorkstationInstrumentalFolderTests
         Assert.That(legacy.FolderName, Is.Empty); Assert.That(legacy.KeyFiles["C3"], Is.EqualTo("old.wav"));
     }
 
-    [TestCase("../outside")][TestCase("CON")][TestCase("Piano/Soft")]
+    [TestCase("../outside")]
+    [TestCase("CON")]
+    [TestCase("Piano/Soft")]
     public void UnsafePersistedFolderIsRejected(string folder) => Assert.Throws<InvalidDataException>(() =>
         ProjectDataSerializer.Deserialize("{\"Tracks\":[{\"Kind\":\"Instrumental\",\"FolderName\":\"" + folder + "\"}]}"));
 
-    [Test] public async Task FirstMappingCopiesRootSampleAndRenameRewritesOnlyOwnedReferences()
+    [Test]
+    public async Task FirstMappingCopiesRootSampleAndRenameRewritesOnlyOwnedReferences()
     {
         var root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         var track = new InstrumentalTrack { Name = "R&B" };
@@ -59,7 +62,8 @@ public sealed class WorkstationInstrumentalFolderTests
         finally { await owner.DeactivateAsync(); Directory.Delete(root, true); }
     }
 
-    [Test] public async Task FailedRenamePreservesAcceptedNameAndMapping()
+    [Test]
+    public async Task FailedRenamePreservesAcceptedNameAndMapping()
     {
         var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = "Piano/C3.wav" } };
         var files = new StubSampleFileService(["Piano/C3.wav"]) { FolderRename = (_, _, _, _, _) => Task.FromException<string>(new IOException("move failed")) };
@@ -75,7 +79,8 @@ public sealed class WorkstationInstrumentalFolderTests
         finally { await owner.DeactivateAsync(); }
     }
 
-    [Test] public async Task ReturningToAcceptedNameCancelsPendingRename()
+    [Test]
+    public async Task ReturningToAcceptedNameCancelsPendingRename()
     {
         var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = "Piano/C3.wav" } };
         var owner = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
@@ -89,7 +94,8 @@ public sealed class WorkstationInstrumentalFolderTests
         finally { await owner.DeactivateAsync(); }
     }
 
-    [Test] public async Task PendingFolderRenameGatesSampleOperationsUntilSettled()
+    [Test]
+    public async Task PendingFolderRenameGatesSampleOperationsUntilSettled()
     {
         var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano" };
         var owner = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
@@ -106,7 +112,8 @@ public sealed class WorkstationInstrumentalFolderTests
         finally { await owner.DeactivateAsync(); }
     }
 
-    [Test] public async Task AnotherNameEditRestartsDebounceBeforeMovingFolder()
+    [Test]
+    public async Task AnotherNameEditRestartsDebounceBeforeMovingFolder()
     {
         var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var second = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

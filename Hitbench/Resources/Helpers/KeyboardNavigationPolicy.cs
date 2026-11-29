@@ -13,6 +13,7 @@ public static class KeyboardNavigationPolicy
             (element, _) => element.CoerceValue(KeyboardNavigation.IsTabStopProperty)));
 
     public static bool GetSuppressTabNavigation(DependencyObject element) => (bool)element.GetValue(SuppressTabNavigationProperty);
+
     public static void SetSuppressTabNavigation(DependencyObject element, bool value) => element.SetValue(SuppressTabNavigationProperty, value);
 
     internal static void BindSuppressionScope(DependencyObject target, DependencyObject? owner)
@@ -20,7 +21,9 @@ public static class KeyboardNavigationPolicy
         if (owner is null) BindingOperations.ClearBinding(target, SuppressTabNavigationProperty);
         else BindingOperations.SetBinding(target, SuppressTabNavigationProperty, new Binding
         {
-            Source = owner, Path = new PropertyPath(SuppressTabNavigationProperty), Mode = BindingMode.OneWay
+            Source = owner,
+            Path = new PropertyPath(SuppressTabNavigationProperty),
+            Mode = BindingMode.OneWay
         });
     }
 
@@ -29,6 +32,7 @@ public static class KeyboardNavigationPolicy
         new FrameworkPropertyMetadata(false, (element, _) => element.CoerceValue(KeyboardNavigation.IsTabStopProperty)));
 
     public static bool GetAllowTabNavigation(DependencyObject element) => (bool)element.GetValue(AllowTabNavigationProperty);
+
     public static void SetAllowTabNavigation(DependencyObject element, bool value) => element.SetValue(AllowTabNavigationProperty, value);
 
     [ModuleInitializer]

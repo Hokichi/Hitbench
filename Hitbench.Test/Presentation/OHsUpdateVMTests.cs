@@ -22,6 +22,7 @@ public sealed class OHsUpdateVMTests
         Assert.That(vm.CanDownload, Is.True);
         await vm.DeactivateAsync();
     }
+
     [Test]
     public async Task DeactivatedOwnerCannotStartDiscovery()
     {
@@ -30,6 +31,7 @@ public sealed class OHsUpdateVMTests
         await vm.CheckAsync(default);
         Assert.That(vm.IsUpdateAvailable, Is.False);
     }
+
     [Test]
     public async Task ChecksOnceAndCancelledDialogNeverRestarts()
     {
@@ -47,6 +49,7 @@ public sealed class OHsUpdateVMTests
         await vm.DeactivateAsync();
         Assert.That(vm.CanDownload, Is.False);
     }
+
     [Test]
     public async Task DiscoveryFailureDoesNotEscapeOrExposeUpdate()
     {

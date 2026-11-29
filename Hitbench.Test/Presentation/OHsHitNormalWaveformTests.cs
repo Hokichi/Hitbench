@@ -1,5 +1,4 @@
 using Hitbench.Core.Entities;
-using Hitbench.Resources.DataModels;
 using Hitbench.ViewModels.Popups;
 
 namespace Hitbench.Test.Presentation;
@@ -68,12 +67,15 @@ public class OHsHitNormalWaveformTests
     {
         var release = new TaskCompletionSource<WaveformData>();
         var fresh = new WaveformData(TimeSpan.FromSeconds(1), [.9f]);
-        var vm = Create(new() { Waveform = (path, _) => Path.GetFileName(path) switch
+        var vm = Create(new()
+        {
+            Waveform = (path, _) => Path.GetFileName(path) switch
         {
             "a.wav" => release.Task,
             "b.wav" => Task.FromResult(fresh),
             _ => Task.FromException<WaveformData>(new IOException("Unreadable sample"))
-        } });
+        }
+        });
         await vm.InitializeAsync(default);
         var a = vm.CatalogSamples.Single(s => s.Path == "a.wav");
         var b = vm.CatalogSamples.Single(s => s.Path == "b.wav");

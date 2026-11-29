@@ -1,9 +1,8 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.Input;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
+using System.Windows;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -15,8 +14,12 @@ public class WaveformViewTests
     public void CompactBarsPreserveFullSampleSeekMapping()
     {
         TimeSpan? requested = null;
-        var view = new WaveformView { BarCount = 90, Data = new WaveformData(TimeSpan.FromSeconds(10), [0.2f, 0.8f]),
-            SeekCommand = new RelayCommand<TimeSpan>(value => requested = value) };
+        var view = new WaveformView
+        {
+            BarCount = 90,
+            Data = new WaveformData(TimeSpan.FromSeconds(10), [0.2f, 0.8f]),
+            SeekCommand = new RelayCommand<TimeSpan>(value => requested = value)
+        };
         view.Measure(new Size(400, 44));
         view.Arrange(new Rect(0, 0, 400, 44));
         Assert.That(view.SeekAt(200), Is.True);
@@ -32,23 +35,23 @@ public class WaveformViewTests
     {
         var view = CreateView();
         view.Data = new WaveformData(TimeSpan.FromSeconds(10), [0, 0]);
-        view.UninheritedPoints = TimingTestData.Points([ 0 ], [ 120 ]);
+        view.UninheritedPoints = TimingTestData.Points([0], [120]);
         view.Subdivision = 4;
         view.ViewportWidth = 400;
         foreach (var currentHeight in new[] { height, height + 40 })
-        foreach (var zoom in new[] { 8d, 16d })
-        {
-            view.ZoomFactor = zoom;
-            view.HorizontalOffset = 400;
-            view.Measure(new Size(double.PositiveInfinity, currentHeight));
-            view.Arrange(new Rect(0, 0, 400 * zoom, currentHeight));
-            view.PrepareDrawing();
-            var bars = Lines(view.ContentDrawing!).Where(line =>
-                line.StartPoint.X == line.EndPoint.X && line.EndPoint.Y > line.StartPoint.Y).ToArray();
-            Assert.That(bars, Is.Not.Empty);
-            Assert.That(bars.All(line => line.StartPoint.Y >= 0 && line.EndPoint.Y <= currentHeight), Is.True);
-            Assert.That(bars.All(line => line.EndPoint.X >= 400 && line.EndPoint.X <= 800), Is.True);
-        }
+            foreach (var zoom in new[] { 8d, 16d })
+            {
+                view.ZoomFactor = zoom;
+                view.HorizontalOffset = 400;
+                view.Measure(new Size(double.PositiveInfinity, currentHeight));
+                view.Arrange(new Rect(0, 0, 400 * zoom, currentHeight));
+                view.PrepareDrawing();
+                var bars = Lines(view.ContentDrawing!).Where(line =>
+                    line.StartPoint.X == line.EndPoint.X && line.EndPoint.Y > line.StartPoint.Y).ToArray();
+                Assert.That(bars, Is.Not.Empty);
+                Assert.That(bars.All(line => line.StartPoint.Y >= 0 && line.EndPoint.Y <= currentHeight), Is.True);
+                Assert.That(bars.All(line => line.EndPoint.X >= 400 && line.EndPoint.X <= 800), Is.True);
+            }
 
         static IEnumerable<LineGeometry> Lines(Drawing drawing)
         {
@@ -71,6 +74,7 @@ public class WaveformViewTests
         Assert.That(view.ContentDrawing, Is.Not.Null);
         Assert.That(view.GetPositionAt(0), Is.Null);
     }
+
     [TestCase(8d, 3200d)]
     [TestCase(32d, 12800d)]
     [TestCase(1d, 3200d)]

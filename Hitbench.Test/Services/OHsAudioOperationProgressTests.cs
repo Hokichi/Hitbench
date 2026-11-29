@@ -21,6 +21,7 @@ public class OHsAudioOperationProgressTests
         }, default, showImmediately: true);
         Assert.That(messages.Select(m => m.IsBusy), Is.EqualTo(new[] { true, false }));
     }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task NestedFailureOrCancellationLeavesIndependentOperationsUsable(bool cancel)
@@ -55,6 +56,7 @@ public class OHsAudioOperationProgressTests
         await task;
         Assert.That(messages.Select(m => m.IsBusy), Is.EqualTo(new[] { true, false }));
     }
+
     [Test]
     public async Task FastWorkIsSilent()
     {
@@ -104,30 +106,30 @@ public class OHsAudioOperationProgressTests
     [Test]
     public async Task VisibleCancellationAlwaysEndsTheSameOperation()
     {
-        var messenger=new WeakReferenceMessenger();var messages=new List<OHsAudioBusyChangedMessage>();
-        messenger.Register<OHsAudioBusyChangedMessage>(messages,(_,m)=>messages.Add(m));
-        using var cancel=new CancellationTokenSource();
-        var progress=new OHsAudioOperationProgress(messenger,new ImmediateUiScheduler(),(_,_)=>Task.CompletedTask);
-        var task=progress.RunAsync("cancel",t=>Task.Delay(Timeout.Infinite,t),cancel.Token);
-        Assert.That(messages.Single().IsBusy,Is.True);
-        cancel.Cancel();Assert.CatchAsync<OperationCanceledException>(async()=>await task);
-        Assert.That(messages.Select(m=>m.IsBusy),Is.EqualTo(new[]{true,false}));
-        Assert.That(messages.Select(m=>m.OperationId).Distinct().Count(),Is.EqualTo(1));
+        var messenger = new WeakReferenceMessenger(); var messages = new List<OHsAudioBusyChangedMessage>();
+        messenger.Register<OHsAudioBusyChangedMessage>(messages, (_, m) => messages.Add(m));
+        using var cancel = new CancellationTokenSource();
+        var progress = new OHsAudioOperationProgress(messenger, new ImmediateUiScheduler(), (_, _) => Task.CompletedTask);
+        var task = progress.RunAsync("cancel", t => Task.Delay(Timeout.Infinite, t), cancel.Token);
+        Assert.That(messages.Single().IsBusy, Is.True);
+        cancel.Cancel(); Assert.CatchAsync<OperationCanceledException>(async () => await task);
+        Assert.That(messages.Select(m => m.IsBusy), Is.EqualTo(new[] { true, false }));
+        Assert.That(messages.Select(m => m.OperationId).Distinct().Count(), Is.EqualTo(1));
         await Task.CompletedTask;
     }
 
     [Test]
     public async Task QueuedUiStartIsAwaitedAndCannotResurrectCompletedWork()
     {
-        var messenger=new WeakReferenceMessenger();var messages=new List<OHsAudioBusyChangedMessage>();
-        messenger.Register<OHsAudioBusyChangedMessage>(messages,(_,m)=>messages.Add(m));
-        Action? queued=null;var uiGate=new TaskCompletionSource();var workGate=new TaskCompletionSource<int>();
-        var scheduler=new ImmediateUiScheduler {Invocation=(a,_)=>{queued=a;return uiGate.Task;}};
-        var progress=new OHsAudioOperationProgress(messenger,scheduler,(_,_)=>Task.CompletedTask);
-        var result=progress.RunAsync("queued",_=>workGate.Task,default);
-        Assert.That(queued,Is.Not.Null);
-        workGate.SetResult(42);Assert.That(result.IsCompleted,Is.False);
-        queued!();uiGate.SetResult();
-        Assert.That(await result,Is.EqualTo(42));Assert.That(messages,Is.Empty);
+        var messenger = new WeakReferenceMessenger(); var messages = new List<OHsAudioBusyChangedMessage>();
+        messenger.Register<OHsAudioBusyChangedMessage>(messages, (_, m) => messages.Add(m));
+        Action? queued = null; var uiGate = new TaskCompletionSource(); var workGate = new TaskCompletionSource<int>();
+        var scheduler = new ImmediateUiScheduler { Invocation = (a, _) => { queued = a; return uiGate.Task; } };
+        var progress = new OHsAudioOperationProgress(messenger, scheduler, (_, _) => Task.CompletedTask);
+        var result = progress.RunAsync("queued", _ => workGate.Task, default);
+        Assert.That(queued, Is.Not.Null);
+        workGate.SetResult(42); Assert.That(result.IsCompleted, Is.False);
+        queued!(); uiGate.SetResult();
+        Assert.That(await result, Is.EqualTo(42)); Assert.That(messages, Is.Empty);
     }
 }

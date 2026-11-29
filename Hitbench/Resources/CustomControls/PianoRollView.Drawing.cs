@@ -1,10 +1,7 @@
-using Hitbench.Core.Entities;
+using Hitbench.Core.Constants;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
-using Hitbench.Core.Constants;
-using Hitbench.Resources.DataModels;
-using Hitbench.Services;
 
 namespace Hitbench.Resources.CustomControls;
 
@@ -17,10 +14,13 @@ public sealed partial class PianoRollView
     private bool contentDirty = true;
     internal long ContentBuildCount { get; private set; }
     protected override int VisualChildrenCount => base.VisualChildrenCount + 4;
+
     protected override Visual GetVisualChild(int index) => index < base.VisualChildrenCount ? base.GetVisualChild(index)
         : (index - base.VisualChildrenCount) switch
         { 0 => chromeVisual, 1 => contentHost, 2 => feedbackVisual, 3 => markerVisual, _ => throw new ArgumentOutOfRangeException(nameof(index)) };
+
     protected override Size MeasureOverride(Size constraint) => base.VisualChildrenCount > 0 ? base.MeasureOverride(constraint) : new Size();
+
     protected override Size ArrangeOverride(Size bounds) => base.VisualChildrenCount > 0 ? base.ArrangeOverride(bounds) : bounds;
 
     private void InitializeDrawing()
@@ -29,6 +29,7 @@ public sealed partial class PianoRollView
         AddVisualChild(chromeVisual); AddVisualChild(contentHost); AddVisualChild(feedbackVisual); AddVisualChild(markerVisual);
         markerVisual.Transform = markerTransform; markerVisual.Clip = markerClip;
     }
+
     private void InvalidateContent()
     {
         UpdatePlacementFeedback();
@@ -36,6 +37,7 @@ public sealed partial class PianoRollView
         contentDirty = true;
         InvalidateVisual();
     }
+
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
@@ -51,8 +53,10 @@ public sealed partial class PianoRollView
         if (e.Property != PositionProperty && (e.Property == IsEnabledProperty ||
             e.Property.GetMetadata(GetType()) is FrameworkPropertyMetadata metadata && (metadata.AffectsRender || metadata.AffectsMeasure))) InvalidateContent();
     }
+
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     { base.OnDpiChanged(oldDpi, newDpi); InvalidateContent(); }
+
     internal void PrepareDrawing()
     {
         UpdateViewport();
@@ -67,9 +71,15 @@ public sealed partial class PianoRollView
         }
         UpdateMarker();
     }
-    protected override void OnRender(DrawingContext dc) { base.OnRender(dc); PrepareDrawing(); }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc); PrepareDrawing();
+    }
+
     internal double? PlaybackMarkerX => Duration > TimeSpan.Zero && ContentWidth > 0 && TimeViewportWidth > 0
         ? KeyColumnWidth + (IsPlaybackMarkerStatic ? TimeViewportWidth / 2 : Position.TotalMilliseconds / Duration.TotalMilliseconds * ContentWidth - HorizontalOffset) : null;
+
     private void UpdateMarker()
     {
         var x = PlaybackMarkerX ?? double.NaN;
@@ -77,7 +87,9 @@ public sealed partial class PianoRollView
         markerTransform.X = double.IsFinite(x) ? x : 0;
         markerClip.Rect = new Rect(KeyColumnWidth - markerTransform.X, 0, TimeViewportWidth, Math.Max(0, ActualHeight));
     }
+
     private Brush BrushOr(Brush? value, string key) => value ?? TryFindResource(key) as Brush ?? SystemColors.WindowTextBrush;
+
     private void DrawChrome(DrawingContext dc)
     {
         dc.DrawRectangle(SystemParameters.HighContrast ? SystemColors.WindowBrush : BrushOr(Background, "Brush.Background.Deepened"), null, new Rect(RenderSize));
@@ -99,6 +111,7 @@ public sealed partial class PianoRollView
             dc.DrawLine(new Pen(hc ? SystemColors.WindowTextBrush : BrushOr(GridBrush, "Brush.Border.Subtle"), .5), new(KeyColumnWidth, y + LaneHeight), new(KeyColumnWidth + TimeViewportWidth, y + LaneHeight));
         }
     }
+
     private void DrawContent(DrawingContext dc)
     {
         if (ActualWidth <= KeyColumnWidth || ActualHeight <= 0 || LaneHeight <= 0 || !double.IsFinite(LaneHeight)) return;
@@ -132,6 +145,7 @@ public sealed partial class PianoRollView
         }
         dc.Pop();
     }
+
     private void DrawFeedback(DrawingContext dc)
     {
         if (ActualWidth <= KeyColumnWidth || ActualHeight <= 0 || LaneHeight <= 0 || !double.IsFinite(LaneHeight)) return;

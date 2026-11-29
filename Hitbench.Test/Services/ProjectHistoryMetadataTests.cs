@@ -1,7 +1,7 @@
-using Newtonsoft.Json.Linq;
 using Hitbench.Core.Entities;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.ProjectFiles;
+using Newtonsoft.Json.Linq;
 
 namespace Hitbench.Test.Services;
 
@@ -40,11 +40,12 @@ public class ProjectHistoryMetadataTests
         Assert.That(project.LastChanged, Is.EqualTo(default(DateTimeOffset)));
         var pin = new Hitbench.Resources.DataModels.FolderEntry("pin", "midMATCHend", default) { IsPinned = true };
         var recent = new Hitbench.Resources.DataModels.FolderEntry("recent", "recent", default)
-            { LastChanged = instant, MapsetName = "some match mapset" };
+        { LastChanged = instant, MapsetName = "some match mapset" };
         var snapshot = Hitbench.Resources.DataModels.FolderSnapshot.ForProjects([recent, pin], true);
         Assert.That(snapshot.ReadPage(0, 10), Is.EqualTo(new[] { pin, recent }));
         Assert.That(snapshot.FilterProjects(" match ").ReadPage(0, 10), Is.EqualTo(new[] { recent, pin }));
     }
+
     [Test]
     public void LegacyProjectHasUnpinnedUnknownMetadata()
     {

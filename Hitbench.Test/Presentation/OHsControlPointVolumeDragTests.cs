@@ -1,24 +1,27 @@
-using Hitbench.Test;
-using System.Windows;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Helpers;
-using Hitbench.Resources.Messages;
 using Hitbench.Services;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
 public class OHsControlPointVolumeDragTests
 {
-    [TestCase(50, 75)][TestCase(500, 5)][TestCase(-500, 100)]
+    [TestCase(50, 75)]
+    [TestCase(500, 5)]
+    [TestCase(-500, 100)]
     public void DragMathUsesExplicitScaleAndBounds(double pointerY, int expected) =>
         Assert.That(OHsControlPointLayout.GetDraggedVolume(50, 100, pointerY, 200), Is.EqualTo(expected));
 
-    [TestCase(0)][TestCase(double.NaN)][TestCase(double.PositiveInfinity)]
+    [TestCase(0)]
+    [TestCase(double.NaN)]
+    [TestCase(double.PositiveInfinity)]
     public void InvalidScaleCannotProduceVolume(double height) =>
         Assert.That(OHsControlPointLayout.GetDraggedVolume(50, 100, 50, height), Is.Null);
 
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void PreviewHasNoAudioOrSaveAndReleaseCommitsExactlyOnce(bool disabled)
     {
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new() { Volume = 50, IsDisabled = disabled }] };
@@ -39,8 +42,18 @@ public class OHsControlPointVolumeDragTests
         finally { files.Release(); UiTestPump.Run(owner.DeactivateAsync()); }
     }
 
-    [TestCase("escape")][TestCase("capture")][TestCase("reset")][TestCase("unload")][TestCase("gate")]
-    [TestCase("context")][TestCase("delete")][TestCase("revision")][TestCase("scale")][TestCase("cancel")][TestCase("lostcapture")][TestCase("scroll")]
+    [TestCase("escape")]
+    [TestCase("capture")]
+    [TestCase("reset")]
+    [TestCase("unload")]
+    [TestCase("gate")]
+    [TestCase("context")]
+    [TestCase("delete")]
+    [TestCase("revision")]
+    [TestCase("scale")]
+    [TestCase("cancel")]
+    [TestCase("lostcapture")]
+    [TestCase("scroll")]
     public void CancelledVolumeGestureNeverSubmits(string reason)
     {
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new() { Timestamp = 1000, Volume = 50 }, new() { Timestamp = 5000, Volume = 60 }] };
@@ -95,7 +108,8 @@ public class OHsControlPointVolumeDragTests
         finally { files.Release(); UiTestPump.Run(owner.DeactivateAsync()); }
     }
 
-    [TestCase(0)][TestCase(4)]
+    [TestCase(0)]
+    [TestCase(4)]
     public void UntouchedLegacyClickAndCancelKeepStoredVolume(int volume)
     {
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new() { Volume = volume }] };

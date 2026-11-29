@@ -6,7 +6,6 @@ using Hitbench.Services;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.ProjectFiles;
 using Hitbench.ViewModels.Shell;
-using Newtonsoft.Json.Linq;
 
 namespace Hitbench.Test.Presentation;
 

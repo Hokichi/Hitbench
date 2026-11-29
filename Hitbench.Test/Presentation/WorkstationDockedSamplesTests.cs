@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
@@ -19,11 +18,14 @@ public sealed class WorkstationDockedSamplesTests
         var messenger = new WeakReferenceMessenger();
         var opened = new TaskCompletionSource<SampleManagementContext>(TaskCreationOptions.RunContinuationsAsynchronously);
         var close = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var manager = new StubSampleManagementDialogService { Present = (context, token) =>
+        var manager = new StubSampleManagementDialogService
+        {
+            Present = (context, token) =>
         {
             opened.TrySetResult(context);
             return close.Task.WaitAsync(token);
-        } };
+        }
+        };
         var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", project)) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
             new StubSampleFileService(["hit.wav"]), new StubSampleFileDialogService([]), messenger: messenger,

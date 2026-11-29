@@ -1,6 +1,6 @@
+using Hitbench.Services.Dialogs;
 using System.Windows;
 using System.Windows.Threading;
-using Hitbench.Services.Dialogs;
 
 namespace Hitbench.Test.Presentation;
 

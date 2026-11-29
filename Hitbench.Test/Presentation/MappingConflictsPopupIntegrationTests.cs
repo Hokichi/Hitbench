@@ -1,13 +1,13 @@
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Helpers;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 
@@ -30,7 +30,9 @@ public sealed class MappingConflictsPopupIntegrationTests
         }
         finally { popup.Close(); }
     }
-    [TestCase(false)][TestCase(true)]
+
+    [TestCase(false)]
+    [TestCase(true)]
     public void RadioBindingsChooseOneFileAndKeyboardCompletesWithoutShowingPopup(bool cancel)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();

@@ -22,22 +22,28 @@
     <Color x:Key="Color.Background.Surface">#FFFFFF</Color>
     <Color x:Key="Color.Background.Elevated">#F7F8FB</Color>
     <Color x:Key="Color.Background.Hover">#E3E7EF</Color>
-    <Color x:Key="Color.Background.Pressed">#D8DDE8</Color> <!-- NEW -->
+    <Color x:Key="Color.Background.Pressed">#D8DDE8</Color>
+    <!-- NEW -->
 
     <!-- Accent. Navy keeps its v1 name; the hue is now a clearer indigo-blue -->
     <Color x:Key="Color.Navy">#3552DD</Color>
-    <Color x:Key="Color.Navy.Hover">#2D47C4</Color> <!-- NEW -->
-    <Color x:Key="Color.Navy.Pressed">#263CA8</Color> <!-- NEW -->
+    <Color x:Key="Color.Navy.Hover">#2D47C4</Color>
+    <!-- NEW -->
+    <Color x:Key="Color.Navy.Pressed">#263CA8</Color>
+    <!-- NEW -->
     <Color x:Key="Color.Navy.Muted">#657CE6</Color>
     <Color x:Key="Color.Navy.Tint">#E7EBFF</Color>
-    <Color x:Key="Color.Navy.Text">#3552DD</Color> <!-- NEW: accent text, icons, selected labels -->
+    <Color x:Key="Color.Navy.Text">#3552DD</Color>
+    <!-- NEW: accent text, icons, selected labels -->
 
     <!-- Text -->
     <Color x:Key="Color.Text.Primary">#151922</Color>
     <Color x:Key="Color.Text.Secondary">#475066</Color>
     <Color x:Key="Color.Text.Muted">#5B6479</Color>
-    <Color x:Key="Color.Text.Disabled">#9AA2B4</Color> <!-- NEW: exempt from contrast; pair with 0.4 opacity rule -->
-    <Color x:Key="Color.Text.OnAccent">#FFFFFF</Color> <!-- NEW: label on Navy and DestructiveSolid fills -->
+    <Color x:Key="Color.Text.Disabled">#9AA2B4</Color>
+    <!-- NEW: exempt from contrast; pair with 0.4 opacity rule -->
+    <Color x:Key="Color.Text.OnAccent">#FFFFFF</Color>
+    <!-- NEW: label on Navy and DestructiveSolid fills -->
     <Color x:Key="Color.Text.Primary.Inverted">#0A0C10</Color>
     <Color x:Key="Color.Text.Secondary.Inverted">#171B23</Color>
     <Color x:Key="Color.Text.Muted.Inverted">#1F2430</Color>
@@ -46,8 +52,10 @@
     <Color x:Key="Color.Border.Subtle">#E6E9F0</Color>
     <Color x:Key="Color.Border.Default">#D3D8E2</Color>
     <Color x:Key="Color.Border.Strong">#B4BBCB</Color>
-    <Color x:Key="Color.Border.Control">#7E879B</Color> <!-- NEW: field, checkbox and radio edges, 3:1 -->
-    <Color x:Key="Color.Border.Focus">#3552DD</Color> <!-- keyboard focus ring, drawn with a 2 px gap -->
+    <Color x:Key="Color.Border.Control">#7E879B</Color>
+    <!-- NEW: field, checkbox and radio edges, 3:1 -->
+    <Color x:Key="Color.Border.Focus">#3552DD</Color>
+    <!-- keyboard focus ring, drawn with a 2 px gap -->
     <Color x:Key="Color.Border.Danger">#C22F2F</Color>
     <Color x:Key="Color.Border.Warning">#B26A00</Color>
     <Color x:Key="Color.Border.Info">#1A64B8</Color>
@@ -95,22 +103,26 @@
     <!-- Overlay and shadow -->
     <Color x:Key="Color.Overlay">#59000000</Color>
     <Color x:Key="Color.BackgroundOverlay">#B2FFFFFF</Color>
-    <Color x:Key="Color.Shadow">#000000</Color> <!-- NEW -->
+    <Color x:Key="Color.Shadow">#000000</Color>
+    <!-- NEW -->
 
     <!-- Action roles. Background rest, .Hovered, .Pressed and a fixed Foreground replace the runtime-computed label colour -->
     <Color x:Key="Color.BalloonButton.Background.Default">#3552DD</Color>
     <Color x:Key="Color.BalloonButton.Background.Default.Hovered">#2D47C4</Color>
     <Color x:Key="Color.BalloonButton.Background.Default.Pressed">#263CA8</Color>
     <Color x:Key="Color.BalloonButton.Foreground.Default">#FFFFFF</Color>
-    <Color x:Key="Color.BalloonButton.Background.ConfirmSave">#3552DD</Color> <!-- Same as Default: one primary role -->
+    <Color x:Key="Color.BalloonButton.Background.ConfirmSave">#3552DD</Color>
+    <!-- Same as Default: one primary role -->
     <Color x:Key="Color.BalloonButton.Background.ConfirmSave.Hovered">#2D47C4</Color>
     <Color x:Key="Color.BalloonButton.Background.ConfirmSave.Pressed">#263CA8</Color>
     <Color x:Key="Color.BalloonButton.Foreground.ConfirmSave">#FFFFFF</Color>
-    <Color x:Key="Color.BalloonButton.Background.Destructive">#FCE9E9</Color> <!-- Tonal danger -->
+    <Color x:Key="Color.BalloonButton.Background.Destructive">#FCE9E9</Color>
+    <!-- Tonal danger -->
     <Color x:Key="Color.BalloonButton.Background.Destructive.Hovered">#F8D9D9</Color>
     <Color x:Key="Color.BalloonButton.Background.Destructive.Pressed">#F2C6C6</Color>
     <Color x:Key="Color.BalloonButton.Foreground.Destructive">#A82525</Color>
-    <Color x:Key="Color.BalloonButton.Background.DestructiveSolid">#C22F2F</Color> <!-- NEW: final destructive confirm only -->
+    <Color x:Key="Color.BalloonButton.Background.DestructiveSolid">#C22F2F</Color>
+    <!-- NEW: final destructive confirm only -->
     <Color x:Key="Color.BalloonButton.Background.DestructiveSolid.Hovered">#AD2828</Color>
     <Color x:Key="Color.BalloonButton.Background.DestructiveSolid.Pressed">#961F1F</Color>
     <Color x:Key="Color.BalloonButton.Foreground.DestructiveSolid">#FFFFFF</Color>
@@ -118,7 +130,8 @@
     <Color x:Key="Color.BalloonButton.Background.Caution.Hovered">#FBE3B0</Color>
     <Color x:Key="Color.BalloonButton.Background.Caution.Pressed">#F6D68C</Color>
     <Color x:Key="Color.BalloonButton.Foreground.Caution">#7F4B00</Color>
-    <Color x:Key="Color.BalloonButton.Background.NavInfo">#EEF0F5</Color> <!-- Secondary role -->
+    <Color x:Key="Color.BalloonButton.Background.NavInfo">#EEF0F5</Color>
+    <!-- Secondary role -->
     <Color x:Key="Color.BalloonButton.Background.NavInfo.Hovered">#E3E7EF</Color>
     <Color x:Key="Color.BalloonButton.Background.NavInfo.Pressed">#D8DDE8</Color>
     <Color x:Key="Color.BalloonButton.Foreground.NavInfo">#151922</Color>
@@ -127,7 +140,8 @@
     <Color x:Key="Color.BalloonButton.Background.Surface.Hovered">#E3E7EF</Color>
     <Color x:Key="Color.BalloonButton.Background.Surface.Pressed">#D8DDE8</Color>
     <Color x:Key="Color.BalloonButton.Foreground.Surface">#151922</Color>
-    <Color x:Key="Color.BalloonButton.Background.Neutral.Hovered">#E3E7EF</Color> <!-- Ghost role; rest is Transparent -->
+    <Color x:Key="Color.BalloonButton.Background.Neutral.Hovered">#E3E7EF</Color>
+    <!-- Ghost role; rest is Transparent -->
     <Color x:Key="Color.BalloonButton.Background.Neutral.Pressed">#D8DDE8</Color>
     <Color x:Key="Color.BalloonButton.Foreground.Neutral">#151922</Color>
 

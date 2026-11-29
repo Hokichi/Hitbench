@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.DataModels;
 using Hitbench.ViewModels.Popups;
+
 namespace Hitbench.Test.Presentation;
 
 public class OHsExportPopupVMTests
@@ -8,22 +9,23 @@ public class OHsExportPopupVMTests
     [Test]
     public async Task DestinationAndOverwriteAreGatedAndSubmitted()
     {
-        var service=new StubOHsExportService(); var launcher=new StubOHsExportDirectoryLauncher();
-        var vm=new OHsExportPopupVM(Request(),service,launcher,new WeakReferenceMessenger());
-        Assert.That(vm.Destination,Is.EqualTo(OHsExportDestination.Project));
-        Assert.That(vm.OverwriteEverything,Is.False);
-        vm.OverwriteEverything=true; vm.Destination=OHsExportDestination.Beatmap;
-        Assert.That(vm.CanOverwriteEverything,Is.False);
-        vm.Destination=OHsExportDestination.Project; Assert.That(vm.CanOverwriteEverything,Is.True);
-        vm.IsBusy=true; Assert.That(vm.CanOverwriteEverything,Is.False); vm.IsBusy=false;
-        vm.Destination=OHsExportDestination.Beatmap;
-        string? opened=null; launcher.Run=(path,_)=>{opened=path;return Task.CompletedTask;};
-        service.Run=(_,_)=>Task.FromResult("beatmap-folder");vm.ShowFilesAfterExport=true;
+        var service = new StubOHsExportService(); var launcher = new StubOHsExportDirectoryLauncher();
+        var vm = new OHsExportPopupVM(Request(), service, launcher, new WeakReferenceMessenger());
+        Assert.That(vm.Destination, Is.EqualTo(OHsExportDestination.Project));
+        Assert.That(vm.OverwriteEverything, Is.False);
+        vm.OverwriteEverything = true; vm.Destination = OHsExportDestination.Beatmap;
+        Assert.That(vm.CanOverwriteEverything, Is.False);
+        vm.Destination = OHsExportDestination.Project; Assert.That(vm.CanOverwriteEverything, Is.True);
+        vm.IsBusy = true; Assert.That(vm.CanOverwriteEverything, Is.False); vm.IsBusy = false;
+        vm.Destination = OHsExportDestination.Beatmap;
+        string? opened = null; launcher.Run = (path, _) => { opened = path; return Task.CompletedTask; };
+        service.Run = (_, _) => Task.FromResult("beatmap-folder"); vm.ShowFilesAfterExport = true;
         await vm.ExportCommand.ExecuteAsync(null);
-        Assert.That(service.LastRequest!.Options.Destination,Is.EqualTo(OHsExportDestination.Beatmap));
-        Assert.That(service.LastRequest.Options.OverwriteEverything,Is.False);
-        Assert.That(opened,Is.EqualTo("beatmap-folder"));
+        Assert.That(service.LastRequest!.Options.Destination, Is.EqualTo(OHsExportDestination.Beatmap));
+        Assert.That(service.LastRequest.Options.OverwriteEverything, Is.False);
+        Assert.That(opened, Is.EqualTo("beatmap-folder"));
     }
+
     [Test]
     public void ProgressIsMonotonicRetrySafeAndReachesHundredOnlyAfterPublication()
     {
@@ -68,7 +70,9 @@ public class OHsExportPopupVMTests
         vm.DiffName = "Hitsounds";
         Assert.That(vm.GetErrors(nameof(vm.DiffName)), Is.Empty);
     }
+
     private static OHsExportRequest Request() => new(Guid.NewGuid(), "project.json", "map.osu", "song.wav", "{}", new("Hitsounds", 1, ".ogg", ".ogg", false));
+
     [Test]
     public async Task DefaultsAndInvalidNumericDraftGateExportAndChosenOptionsReachService()
     {
@@ -83,6 +87,7 @@ public class OHsExportPopupVMTests
         Assert.That(service.LastRequest!.Options, Is.EqualTo(new OHsExportOptions("Custom", 999, ".wav", ".mp3", false)));
         Assert.That(launcher.Calls, Is.Zero); await vm.DeactivateAsync();
     }
+
     [Test]
     public async Task ClosingDefersUntilOwnedOperationSettlesAndSuppressesDirectoryLaunch()
     {
@@ -97,6 +102,7 @@ public class OHsExportPopupVMTests
         release.SetResult("Export"); await export; await deactivate;
         Assert.That(completed, Is.True); Assert.That(launcher.Calls, Is.Zero);
     }
+
     [Test]
     public async Task FailureRestoresEditingAndSuccessfulPublishLaunchesOnce()
     {
@@ -106,6 +112,7 @@ public class OHsExportPopupVMTests
         service.Run = (_, _) => Task.FromResult("Export");
         await vm.ExportCommand.ExecuteAsync(null); Assert.That(launcher.Calls, Is.EqualTo(1)); await vm.DeactivateAsync();
     }
+
     [Test]
     public async Task DirectoryLaunchFailureKeepsPublicationSuccessfulAndReportsError()
     {

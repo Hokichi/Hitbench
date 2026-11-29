@@ -1,23 +1,23 @@
 using CommunityToolkit.Mvvm.Messaging;
-using Hitbench.Services.FileSystem;
-using System.Diagnostics;
-using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Automation;
-using System.Windows.Automation.Peers;
-using System.Windows.Automation.Provider;
-using System.Windows.Media;
-using System.Windows.Threading;
-using Microsoft.Extensions.DependencyInjection;
 using Hitbench.Core.Entities;
-using Hitbench.Resources.DataModels;
 using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
+using Hitbench.Services.FileSystem;
 using Hitbench.ViewModels.Shell;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
+using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
+using System.Text;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
@@ -159,13 +159,16 @@ public class HomePageIntegrationTests
         }
         finally { window.Close(); Directory.Delete(Path.GetDirectoryName(path)!, true); }
     }
+
     private SynchronizationContext? previousContext;
+
     [SetUp]
     public void SetUp()
     {
         previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
     }
+
     [TearDown]
     public void TearDown() => SynchronizationContext.SetSynchronizationContext(previousContext);
 
@@ -574,9 +577,9 @@ public class HomePageIntegrationTests
         var messenger = new WeakReferenceMessenger();
         DirectoryInfo? selected = null;
         var row = new FolderEntry(song.FullName, song.Name, DateTimeOffset.MinValue)
-            { Artist = "Artist", Title = "Title", DisplayName = "Artist - Title", BackgroundPath = background };
+        { Artist = "Artist", Title = "Title", DisplayName = "Artist - Title", BackgroundPath = background };
         var vm = new HomePageVM(new StubHomeFolderService
-            { Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot([row])) },
+        { Songs = (_, _) => Task.FromResult<FolderSnapshot?>(new FolderSnapshot([row])) },
             new StubAppSettingsService(), new StubInstallationDialogService(),
             new ImmediateUiScheduler(),
             new StubProjectFileService((folder, _, _) => { selected = folder; return pending.Task; }), messenger);

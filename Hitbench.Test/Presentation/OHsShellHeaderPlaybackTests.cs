@@ -1,5 +1,3 @@
-using System.Windows;
-using System.Windows.Data;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
@@ -9,7 +7,8 @@ using Hitbench.ViewModels.Shell;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
 using Hitbench.Views.Shell;
-using Hitbench.Test;
+using System.Windows;
+using System.Windows.Data;
 
 namespace Hitbench.Test.Presentation;
 
@@ -35,6 +34,7 @@ public sealed class OHsShellHeaderPlaybackTests
         var home = new HomePage(new HomePageVM(new StubHomeFolderService(), settings, new StubInstallationDialogService(), new ImmediateUiScheduler(), new StubProjectFileService((_, _, _) => Task.FromResult("saved.json")), messenger));
         homes.Add(home); return home;
     }
+
     private WorkstationPage CreatePage()
     {
         audio = new StubWorkstationAudioService(); playback = new MarkerPlaybackCoordinator(audio, Task.Delay);
@@ -71,10 +71,12 @@ public sealed class OHsShellHeaderPlaybackTests
         Assert.That(waveform.ControlPointTimestamps, Is.SameAs(vm.ControlPointTimestamps));
         Assert.That(waveform.ControlPointTimestamps, Is.EqualTo(new[] { 0, 2000 }));
     }
+
     private void Open(string path = "project.json")
     {
         shell.Receive(new ProjectOpenRequestedMessage(path)); view.UpdateLayout(); UiTestPump.Run(page.LoadCompletion); view.UpdateLayout();
     }
+
     [SetUp]
     public void Setup()
     {
@@ -84,6 +86,7 @@ public sealed class OHsShellHeaderPlaybackTests
         shell = TestShell.Create(home, messenger, CreatePage, (HomePageVM)home.DataContext, settings, createHome: CreateHome);
         view = new InMemoryView(shell); Open();
     }
+
     [TearDown]
     public void Cleanup()
     {
@@ -203,7 +206,8 @@ public sealed class OHsShellHeaderPlaybackTests
         Assert.That(vm.IsPlaying, Is.True); Assert.That(vm.ScrollWithMarker, Is.False);
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void HeaderMirrorsFollowPagingZoomAndResize(bool isStatic)
     {
         vm.SetMarkerMode(isStatic); vm.ScrollWithMarker = true; view.UpdateLayout();
@@ -237,7 +241,10 @@ public sealed class OHsShellHeaderPlaybackTests
         Assert.That(page.TimelineHorizontalOffset, Is.EqualTo(before + page.TimelineViewportWidth / 10).Within(.01));
     }
 
-    [TestCase(false, 2)] [TestCase(true, 2)] [TestCase(false, 7.05)] [TestCase(true, 7.05)]
+    [TestCase(false, 2)]
+    [TestCase(true, 2)]
+    [TestCase(false, 7.05)]
+    [TestCase(true, 7.05)]
     public void ZoomKeepsInspectedOverviewCenterInsteadOfFollowingMarker(bool playing, double markerSeconds)
     {
         vm.ScrollWithMarker = false;

@@ -193,6 +193,7 @@ public class BalloonToggle : BalloonControl
 
     protected override Brush ResolvePressedBackground() =>
         SystemParameters.HighContrast ? base.ResolvePressedBackground() : _activeState?.PressedBackground ?? base.ResolvePressedBackground();
+
     protected override Brush ResolveForeground() =>
         SystemParameters.HighContrast ? base.ResolveForeground() : _activeState?.Foreground ?? base.ResolveForeground();
 
@@ -276,5 +277,3 @@ public class BalloonToggle : BalloonControl
         _statePopupChild = null;
     }
 }
-
-

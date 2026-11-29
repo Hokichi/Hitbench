@@ -1,8 +1,9 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
+
 namespace Hitbench.Test.Presentation;
+
 public sealed class WorkstationTrackReorderTests
 {
     [Test]
@@ -11,7 +12,7 @@ public sealed class WorkstationTrackReorderTests
         var a = new Track { SelectedSampleFileName = "hit.wav", Name = "A", Color = "#123456" };
         var b = new InstrumentalTrack { Name = "B", IsCollapsed = true, Notes = [new InstrumentalNote { Key = "C3", Timestamp = 125 }] };
         var saves = new DelayedProjectFileService(); saves.Release();
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [a,b], UninheritedPoints = TimingTestData.Points([0], [120]) })) }, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), projectFiles: saves);
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = [a, b], UninheritedPoints = TimingTestData.Points([0], [120]) })) }, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), projectFiles: saves);
         try
         {
             await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true;
@@ -29,10 +30,10 @@ public sealed class WorkstationTrackReorderTests
             vm.UndoCommand.Execute(null); Assert.That(a.Samples, Is.Empty);
             vm.RedoCommand.Execute(null); Assert.That(a.Samples.Single(), Is.SameAs(sample));
             await vm.FlushSavesAsync(); var writes = saves.Writes;
-            Assert.That(vm.MoveTrack(a,1), Is.False); Assert.That(vm.MoveTrack(a,2), Is.False);
-            Assert.That(vm.MoveTrack(new Track(),0), Is.False);
+            Assert.That(vm.MoveTrack(a, 1), Is.False); Assert.That(vm.MoveTrack(a, 2), Is.False);
+            Assert.That(vm.MoveTrack(new Track(), 0), Is.False);
             await vm.FlushSavesAsync(); Assert.That(saves.Writes, Is.EqualTo(writes));
-            await vm.DeactivateAsync(); Assert.That(vm.MoveTrack(a,0), Is.False);
+            await vm.DeactivateAsync(); Assert.That(vm.MoveTrack(a, 0), Is.False);
         }
         finally { await vm.DeactivateAsync(); }
     }

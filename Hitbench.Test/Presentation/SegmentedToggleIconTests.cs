@@ -1,10 +1,9 @@
+using Hitbench.Resources.CustomControls;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
-using System.Windows.Controls;
 using System.Windows.Media;
-using Hitbench.Resources.CustomControls;
 
 namespace Hitbench.Test.Presentation;
 
@@ -14,7 +13,9 @@ public class SegmentedToggleIconTests
     [SetUp]
     public void Setup() => new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
 
-    [TestCase(false, true)] [TestCase(true, false)] [TestCase(true, true)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
     public void OptionalIconsPreserveContentAndRadioSelection(bool icon, bool content)
     {
         var geometry = Geometry.Parse("M0,0 L10,10");

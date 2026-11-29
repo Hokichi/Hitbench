@@ -1,17 +1,19 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.DataModels;
 using Hitbench.ViewModels.Shell.HomePage;
+
 namespace Hitbench.Test.Presentation;
+
 public sealed class HomeSearchDebounceTests
 {
     [Test]
     public async Task TypingBurstCancelsSupersededWorkBeforeFiltering()
     {
-        var inventory = new FolderSnapshot(Enumerable.Range(0,10000).Select(i => new FolderEntry(i.ToString(), i.ToString(), default)));
+        var inventory = new FolderSnapshot(Enumerable.Range(0, 10000).Select(i => new FolderEntry(i.ToString(), i.ToString(), default)));
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var vm = new HomePageVM(new StubHomeFolderService { Songs = (_, _) => Task.FromResult<FolderSnapshot?>(inventory) },
             new StubAppSettingsService(), new StubInstallationDialogService(), new ImmediateUiScheduler(),
-            new StubProjectFileService((_,_,_) => Task.FromResult("project.json")), new WeakReferenceMessenger(),
+            new StubProjectFileService((_, _, _) => Task.FromResult("project.json")), new WeakReferenceMessenger(),
             searchDelay: (_, token) => release.Task.WaitAsync(token));
         try
         {

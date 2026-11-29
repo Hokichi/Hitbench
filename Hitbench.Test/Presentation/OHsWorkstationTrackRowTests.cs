@@ -1,11 +1,13 @@
+using Hitbench.Core.Entities;
+using Hitbench.ViewModels.Shell;
+using Hitbench.Views.Pages;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using Hitbench.Core.Entities;
-using Hitbench.ViewModels.Shell;
-using Hitbench.Views.Pages;
+
 namespace Hitbench.Test.Presentation;
+
 [Apartment(ApartmentState.STA), NonParallelizable]
 public sealed class OHsWorkstationTrackRowTests
 {
@@ -97,6 +99,7 @@ public sealed class OHsWorkstationTrackRowTests
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
+
     [Test]
     public void AppearanceControlsApplyLiveToCurrentTrack()
     {
@@ -119,6 +122,7 @@ public sealed class OHsWorkstationTrackRowTests
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
+
     [Test]
     public void TimelineRightButtonPhasesBypassTrackMenu()
     {
@@ -143,13 +147,15 @@ public sealed class OHsWorkstationTrackRowTests
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
+
     private static TextBlock? FindNameText(DependencyObject root)
     {
         if (root is TextBlock { Name: "SampleTrackName" } input) return input;
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-            if (FindNameText(VisualTreeHelper.GetChild(root, i)) is {} match) return match;
+            if (FindNameText(VisualTreeHelper.GetChild(root, i)) is { } match) return match;
         return null;
     }
+
     [Test]
     public void NameEditorUsesDraftAndDisplaysAcceptedCommit()
     {
@@ -169,6 +175,7 @@ public sealed class OHsWorkstationTrackRowTests
         Assert.That(row.TrackNameDraft, Is.EqualTo("Accepted"));
         UiTestPump.Run(vm.DeactivateAsync());
     }
+
     [Test]
     public void PopupActionsFollowTrackAndCommandState()
     {
@@ -194,6 +201,7 @@ public sealed class OHsWorkstationTrackRowTests
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
+
     [Test]
     public void TrackStateAndNameInputFollowCurrentOwner()
     {
@@ -213,6 +221,7 @@ public sealed class OHsWorkstationTrackRowTests
         Assert.That(vm.RenamingTrack, Is.Null);
         UiTestPump.Run(vm.DeactivateAsync());
     }
+
     [Test]
     public void RebindingKeepsLiveTrackAndRestoresSampleChoice()
     {

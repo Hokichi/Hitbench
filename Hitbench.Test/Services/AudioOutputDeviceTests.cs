@@ -13,6 +13,7 @@ public class AudioOutputDeviceTests
         Assert.Throws<IOException>(output.Dispose);
         await Task.Run(output.Dispose).WaitAsync(TimeSpan.FromSeconds(2));
     }
+
     [Test]
     public async Task DedicatedBackendKeepsLifecycleOnOneThreadAcrossCallers()
     {
@@ -46,6 +47,7 @@ public class AudioOutputDeviceTests
         output.Poll();
         Assert.That(reentered, Is.True);
     }
+
     [TestCase(48000, 16)]
     [TestCase(96000, 32)]
     public void PositionUsesOutputByteRateAndCannotExceedProducedFrames(int rate, int bits)
@@ -89,7 +91,7 @@ public class AudioOutputDeviceTests
     [Test]
     public void ProviderFailureSilencesHardwareReadsAndDefersErrorUntilPoll()
     {
-        var source = new TestSampleProvider([.5f,.5f], 44100, 2) { FailRead = true };
+        var source = new TestSampleProvider([.5f, .5f], 44100, 2) { FailRead = true };
         var player = new StubWavePlayer();
         using var output = new AudioOutputDevice(() => player);
         output.Init(source);
@@ -113,13 +115,13 @@ public class AudioOutputDeviceTests
     public void FailedPositionReadBecomesStoppedErrorInsteadOfEscapingToUi()
     {
         var player = new StubWavePlayer();
-        using var output = new AudioOutputDevice(()=>player);
-        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[20]),0));
+        using var output = new AudioOutputDevice(() => player);
+        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[20]), 0));
         output.Play();
         player.FailPosition = true;
         Exception? failure = null;
-        output.PlaybackStopped += (_,args)=>failure=args.Exception;
-        Assert.DoesNotThrow(()=>output.GetPlayedFrames());
+        output.PlaybackStopped += (_, args) => failure = args.Exception;
+        Assert.DoesNotThrow(() => output.GetPlayedFrames());
         output.Poll();
         Assert.That(failure, Is.TypeOf<IOException>());
         Assert.That(output.PlaybackState, Is.EqualTo(NAudio.Wave.PlaybackState.Stopped));
@@ -135,7 +137,7 @@ public class AudioOutputDeviceTests
         using var output = new AudioOutputDevice(() => player, getLatencyFrames: () => 100,
             resetRequested: () => reset, getTimestamp: () => now, timestampFrequency: 44100,
             completeFromRenderedFrames: true);
-        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[2000]),0),()=>produced,()=>ended);
+        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[2000]), 0), () => produced, () => ended);
         output.Play();
         Assert.That(output.GetPlayedFrames(), Is.EqualTo(900));
         ended = true;
@@ -153,10 +155,10 @@ public class AudioOutputDeviceTests
     {
         var reset = false;
         var player = new StubWavePlayer();
-        using var output = new AudioOutputDevice(()=>player, resetRequested:()=>reset);
-        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[20]),0));
+        using var output = new AudioOutputDevice(() => player, resetRequested: () => reset);
+        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[20]), 0));
         Exception? error = null;
-        output.PlaybackStopped += (_,args)=>error=args.Exception;
+        output.PlaybackStopped += (_, args) => error = args.Exception;
         output.Play();
         reset = true;
         Assert.That(output.PlaybackState, Is.EqualTo(NAudio.Wave.PlaybackState.Playing));
@@ -170,7 +172,7 @@ public class AudioOutputDeviceTests
     {
         var player = new StubWavePlayer { Position = 800 };
         using var output = new AudioOutputDevice(() => player);
-        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[20000]),0));
+        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[20000]), 0));
         output.Play();
         player.Position = 800 + 1024 * 8;
         Assert.That(output.GetPlayedFrames(), Is.EqualTo(1024));
@@ -183,9 +185,9 @@ public class AudioOutputDeviceTests
     {
         var player = new StubWavePlayer();
         using var output = new AudioOutputDevice(() => player);
-        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[20]),0));
+        output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom(new float[20]), 0));
         var notifications = 0;
-        output.PlaybackStopped += (_,_) => notifications++;
+        output.PlaybackStopped += (_, _) => notifications++;
         output.Play();
         player.RaiseStopped(new InvalidOperationException("lost"));
         Assert.That(notifications, Is.Zero);
@@ -203,7 +205,7 @@ public class AudioOutputDeviceTests
     {
         var player = new StubWavePlayer { FailInitialization = true };
         using var output = new AudioOutputDevice(() => player);
-        Assert.Throws<InvalidOperationException>(() => output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom([0,0]),0)));
+        Assert.Throws<InvalidOperationException>(() => output.Init(new ScheduledSampleMixer(DecodedAudio.CopyFrom([0, 0]), 0)));
         Assert.That(player.IsDisposed, Is.True);
         Assert.That(player.HasPlaybackStoppedSubscribers, Is.False);
     }

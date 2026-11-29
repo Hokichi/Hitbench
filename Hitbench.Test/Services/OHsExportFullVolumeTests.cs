@@ -61,7 +61,9 @@ public class OHsExportFullVolumeTests
         {
             Tracks = voices.GroupBy(v => (v.GainPercent, v.Sampleset, v.Type, v.TrackOrder)).Select(g => new Track
             {
-                Volume = g.Key.GainPercent, Addition = g.Key.Sampleset, SampleType = g.Key.Type,
+                Volume = g.Key.GainPercent,
+                Addition = g.Key.Sampleset,
+                SampleType = g.Key.Type,
                 Samples = g.Select(v => new Sample { Timestamp = v.Timestamp, FileName = v.FileName }).ToList()
             }).ToList(),
             ControlPoints = [new() { Volume = 30 }, new() { Timestamp = 10000, Volume = 10, IsRamp = true }, new() { Timestamp = 20000, Volume = 80 }]

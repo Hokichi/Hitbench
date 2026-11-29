@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+
 namespace Hitbench.Resources.DataModels;
 
 public sealed class OHsExportBeatmap
@@ -8,12 +9,14 @@ public sealed class OHsExportBeatmap
     public string OriginalText { get; }
     public IReadOnlyDictionary<string, IReadOnlyList<string>> Sections { get; }
     public IReadOnlyList<OHsExportTimingPoint> TimingPoints { get; }
+
     private OHsExportBeatmap(string text, Dictionary<string, List<string>> sections, List<OHsExportTimingPoint> timing)
     {
         OriginalText = text;
         Sections = new ReadOnlyDictionary<string, IReadOnlyList<string>>(sections.ToDictionary(p => p.Key, p => (IReadOnlyList<string>)Array.AsReadOnly(p.Value.ToArray()), StringComparer.OrdinalIgnoreCase));
         TimingPoints = Array.AsReadOnly(timing.OrderBy(p => p.Timestamp).ThenBy(p => p.Kind).ToArray());
     }
+
     public static OHsExportBeatmap Parse(string text)
     {
         var sections = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);

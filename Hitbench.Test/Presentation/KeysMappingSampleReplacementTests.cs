@@ -4,7 +4,8 @@ namespace Hitbench.Test.Presentation;
 
 public sealed class KeysMappingSampleReplacementTests
 {
-    [Test] public async Task LoadsCapturedSelectedKeyWithoutCommittingDirtyDraft()
+    [Test]
+    public async Task LoadsCapturedSelectedKeyWithoutCommittingDirtyDraft()
     {
         var picker = new StubSampleFileDialogService("kick.wav");
         var preview = new StubSamplePreviewService();
@@ -29,7 +30,10 @@ public sealed class KeysMappingSampleReplacementTests
         Assert.That(c.VM.SelectedEntry.DraftFileName, Is.EqualTo("Piano/C5.wav"));
         Assert.That(c.VM.SelectedEntry.Error, Is.Null); Assert.That(imports, Is.EqualTo(1));
     }
-    [TestCase(false)][TestCase(true)] public async Task CancelOrFailurePreservesMappingAndDraft(bool fail)
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task CancelOrFailurePreservesMappingAndDraft(bool fail)
     {
         var files = new StubSampleFileService(["Piano/C5.wav"]) { ImportKey = (_, _, _, _, _) => throw new IOException("copy failed") };
         var picker = new StubSampleFileDialogService(fail ? "kick.ogg" : null);
@@ -41,7 +45,9 @@ public sealed class KeysMappingSampleReplacementTests
         Assert.That(c.VM.CanEditSelectedMapping, Is.True);
         if (fail) Assert.That(c.VM.ErrorMessage, Does.Contain("copy failed"));
     }
-    [Test] public async Task PickerBlocksEditsAndTeardownDrainsCancelledWork()
+
+    [Test]
+    public async Task PickerBlocksEditsAndTeardownDrainsCancelledWork()
     {
         var release = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var picker = new StubSampleFileDialogService((string?)null) { Selection = _ => release.Task };
@@ -56,7 +62,9 @@ public sealed class KeysMappingSampleReplacementTests
         release.SetResult(["kick.wav"]); await Task.WhenAll(operation, closing);
         Assert.That(imports, Is.Zero); Assert.That(c.VM.LoadSelectedCommand.CanExecute(null), Is.False);
     }
-    [Test] public async Task CommittedReplacementPublishesDuringTeardownDespiteLateCancellation()
+
+    [Test]
+    public async Task CommittedReplacementPublishesDuringTeardownDespiteLateCancellation()
     {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -68,7 +76,9 @@ public sealed class KeysMappingSampleReplacementTests
         release.SetResult("Piano/D5.ogg"); await Task.WhenAll(loading, closing);
         Assert.That(c.Track.KeyFiles["D5"], Is.EqualTo("Piano/D5.ogg"));
     }
-    [Test] public async Task MultiplePickerResultsAreRejected()
+
+    [Test]
+    public async Task MultiplePickerResultsAreRejected()
     {
         await using var c = await OHsKeysMappingTestContext.CreateAsync(picker: new StubSampleFileDialogService(["a.wav", "b.wav"]));
         await c.VM.SelectKeyAsync("C5"); await c.VM.LoadSelectedCommand.ExecuteAsync(null);

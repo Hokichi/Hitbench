@@ -1,9 +1,9 @@
-using System.Windows;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 
@@ -13,7 +13,10 @@ public sealed class WorkstationOverviewPlaybackTests
     [SetUp]
     public void Setup() => new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
 
-    [TestCase(false, true, 3)] [TestCase(false, true, 10)] [TestCase(false, false, 3)] [TestCase(true, true, 3)]
+    [TestCase(false, true, 3)]
+    [TestCase(false, true, 10)]
+    [TestCase(false, false, 3)]
+    [TestCase(true, true, 3)]
     public void ViewportIsAlreadyAlignedWhenAudioStarts(bool isStatic, bool follow, double seconds)
     {
         var messenger = new WeakReferenceMessenger(); var audio = new StubWorkstationAudioService();

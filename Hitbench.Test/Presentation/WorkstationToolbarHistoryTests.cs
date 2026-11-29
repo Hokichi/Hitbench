@@ -1,24 +1,27 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Automation;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Automation;
 
 namespace Hitbench.Test.Presentation;
 
 [Apartment(ApartmentState.STA), NonParallelizable]
 public class WorkstationToolbarHistoryTests
 {
-    [TestCase(640, FlowDirection.LeftToRight)] [TestCase(1200, FlowDirection.RightToLeft)]
+    [TestCase(640, FlowDirection.LeftToRight)]
+    [TestCase(1200, FlowDirection.RightToLeft)]
     public void ToolbarActionsFollowExistingHistoryAndResourceContracts(double width, FlowDirection direction)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var track = new Track { SelectedSampleFileName = "a.wav" };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "audio",
-            new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map", "audio",
+            new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [track] }))
+        };
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), new StubSampleFileService(["a.wav"]));
         var page = new WorkstationPage(vm) { FlowDirection = direction };

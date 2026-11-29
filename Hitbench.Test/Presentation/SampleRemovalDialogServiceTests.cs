@@ -1,6 +1,6 @@
-using System.Windows.Threading;
-using Hitbench.Services.Dialogs;
 using Hitbench.Resources.CustomControls;
+using Hitbench.Services.Dialogs;
+using System.Windows.Threading;
 
 namespace Hitbench.Test.Presentation;
 
@@ -8,13 +8,16 @@ namespace Hitbench.Test.Presentation;
 [NonParallelizable]
 public sealed class SampleRemovalDialogServiceTests
 {
-    [Test] public void PreCancelledRequestCannotConfirm()
+    [Test]
+    public void PreCancelledRequestCannotConfirm()
     {
         var service = new SampleRemovalDialogService(() => null, Dispatcher.CurrentDispatcher,
             (_, _) => throw new AssertionException("Cancelled request presented a dialog"));
         var task = service.ConfirmAsync("hit.wav", new(true)); UiTestPump.Run(task); Assert.That(task.GetAwaiter().GetResult(), Is.False);
     }
-    [Test] public void CancellationDuringConfirmationCannotDelete()
+
+    [Test]
+    public void CancellationDuringConfirmationCannotDelete()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         using var cancellation = new CancellationTokenSource();
@@ -27,4 +30,3 @@ public sealed class SampleRemovalDialogServiceTests
         var task = service.ConfirmAsync("hit.wav", cancellation.Token); UiTestPump.Run(task); Assert.That(task.GetAwaiter().GetResult(), Is.False);
     }
 }
-

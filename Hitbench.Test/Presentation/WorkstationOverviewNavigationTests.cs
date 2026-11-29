@@ -1,7 +1,7 @@
-using System.Windows;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 
@@ -79,7 +79,10 @@ public sealed class WorkstationOverviewNavigationTests
         }
     }
 
-    [TestCase(false, false)] [TestCase(false, true)] [TestCase(true, false)] [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
     public void OverviewPansWithoutSeekingOrChangingFollow(bool isStatic, bool follow)
     {
         var audio = new StubWorkstationAudioService();
@@ -109,7 +112,8 @@ public sealed class WorkstationOverviewNavigationTests
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
 
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void DragTurnsOffFollowAndRetainsManualViewportInMovingMarkerMode(bool isStatic)
     {
         var audio = new StubWorkstationAudioService();

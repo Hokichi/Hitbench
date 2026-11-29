@@ -1,5 +1,5 @@
-using Newtonsoft.Json.Linq;
 using Hitbench.Services.ProjectFiles;
+using Newtonsoft.Json.Linq;
 
 namespace Hitbench.Test.Services;
 
@@ -11,6 +11,7 @@ public class ProjectFileServiceTests
         var path = await new ProjectFileService(applicationDirectory).CreateAsync(song, "Saved", default);
         Assert.That(Directory.Exists(Path.Combine(Path.GetDirectoryName(path)!, "Saved Samples")), Is.False);
     }
+
     [Test]
     public void MetadataMutationsRejectProjectRootAndNestedPaths()
     {

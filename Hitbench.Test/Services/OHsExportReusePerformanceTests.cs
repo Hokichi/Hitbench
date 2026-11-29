@@ -1,7 +1,7 @@
-using System.Text.Json;
 using Hitbench.Core.Enums;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
+using System.Text.Json;
 
 namespace Hitbench.Test.Services;
 
@@ -65,7 +65,8 @@ public class OHsExportReusePerformanceTests
         Assert.That(FileCount(OHsExportLayoutSearch.Find(recipes, 1, default)), Is.EqualTo(2));
     }
 
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void NativeMarkersAndAuthoredSilenceRetainDifferentCosts(bool customFallback)
     {
         var addition = new OHsExportVoice(100, "clap.wav", 100, "Soft", SampleType.Clap, 0);
@@ -78,7 +79,8 @@ public class OHsExportReusePerformanceTests
         Assert.That(FileCount(OHsExportLayoutSearch.Find(recipes, 2, default)), Is.EqualTo(customFallback ? 3 : 2));
     }
 
-    [TestCase(false)][TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public void ConditioningPreservesInputsAcrossOrderChangesAndCancelledRetry(bool cancelAtCandidate)
     {
         var a = Asset("a");

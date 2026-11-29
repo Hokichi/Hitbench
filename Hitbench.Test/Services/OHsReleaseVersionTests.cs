@@ -17,8 +17,15 @@ public sealed class OHsReleaseVersionTests
         Assert.That(version.Description, Is.EqualTo(description));
     }
 
-    [TestCase(null)] [TestCase("")] [TestCase("1.2")] [TestCase("1.2.3-")]
-    [TestCase("1.2.3-beta..")] [TestCase("1.2.3/evil")] [TestCase("1.2.3 beta")]
-    [TestCase("9999999999999.2.3")] [TestCase("1.2.3.4")] [TestCase("1.2.3-beta.lock")]
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("1.2")]
+    [TestCase("1.2.3-")]
+    [TestCase("1.2.3-beta..")]
+    [TestCase("1.2.3/evil")]
+    [TestCase("1.2.3 beta")]
+    [TestCase("9999999999999.2.3")]
+    [TestCase("1.2.3.4")]
+    [TestCase("1.2.3-beta.lock")]
     public void RejectsMalformedVersion(string? tag) => Assert.That(OHsReleaseVersion.TryParse(tag, out _), Is.False);
 }

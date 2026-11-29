@@ -12,7 +12,9 @@ public class OHsHitNormalExportPlanningTests
         return new(new("Hitsounds", 1, ".wav", ".wav", false), map, voices, map.TimingPoints, hitNormals: config);
     }
 
-    [TestCase("Normal")][TestCase("Soft")][TestCase("Drum")]
+    [TestCase("Normal")]
+    [TestCase("Soft")]
+    [TestCase("Drum")]
     public void DefaultFallbackRequiresNativeLookupWithoutSilence(string set)
     {
         var plan = OHsExportPlanner.Plan(Input(set, new(), new OHsExportVoice(100, "clap.wav", 100, "Drum", SampleType.Clap, 0)), default);
@@ -21,7 +23,9 @@ public class OHsHitNormalExportPlanningTests
         Assert.That(plan.Banks.Values.Single()[new(set, SampleType.Normal)].IsNativeFallback, Is.True);
     }
 
-    [TestCase("Normal")][TestCase("Soft")][TestCase("Drum")]
+    [TestCase("Normal")]
+    [TestCase("Soft")]
+    [TestCase("Drum")]
     public void CustomFallbackUsesConfiguredSourceAndExplicitNormalOverridesIt(string set)
     {
         var config = new OHsHitNormalConfiguration("n.wav", "s.wav", "d.wav");

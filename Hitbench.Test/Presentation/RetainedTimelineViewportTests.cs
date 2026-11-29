@@ -18,6 +18,7 @@ public class RetainedTimelineViewportTests
         Assert.That(viewport.Update(400, 200, true), Is.True);
         viewport.Invalidate(); Assert.That(viewport.Update(400, 200, true), Is.True);
     }
+
     [Test]
     public void DynamicAndInvalidInputsStayFinite()
     {

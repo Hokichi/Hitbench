@@ -6,7 +6,10 @@ public sealed class ManualDelay(ManualTimeProvider clock)
     private readonly List<(long Due, TaskCompletionSource Completion)> pending = [];
     private int requests;
     public int RequestCount => Volatile.Read(ref requests);
-    public int PendingCount { get { lock (gate) return pending.Count; } }
+
+    public int PendingCount
+    { get { lock (gate) return pending.Count; } }
+
     public async Task WaitAsync(TimeSpan duration, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -18,6 +21,7 @@ public sealed class ManualDelay(ManualTimeProvider clock)
         try { await completion.Task; }
         finally { lock (gate) pending.Remove(item); }
     }
+
     public void Advance(TimeSpan elapsed)
     {
         clock.Advance(elapsed);

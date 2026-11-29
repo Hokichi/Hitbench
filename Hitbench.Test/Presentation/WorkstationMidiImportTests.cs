@@ -1,8 +1,8 @@
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
-using Hitbench.ViewModels.Shell;
 using Hitbench.Test.Services;
+using Hitbench.ViewModels.Shell;
 
 namespace Hitbench.Test.Presentation;
 
@@ -99,8 +99,11 @@ public class WorkstationMidiImportTests
     public async Task RejectedExclusionsAbortWholeBatch()
     {
         var source = OHsMidiImportMapperTests.Source();
-        var reader = new StubOHsMidiFileReader { Read = (_, _) => Task.FromResult(new OHsMidiImportSource(source.FileName,
-            480, true, source.Tempos, source.Parts, 1, [], source.Tracks.Select(track => track with { ExcludedPitchCount = 1 }).ToArray())) };
+        var reader = new StubOHsMidiFileReader
+        {
+            Read = (_, _) => Task.FromResult(new OHsMidiImportSource(source.FileName,
+            480, true, source.Tempos, source.Parts, 1, [], source.Tracks.Select(track => track with { ExcludedPitchCount = 1 }).ToArray()))
+        };
         var dialogs = new StubOHsMidiImportDialogService { CancelWizard = true };
         var (vm, saves, project) = Create(reader, dialogs);
         try { await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null); Assert.That(dialogs.SawExclusions, Is.True); Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); }
@@ -210,5 +213,9 @@ public class WorkstationMidiImportTests
             saveDelay: (_, _) => Task.CompletedTask, midiReader: reader, midiDialogs: dialogs, trackAppearanceDialog: appearance);
         return (vm, saves, project);
     }
-    private static async Task Ready(WorkstationPageVM vm) { await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); }
+
+    private static async Task Ready(WorkstationPageVM vm)
+    {
+        await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
+    }
 }

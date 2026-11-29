@@ -15,13 +15,14 @@ public class FolderSnapshotTests
         Assert.Throws<OperationCanceledException>(() => snapshot.FilterSongs("keep", cancellation.Token));
         Assert.That(snapshot.ReadPage(0, 100), Is.EqualTo(expected));
     }
+
     [Test]
     public void PagesPreserveGlobalDescendingOrderAndBoundaries()
     {
         var now = DateTimeOffset.UtcNow;
         var entries = Enumerable.Range(0, 130).Select(i =>
             new FolderEntry($@"C:\Songs\{i:D3}", $"{i:D3}", now.AddMinutes(i))
-                { DisplayName = $"作曲者 - 曲{i}" });
+            { DisplayName = $"作曲者 - 曲{i}" });
         var snapshot = new FolderSnapshot(entries);
         Assert.That(snapshot.Count, Is.EqualTo(130));
         var first = snapshot.ReadPage(0, 64);

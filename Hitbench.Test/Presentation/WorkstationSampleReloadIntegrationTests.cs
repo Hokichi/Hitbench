@@ -1,14 +1,12 @@
-using Hitbench.Test;
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Hitbench.Test.Presentation;
 
@@ -45,16 +43,22 @@ public class WorkstationSampleReloadIntegrationTests
     public void ReloadSamplesToolbarKeepsContractAndReadyPresentation()
     {
         var saves = new DelayedProjectFileService(); saves.Release(); var calls = 0;
-        var source = new StubWorkstationSourceService { Load = (_, _) =>
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) =>
         {
             calls++;
             return Task.FromResult(new WorkstationSource("map", "song", new ProjectData
             { Tracks = [new InstrumentalTrack { Name = calls == 1 ? "initial" : "reloaded", SelectedSampleFileName = "hit.wav" }], UninheritedPoints = TimingTestData.Points([0], [120]) }));
-        } };
+        }
+        };
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), new StubSampleFileService(["hit.wav"]), projectFiles: saves,
-            trackAppearanceDialog: new StubOHsTrackAppearanceDialogService { Request = (_, _) =>
-                Task.FromResult<Hitbench.Resources.DataModels.OHsTrackAppearanceResult?>(new(null)) });
+            trackAppearanceDialog: new StubOHsTrackAppearanceDialogService
+            {
+                Request = (_, _) =>
+                Task.FromResult<Hitbench.Resources.DataModels.OHsTrackAppearanceResult?>(new(null))
+            });
         var page = new WorkstationPage(vm); page.SetProjectPath("project.json");
         using var view = new InMemoryView(new Window { Content = page, Width = 900, Height = 600 }, processFrames: false);
         UiTestPump.Run(StubWorkstationAudioService.WaitUntilAsync(() => vm.LoadPhase == ProjectLoadPhase.AwaitingPresentation));
@@ -95,8 +99,11 @@ public class WorkstationSampleReloadIntegrationTests
     public void ReloadUpdatesSampleEditingAvailabilityWithoutMovingTimelineOrTracks()
     {
         var tracks = Enumerable.Range(0, 30).Select(_ => new Track { SelectedSampleFileName = "hit.wav" }).ToList();
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song",
-            new ProjectData { Tracks = tracks, UninheritedPoints = TimingTestData.Points([0], [120]) })) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song",
+            new ProjectData { Tracks = tracks, UninheritedPoints = TimingTestData.Points([0], [120]) }))
+        };
         var files = new StubSampleFileService(["hit.wav"]);
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), files);
         var page = new WorkstationPage(vm); page.SetProjectPath("project.json");
@@ -104,7 +111,7 @@ public class WorkstationSampleReloadIntegrationTests
         try
         {
             UiTestPump.Run(page.LoadCompletion);
-        vm.IsAdditionMode = true; view.UpdateLayout();
+            vm.IsAdditionMode = true; view.UpdateLayout();
             var list = (ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList");
             var scroll = Descendants(list).OfType<ScrollViewer>().First();
             scroll.ScrollToVerticalOffset(200); view.UpdateLayout();

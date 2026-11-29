@@ -1,9 +1,8 @@
-using Hitbench.Test;
-using System.Windows;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.CustomControls;
 using Hitbench.ViewModels.Shell;
 using Hitbench.Views.Pages;
+using System.Windows;
 
 namespace Hitbench.Test.Presentation;
 
@@ -22,6 +21,7 @@ public class WorkstationPlaybackRefreshTests
         Assert.That(vm.Position.TotalSeconds, Is.EqualTo(7).Within(.02));
         Assert.That(((WaveformView)(page.Timeline).FindName("WaveformDisplay")).Position, Is.EqualTo(vm.Position));
     }
+
     [Test]
     public void CheckingDuringPlaybackRevealsMarkerWithoutAudioSeek()
     {
@@ -39,6 +39,7 @@ public class WorkstationPlaybackRefreshTests
         Assert.That(audio.Snapshot, Is.EqualTo(before));
         Assert.That(page.TimelineHorizontalOffset, Is.EqualTo(viewer.HorizontalOffset));
     }
+
     [Test]
     public void UncheckedFollowingKeepsViewportAtNaturalCompletion()
     {
@@ -49,6 +50,7 @@ public class WorkstationPlaybackRefreshTests
         UiTestPump.Run(StubWorkstationAudioService.WaitUntilAsync(() => vm.Position == TimeSpan.FromSeconds(10)));
         view.UpdateLayout(); Assert.That(vm.IsPlaying, Is.False); Assert.That(viewer.HorizontalOffset, Is.Zero);
     }
+
     [TestCase(199, 0, 0)]
     [TestCase(200, 0, 200)]
     [TestCase(650, 0, 600)]
@@ -158,7 +160,7 @@ public class WorkstationPlaybackRefreshTests
     {
         if (audio.Disposed || !vm.IsPlaying && !audio.Snapshot.IsPlaying) return;
         var expected = audio.Snapshot;
-        var clock = new Hitbench.Services.PlaybackMarkerClock(TimingTestData.Points([0,1000], [120,240]));
+        var clock = new Hitbench.Services.PlaybackMarkerClock(TimingTestData.Points([0, 1000], [120, 240]));
         var position = expected.IsPlaying ? clock.GetPosition(expected.Position, TimeSpan.FromSeconds(10)) : expected.Position;
         UiTestPump.Run(StubWorkstationAudioService.WaitUntilAsync(() =>
             playback.Latest.Playback.IsPlaying == expected.IsPlaying &&

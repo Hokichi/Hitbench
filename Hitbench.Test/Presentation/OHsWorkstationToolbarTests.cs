@@ -1,8 +1,8 @@
-using System.Windows.Controls;
-using System.Windows;
-using System.Windows.Automation;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
 
 namespace Hitbench.Test.Presentation;
 
@@ -37,7 +37,9 @@ public sealed class OHsWorkstationToolbarTests
         }
         finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
-    [TestCase(640, FlowDirection.LeftToRight)] [TestCase(1200, FlowDirection.RightToLeft)]
+
+    [TestCase(640, FlowDirection.LeftToRight)]
+    [TestCase(1200, FlowDirection.RightToLeft)]
     public void PopupKeepsToolbarAndContentInPlace(double width, FlowDirection direction)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -68,7 +70,8 @@ public sealed class OHsWorkstationToolbarTests
         finally { toolbar.CloseMenus(); }
     }
 
-    [TestCase(640)] [TestCase(1200)]
+    [TestCase(640)]
+    [TestCase(1200)]
     public void MenuExpansionKeepsToolbarRowDecisionStable(double width)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -95,8 +98,11 @@ public sealed class OHsWorkstationToolbarTests
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var launcher = new StubDirectoryLauncher();
         var project = new Hitbench.Core.Entities.ProjectData { BeatmapPath = Path.GetFullPath("beatmap") };
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new Hitbench.Core.Entities.WorkstationSource("map.osu", "audio.wav", project)) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new Hitbench.Core.Entities.WorkstationSource("map.osu", "audio.wav", project))
+        };
         var vm = new Hitbench.ViewModels.Shell.WorkstationPageVM(source,
             new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
             new ImmediateUiScheduler(), directoryLauncher: launcher);
@@ -145,7 +151,8 @@ public sealed class OHsWorkstationToolbarTests
         finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
-    [TestCase(640)] [TestCase(1200)]
+    [TestCase(640)]
+    [TestCase(1200)]
     public void ToolbarPreservesCommandsAndReadinessAcrossSampleDrawerAttachment(double width)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -253,7 +260,10 @@ public sealed class OHsWorkstationToolbarTests
         finally { toolbar.CloseMenus(); }
     }
 
-    [TestCase("disable")] [TestCase("unload")] [TestCase("owner")] [TestCase("deactivate")]
+    [TestCase("disable")]
+    [TestCase("unload")]
+    [TestCase("owner")]
+    [TestCase("deactivate")]
     public void ToolbarTeardownClosesBeforeNavigation(string action)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -272,8 +282,10 @@ public sealed class OHsWorkstationToolbarTests
         finally { UiTestPump.Run(page.DeactivateAsync()); }
     }
 
-    [TestCase(640, FlowDirection.LeftToRight)] [TestCase(1200, FlowDirection.LeftToRight)]
-    [TestCase(640, FlowDirection.RightToLeft)] [TestCase(1200, FlowDirection.RightToLeft)]
+    [TestCase(640, FlowDirection.LeftToRight)]
+    [TestCase(1200, FlowDirection.LeftToRight)]
+    [TestCase(640, FlowDirection.RightToLeft)]
+    [TestCase(1200, FlowDirection.RightToLeft)]
     public void RevealKeepsEligibleOptionsInvokable(int width, FlowDirection direction)
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();

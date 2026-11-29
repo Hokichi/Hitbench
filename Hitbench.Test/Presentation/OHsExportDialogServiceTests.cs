@@ -1,8 +1,10 @@
 using CommunityToolkit.Mvvm.Messaging;
-using System.Windows.Threading;
 using Hitbench.Services.Dialogs;
 using Hitbench.ViewModels.Popups;
+using System.Windows.Threading;
+
 namespace Hitbench.Test.Presentation;
+
 [Apartment(ApartmentState.STA), NonParallelizable]
 public class OHsExportDialogServiceTests
 {

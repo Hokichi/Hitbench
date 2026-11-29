@@ -1,5 +1,5 @@
-using Newtonsoft.Json.Linq;
 using Hitbench.Services.FileSystem;
+using Newtonsoft.Json.Linq;
 
 namespace Hitbench.Test.Services;
 
@@ -12,9 +12,9 @@ public class AppSettingsServiceTests
     [TestCase("{\"asioDriverName\":\" Studio ASIO \"}", " Studio ASIO ")]
     public async Task OptionalDriverSelectionPreservesExactNonblankName(string json, string? expected)
     {
-        await File.WriteAllTextAsync(FilePath,json);
+        await File.WriteAllTextAsync(FilePath, json);
         using var service = new AppSettingsService(root.FullName);
-        Assert.That((await service.LoadAsync(CancellationToken.None)).AsioDriverName,Is.EqualTo(expected));
+        Assert.That((await service.LoadAsync(CancellationToken.None)).AsioDriverName, Is.EqualTo(expected));
     }
 
     [TestCase("{\"mapsetsDirectory\":null}")]
@@ -25,6 +25,7 @@ public class AppSettingsServiceTests
         using var service = new AppSettingsService(root.FullName);
         Assert.That((await service.LoadAsync(default)).MapsetsDirectory, Is.Empty);
     }
+
     [Test]
     public async Task InvalidMapsetsDirectoryTypePreservesSettings()
     {
@@ -34,6 +35,7 @@ public class AppSettingsServiceTests
         Assert.ThrowsAsync<IOException>(() => service.LoadAsync(default));
         Assert.That(await File.ReadAllTextAsync(FilePath), Is.EqualTo(json));
     }
+
     [Test]
     public async Task MapsetsDirectoryDefaultsAndRoundTrips()
     {
@@ -46,12 +48,12 @@ public class AppSettingsServiceTests
     [Test]
     public async Task SavingOtherSettingsPreservesDriverAndUnknownFields()
     {
-        await File.WriteAllTextAsync(FilePath,"{\"asioDriverName\":\"Studio ASIO\",\"keep\":17}");
+        await File.WriteAllTextAsync(FilePath, "{\"asioDriverName\":\"Studio ASIO\",\"keep\":17}");
         using var service = new AppSettingsService(root.FullName);
-        await service.SaveWindowPlacementAsync(false,1280,720,CancellationToken.None);
-        await service.SaveOsuPathAsync(root.FullName,CancellationToken.None);
-        Assert.That((await service.LoadAsync(CancellationToken.None)).AsioDriverName,Is.EqualTo("Studio ASIO"));
-        Assert.That(JObject.Parse(await File.ReadAllTextAsync(FilePath))["keep"]!.Value<int>(),Is.EqualTo(17));
+        await service.SaveWindowPlacementAsync(false, 1280, 720, CancellationToken.None);
+        await service.SaveOsuPathAsync(root.FullName, CancellationToken.None);
+        Assert.That((await service.LoadAsync(CancellationToken.None)).AsioDriverName, Is.EqualTo("Studio ASIO"));
+        Assert.That(JObject.Parse(await File.ReadAllTextAsync(FilePath))["keep"]!.Value<int>(), Is.EqualTo(17));
     }
 
     [TestCase("12")]
@@ -59,14 +61,16 @@ public class AppSettingsServiceTests
     [TestCase("true")]
     public async Task DriverSettingRejectsNonStringValues(string value)
     {
-        await File.WriteAllTextAsync(FilePath,"{\"asioDriverName\":"+value+"}");
+        await File.WriteAllTextAsync(FilePath, "{\"asioDriverName\":" + value + "}");
         using var service = new AppSettingsService(root.FullName);
-        Assert.That(async()=>await service.LoadAsync(CancellationToken.None),Throws.TypeOf<IOException>().With.Message.Contains("asioDriverName"));
+        Assert.That(async () => await service.LoadAsync(CancellationToken.None), Throws.TypeOf<IOException>().With.Message.Contains("asioDriverName"));
     }
 
     private DirectoryInfo root = null!;
     private string FilePath => Path.Combine(root.FullName, "appsettings.json");
+
     [SetUp] public void SetUp() => root = Directory.CreateTempSubdirectory("osu-settings-");
+
     [TearDown] public void TearDown() => root.Delete(true);
 
     [Test]

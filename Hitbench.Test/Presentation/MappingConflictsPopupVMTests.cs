@@ -5,7 +5,8 @@ namespace Hitbench.Test.Presentation;
 
 public sealed class MappingConflictsPopupVMTests
 {
-    [Test] public void IncomingIsDefaultAndExactlyOneChoiceSurvives()
+    [Test]
+    public void IncomingIsDefaultAndExactlyOneChoiceSurvives()
     {
         var vm = new MappingConflictsPopupVM([new("C3", "old/C3.wav", new[] { "new/C3.wav" })]);
         Assert.That(vm.Confirm()["C3"], Is.EqualTo("new/C3.wav"));
@@ -15,7 +16,9 @@ public sealed class MappingConflictsPopupVMTests
         existing.IsChecked = false;
         Assert.That(existing.IsChecked, Is.True); Assert.That(row.Choices.Count(c => c.IsChecked), Is.EqualTo(1));
     }
-    [Test] public void DuplicateIncomingFilesStayVisibleWithStableDefaultAndImmutableResult()
+
+    [Test]
+    public void DuplicateIncomingFilesStayVisibleWithStableDefaultAndImmutableResult()
     {
         var input = new List<string> { "new/C#4.wav", "new/C#4.mp3", "new/C#4.ogg" };
         var conflict = new MappingConflict("C#4", null, input); input.Clear();

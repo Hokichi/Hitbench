@@ -1,7 +1,5 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
-using Hitbench.Services.FileSystem;
 using Hitbench.Services.ProjectFiles;
 using Hitbench.ViewModels.Shell;
 
@@ -81,8 +79,11 @@ public class WorkstationTrackAuditionTests
         var a = TrackWithSample("a.wav"); a.IsTrackMuted = true; a.IsTrackSoloed = true;
         var b = TrackWithSample("b.wav"); b.IsTrackSoloed = true;
         var project = Project([a, b]); var json = ProjectDataSerializer.Serialize(project);
-        var source = new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", ProjectDataSerializer.Deserialize(json))) };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", ProjectDataSerializer.Deserialize(json)))
+        };
         var audio = new StubWorkstationAudioService(); var saves = new DelayedProjectFileService(); saves.Release();
         var vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(audio, Task.Delay), new ImmediateUiScheduler(), projectFiles: saves, saveDelay: (_, _) => Task.CompletedTask);
         await vm.LoadAsync("project.json", CancellationToken.None);
@@ -159,8 +160,11 @@ public class WorkstationTrackAuditionTests
         var dialog = new StubSampleFileDialogService(Array.Empty<string>()) { Selection = _ => selection.Task };
         var files = new StubSampleFileService(["a.wav", "b.wav"]);
         var saves = new DelayedProjectFileService(); saves.Release();
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", Project([track]))) },
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", Project([track])))
+        },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
             files, dialog, projectFiles: saves, saveDelay: (_, _) => Task.CompletedTask);
         await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
@@ -180,8 +184,11 @@ public class WorkstationTrackAuditionTests
         var collision = new TaskCompletionSource();
         var dialog = new StubNodePasteDialogService { Collision = _ => collision.Task };
         var saves = new DelayedProjectFileService(); saves.Release();
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", Project([a, b]))) },
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", Project([a, b])))
+        },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
             new StubSampleFileService(["a.wav", "b.wav"]), projectFiles: saves, nodePasteDialog: dialog, saveDelay: (_, _) => Task.CompletedTask);
         await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
@@ -222,11 +229,17 @@ public class WorkstationTrackAuditionTests
         SelectedSampleFileName = name,
         Samples = [new Sample { FileName = name, Timestamp = 125 }]
     };
+
     private static ProjectData Project(Track[] tracks) => new() { Tracks = tracks.ToList(), UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new()] };
+
     private static WorkstationPageVM CreateVM(StubWorkstationAudioService audio, IProjectFileService saves, Track[] tracks,
-        StubTrackRemovalDialogService? dialog = null) => new(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(
-            new WorkstationSource("map.osu", "audio.wav", Project(tracks))) }, new MarkerPlaybackCoordinator(audio, Task.Delay),
+        StubTrackRemovalDialogService? dialog = null) => new(new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(
+            new WorkstationSource("map.osu", "audio.wav", Project(tracks)))
+        }, new MarkerPlaybackCoordinator(audio, Task.Delay),
             new ImmediateUiScheduler(), projectFiles: saves, trackRemovalDialog: dialog, saveDelay: (_, _) => Task.CompletedTask);
+
     private static async Task<(WorkstationPageVM Vm, StubWorkstationAudioService Audio, DelayedProjectFileService Saves)> CreateReadyAsync(params Track[] tracks)
     {
         var audio = new StubWorkstationAudioService(); var saves = new DelayedProjectFileService(); saves.Release();

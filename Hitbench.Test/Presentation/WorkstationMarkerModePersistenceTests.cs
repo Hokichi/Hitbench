@@ -1,4 +1,3 @@
-using Hitbench.Test;
 using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.Services.ProjectFiles;
@@ -26,7 +25,9 @@ public class WorkstationMarkerModePersistenceTests
         }
         finally { await vm.DeactivateAsync(); }
     }
-    [TestCase(false)] [TestCase(true)]
+
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task RestoreDoesNotSaveAndAppliedChangeUsesExistingQueue(bool initial)
     {
         var files = new DelayedProjectFileService(); files.Release();
@@ -52,7 +53,9 @@ public class WorkstationMarkerModePersistenceTests
         finally { await vm.DeactivateAsync(); }
     }
 
-    [TestCase("{}")] [TestCase("{\"IsMarkerStatic\":false}")] [TestCase("{\"ismarkerstatic\":true}")]
+    [TestCase("{}")]
+    [TestCase("{\"IsMarkerStatic\":false}")]
+    [TestCase("{\"ismarkerstatic\":true}")]
     public void JsonRoundTrip(string json)
     {
         var project = ProjectDataSerializer.Deserialize(json);
@@ -60,8 +63,12 @@ public class WorkstationMarkerModePersistenceTests
         Assert.That(ProjectDataSerializer.Deserialize(ProjectDataSerializer.Serialize(project)).IsMarkerStatic, Is.EqualTo(project.IsMarkerStatic));
     }
 
-    [TestCase("\"true\"")] [TestCase("1")] [TestCase("null")] [TestCase("{}")]
+    [TestCase("\"true\"")]
+    [TestCase("1")]
+    [TestCase("null")]
+    [TestCase("{}")]
     public void RejectNonBoolean(string token) => Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize("{\"IsMarkerStatic\":" + token + "}"));
+
     [Test]
     public void RejectAmbiguousCasing() => Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize("{\"IsMarkerStatic\":true,\"ismarkerstatic\":false}"));
 }

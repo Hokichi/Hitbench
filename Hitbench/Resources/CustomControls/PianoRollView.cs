@@ -1,13 +1,14 @@
-using Hitbench.Core.Entities;
-using System.Globalization;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Automation.Peers;
 using Hitbench.Core.Constants;
+using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+
 namespace Hitbench.Resources.CustomControls;
 
 public sealed partial class PianoRollView : Control
@@ -19,7 +20,9 @@ public sealed partial class PianoRollView : Control
     public static readonly DependencyProperty PlaceholderKeyProperty = PlaceholderKeyPropertyKey.DependencyProperty;
     public string? PlaceholderKey => (string?)GetValue(PlaceholderKeyProperty);
     public static readonly RoutedEvent KeyPreviewRequestedEvent = EventManager.RegisterRoutedEvent(nameof(KeyPreviewRequested), RoutingStrategy.Bubble, typeof(EventHandler<InstrumentalKeyPreviewRequestedEventArgs>), typeof(PianoRollView));
+
     public event EventHandler<InstrumentalKeyPreviewRequestedEventArgs> KeyPreviewRequested { add => AddHandler(KeyPreviewRequestedEvent, value); remove => RemoveHandler(KeyPreviewRequestedEvent, value); }
+
     internal bool PreviewKeyAt(Point point)
     {
         if (!IsEnabled || point.X < 0 || point.X >= KeyColumnWidth || point.Y < 0 || point.Y >= ActualHeight || LaneHeight <= 0) return false;
@@ -37,19 +40,25 @@ public sealed partial class PianoRollView : Control
     public static readonly DependencyProperty MaximumHorizontalOffsetProperty = DependencyProperty.Register(nameof(MaximumHorizontalOffset), typeof(double), typeof(PianoRollView), new PropertyMetadata(double.NaN));
     public double MinimumHorizontalOffset { get => (double)GetValue(MinimumHorizontalOffsetProperty); set => SetValue(MinimumHorizontalOffsetProperty, value); }
     public double MaximumHorizontalOffset { get => (double)GetValue(MaximumHorizontalOffsetProperty); set => SetValue(MaximumHorizontalOffsetProperty, value); }
+
     private (double Minimum, double Maximum) HorizontalBounds => double.IsFinite(MinimumHorizontalOffset) && double.IsFinite(MaximumHorizontalOffset) && MinimumHorizontalOffset <= MaximumHorizontalOffset
         ? (MinimumHorizontalOffset, MaximumHorizontalOffset) : Helpers.OHsTimelineViewport.GetHorizontalBounds(ContentWidth, TimeViewportWidth, HorizontalScrollPadding);
+
     internal bool IsNoteEditable(InstrumentalNoteSnapshot note) => !note.IsReadOnly && note.Timestamp >= 0 && note.Timestamp < Duration.TotalMilliseconds;
-    public static readonly DependencyProperty IsAdditionModeProperty=DependencyProperty.Register(nameof(IsAdditionMode),typeof(bool),typeof(PianoRollView),new FrameworkPropertyMetadata(true,FrameworkPropertyMetadataOptions.AffectsRender,(d,_)=>((PianoRollView)d).CancelInteraction()));
-    public bool IsAdditionMode {get=>(bool)GetValue(IsAdditionModeProperty);set=>SetValue(IsAdditionModeProperty,value);}
-    public static readonly DependencyProperty SelectedNoteIdsProperty=DependencyProperty.Register(nameof(SelectedNoteIds),typeof(IReadOnlyList<Guid>),typeof(PianoRollView),new FrameworkPropertyMetadata(Array.Empty<Guid>(),FrameworkPropertyMetadataOptions.AffectsRender));
-    public IReadOnlyList<Guid> SelectedNoteIds {get=>(IReadOnlyList<Guid>)GetValue(SelectedNoteIdsProperty);set=>SetValue(SelectedNoteIdsProperty,value);}
-    public static readonly RoutedEvent NoteSelectionRequestedEvent=EventManager.RegisterRoutedEvent(nameof(NoteSelectionRequested),RoutingStrategy.Bubble,typeof(EventHandler<InstrumentalNoteSelectionRequestedEventArgs>),typeof(PianoRollView));
-    public event EventHandler<InstrumentalNoteSelectionRequestedEventArgs> NoteSelectionRequested {add=>AddHandler(NoteSelectionRequestedEvent,value);remove=>RemoveHandler(NoteSelectionRequestedEvent,value);}
+
+    public static readonly DependencyProperty IsAdditionModeProperty = DependencyProperty.Register(nameof(IsAdditionMode), typeof(bool), typeof(PianoRollView), new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((PianoRollView)d).CancelInteraction()));
+    public bool IsAdditionMode { get => (bool)GetValue(IsAdditionModeProperty); set => SetValue(IsAdditionModeProperty, value); }
+    public static readonly DependencyProperty SelectedNoteIdsProperty = DependencyProperty.Register(nameof(SelectedNoteIds), typeof(IReadOnlyList<Guid>), typeof(PianoRollView), new FrameworkPropertyMetadata(Array.Empty<Guid>(), FrameworkPropertyMetadataOptions.AffectsRender));
+    public IReadOnlyList<Guid> SelectedNoteIds { get => (IReadOnlyList<Guid>)GetValue(SelectedNoteIdsProperty); set => SetValue(SelectedNoteIdsProperty, value); }
+    public static readonly RoutedEvent NoteSelectionRequestedEvent = EventManager.RegisterRoutedEvent(nameof(NoteSelectionRequested), RoutingStrategy.Bubble, typeof(EventHandler<InstrumentalNoteSelectionRequestedEventArgs>), typeof(PianoRollView));
+
+    public event EventHandler<InstrumentalNoteSelectionRequestedEventArgs> NoteSelectionRequested { add => AddHandler(NoteSelectionRequestedEvent, value); remove => RemoveHandler(NoteSelectionRequestedEvent, value); }
+
     public event Action<TimeSpan>? ClickSeekRequested;
+
     private ModifierKeys pointerModifiers;
     private Point pointerLast;
-    private IReadOnlyList<Guid> gestureIds=[];
+    private IReadOnlyList<Guid> gestureIds = [];
     private Point pointerStartOffsets;
     private InstrumentalNoteDrag? noteDrag;
     private bool dragCopy;
@@ -57,22 +66,27 @@ public sealed partial class PianoRollView : Control
     private (InstrumentalNoteSnapshot[] Notes, bool HasCollision, bool IsUnchanged)? dragTarget;
     private int? placementTimestamp;
     private bool IsNoteDragActive => noteDrag is not null;
+
     internal IReadOnlyList<InstrumentalNoteSnapshot> DropSilhouetteNotes =>
         dragTarget is { HasCollision: false, IsUnchanged: false } target ? target.Notes : [];
+
     internal bool IsDragSourceHidden(InstrumentalNoteSnapshot note) =>
         IsNoteDragActive && !dragCopy && IsNoteEditable(note) && gestureIds.Contains(note.Id);
-    private void SelectIds(IReadOnlyList<Guid> ids,Guid? anchor)
+
+    private void SelectIds(IReadOnlyList<Guid> ids, Guid? anchor)
     {
         var editable = Notes.Where(n => IsNoteEditable(n) && ids.Contains(n.Id)).Select(n => n.Id).ToArray();
         Guid? selectedAnchor = anchor is { } id && editable.Contains(id) ? id : editable.Length > 0 ? editable[0] : null;
         RaiseEvent(new InstrumentalNoteSelectionRequestedEventArgs(NoteSelectionRequestedEvent, editable, selectedAnchor));
     }
+
     internal void InitializeActiveCell()
     {
-        activeKey=Math.Clamp(107-(int)Math.Floor(VerticalOffset/Math.Max(1,LaneHeight)),0,107);
-        var visible=ContentWidth>0 ? HorizontalOffset/ContentWidth*Duration.TotalMilliseconds : 0;
-        activeMs=BeatGridCalculator.GetContainingInterval(UninheritedPoints,Subdivision,visible,Duration.TotalMilliseconds)?.StartMilliseconds ?? visible;
+        activeKey = Math.Clamp(107 - (int)Math.Floor(VerticalOffset / Math.Max(1, LaneHeight)), 0, 107);
+        var visible = ContentWidth > 0 ? HorizontalOffset / ContentWidth * Duration.TotalMilliseconds : 0;
+        activeMs = BeatGridCalculator.GetContainingInterval(UninheritedPoints, Subdivision, visible, Duration.TotalMilliseconds)?.StartMilliseconds ?? visible;
     }
+
     public static readonly DependencyProperty NotesProperty = DependencyProperty.Register(nameof(Notes), typeof(IReadOnlyList<InstrumentalNoteSnapshot>), typeof(PianoRollView), new FrameworkPropertyMetadata(Array.Empty<InstrumentalNoteSnapshot>(), FrameworkPropertyMetadataOptions.AffectsRender, OnGeometryChanged));
     public IReadOnlyList<InstrumentalNoteSnapshot> Notes { get => (IReadOnlyList<InstrumentalNoteSnapshot>)GetValue(NotesProperty); set => SetValue(NotesProperty, value); }
     public static readonly DependencyProperty SelectedNoteIdProperty = DependencyProperty.Register(nameof(SelectedNoteId), typeof(Guid?), typeof(PianoRollView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnGeometryChanged));
@@ -95,6 +109,7 @@ public sealed partial class PianoRollView : Control
     public double VerticalOffset { get => (double)GetValue(VerticalOffsetProperty); set => SetValue(VerticalOffsetProperty, value); }
     public static readonly DependencyProperty KeyColumnWidthProperty = DependencyProperty.Register(nameof(KeyColumnWidth), typeof(double), typeof(PianoRollView), new FrameworkPropertyMetadata(72d, FrameworkPropertyMetadataOptions.AffectsRender, OnGeometryChanged));
     public double KeyColumnWidth { get => (double)GetValue(KeyColumnWidthProperty); set => SetValue(KeyColumnWidthProperty, value); }
+
     internal double TimeViewportWidth
     {
         get
@@ -103,6 +118,7 @@ public sealed partial class PianoRollView : Control
             return double.IsFinite(ViewportWidth) && ViewportWidth > 0 ? Math.Min(available, ViewportWidth) : available;
         }
     }
+
     public static readonly DependencyProperty LaneHeightProperty = DependencyProperty.Register(nameof(LaneHeight), typeof(double), typeof(PianoRollView), new FrameworkPropertyMetadata(36d, FrameworkPropertyMetadataOptions.AffectsRender, OnGeometryChanged));
     public double LaneHeight { get => (double)GetValue(LaneHeightProperty); set => SetValue(LaneHeightProperty, value); }
     public static readonly DependencyProperty ZoomFactorProperty = DependencyProperty.Register(nameof(ZoomFactor), typeof(double), typeof(PianoRollView), new FrameworkPropertyMetadata(32d, FrameworkPropertyMetadataOptions.AffectsRender, OnGeometryChanged));
@@ -132,7 +148,9 @@ public sealed partial class PianoRollView : Control
     public static readonly DependencyProperty SharpKeyBrushProperty = DependencyProperty.Register(nameof(SharpKeyBrush), typeof(Brush), typeof(PianoRollView), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     public Brush? SharpKeyBrush { get => (Brush?)GetValue(SharpKeyBrushProperty); set => SetValue(SharpKeyBrushProperty, value); }
     public static readonly RoutedEvent NoteEditRequestedEvent = EventManager.RegisterRoutedEvent(nameof(NoteEditRequested), RoutingStrategy.Bubble, typeof(EventHandler<InstrumentalNoteEditRequestedEventArgs>), typeof(PianoRollView));
+
     public event EventHandler<InstrumentalNoteEditRequestedEventArgs> NoteEditRequested { add => AddHandler(NoteEditRequestedEvent, value); remove => RemoveHandler(NoteEditRequestedEvent, value); }
+
     private int activeKey = 36;
     private double activeMs, grabOffset;
     private Point pointerStart;
@@ -143,11 +161,14 @@ public sealed partial class PianoRollView : Control
     public static readonly DependencyProperty MaximumVerticalOffsetProperty = MaximumVerticalOffsetPropertyKey.DependencyProperty;
     public double MaximumVerticalOffset => (double)GetValue(MaximumVerticalOffsetProperty);
     public string ActiveCell => string.Format(CultureInfo.CurrentCulture, "{0}, {1:0.###} ms", InstrumentalKeys.GetName(activeKey), activeMs);
+
     public static readonly DependencyProperty TrackColorIndexProperty = DependencyProperty.Register(
         nameof(TrackColorIndex), typeof(int), typeof(PianoRollView), new PropertyMetadata(0, (d, _) => ((PianoRollView)d).RefreshTrackPalette()));
+
     public int TrackColorIndex { get => (int)GetValue(TrackColorIndexProperty); set => SetValue(TrackColorIndexProperty, value); }
     public static readonly DependencyProperty TrackColorProperty = DependencyProperty.Register(nameof(TrackColor), typeof(string), typeof(PianoRollView), new PropertyMetadata(null, (d, _) => ((PianoRollView)d).RefreshTrackPalette()));
     public string? TrackColor { get => (string?)GetValue(TrackColorProperty); set => SetValue(TrackColorProperty, value); }
+
     private void RefreshTrackPalette()
     {
         if (TrackColor is not null) SetValue(MarkerBrushProperty, Hitbench.Resources.Helpers.OHsTrackPalette.ResolveBrush(this, TrackColorIndex, TrackColor));
@@ -161,8 +182,10 @@ public sealed partial class PianoRollView : Control
         Loaded += (_, _) => { SystemParameters.StaticPropertyChanged -= OnSystemChanged; SystemParameters.StaticPropertyChanged += OnSystemChanged; };
         Unloaded += (_, _) => { SystemParameters.StaticPropertyChanged -= OnSystemChanged; CancelInteraction(); };
     }
+
     private void OnSystemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (Dispatcher.CheckAccess()) InvalidateContent(); else Dispatcher.BeginInvoke(InvalidateContent); }
+
     private static void OnGeometryChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var roll = (PianoRollView)d;
@@ -177,6 +200,7 @@ public sealed partial class PianoRollView : Control
         if (e.Property == PositionProperty) roll.UpdateMarker();
         else roll.InvalidateContent();
     }
+
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
     {
         base.OnRenderSizeChanged(info);
@@ -184,14 +208,17 @@ public sealed partial class PianoRollView : Control
         RefreshPointerAfterViewportChange();
         InvalidateContent();
     }
+
     private void OnMaximumChanged()
     { SetValue(MaximumVerticalOffsetPropertyKey, double.IsFinite(LaneHeight) ? Math.Max(0, 108 * LaneHeight - ActualHeight) : 0d); var value = Math.Clamp(VerticalOffset, 0, MaximumVerticalOffset); if (value != VerticalOffset) SetCurrentValue(VerticalOffsetProperty, value); }
+
     public Rect GetNoteBounds(InstrumentalNoteSnapshot note)
     {
         if (!InstrumentalKeys.TryGetIndex(note.Key, out var index) || !double.IsFinite(LaneHeight) || LaneHeight <= 0) return Rect.Empty;
         var bounds = OHsSampleNodeDrawing.GetBounds(note.Timestamp, Duration, ContentWidth, HorizontalOffset, (107 - index) * LaneHeight - VerticalOffset, LaneHeight, ZoomFactor);
         if (!bounds.IsEmpty) bounds.Offset(KeyColumnWidth, 0); return bounds;
     }
+
     public InstrumentalNoteSnapshot? FindNoteAt(Point p)
     {
         if (p.X < KeyColumnWidth || p.X >= KeyColumnWidth + TimeViewportWidth || p.Y < 0 || p.Y >= ActualHeight) return null;
@@ -203,6 +230,7 @@ public sealed partial class PianoRollView : Control
             }
         return null;
     }
+
     private bool CellAt(Point p, out string key, out double ms)
     {
         key = ""; ms = 0;
@@ -212,6 +240,7 @@ public sealed partial class PianoRollView : Control
         key = InstrumentalKeys.GetName(index); ms = (p.X - KeyColumnWidth + HorizontalOffset) / ContentWidth * Duration.TotalMilliseconds;
         return double.IsFinite(ms) && ms >= 0 && ms < Duration.TotalMilliseconds;
     }
+
     private double GridTime(double ms)
     {
         if (UninheritedPoints.Count == 0 || UninheritedPoints.Any(b => b.BPM <= 0)) return ms;
@@ -220,6 +249,7 @@ public sealed partial class PianoRollView : Control
          .OrderBy(l => Math.Abs(l.Milliseconds - ms)).FirstOrDefault();
         return Math.Abs(nearest.Milliseconds - ms) <= .500001 ? nearest.Milliseconds : ms;
     }
+
     private void Request(InstrumentalNoteEditKind kind, Guid id, string key, double ms)
     {
         if (kind != InstrumentalNoteEditKind.Place && !Notes.Any(n => n.Id == id && IsNoteEditable(n))) return;
@@ -227,6 +257,7 @@ public sealed partial class PianoRollView : Control
         var ids = kind == InstrumentalNoteEditKind.Place ? [] : Notes.Where(n => IsNoteEditable(n) && candidates.Contains(n.Id)).Select(n => n.Id).ToArray();
         RaiseEvent(new InstrumentalNoteEditRequestedEventArgs(NoteEditRequestedEvent, kind, id, key, ms, ids));
     }
+
     public bool HandleEditorKey(Key key, ModifierKeys modifiers, bool repeat)
     {
         if (!IsEnabled || !CanEdit) return false;
@@ -264,8 +295,10 @@ public sealed partial class PianoRollView : Control
         else return false;
         RevealActive(); InvalidateContent(); return true;
     }
+
     internal bool HandleEditorKey(Key key, Key systemKey, ModifierKeys modifiers, bool repeat) =>
         HandleEditorKey(key == Key.System ? systemKey : key, modifiers, repeat);
+
     private void RevealActive()
     {
         var top = (107 - activeKey) * LaneHeight;
@@ -277,6 +310,7 @@ public sealed partial class PianoRollView : Control
         if (width <= 0) return;
         if (x < HorizontalOffset || x > HorizontalOffset + width) SetCurrentValue(HorizontalOffsetProperty, Math.Clamp(x - width / 2, HorizontalBounds.Minimum, HorizontalBounds.Maximum));
     }
+
     public bool CancelInteraction()
     {
         selectionTimer?.Stop();
@@ -296,10 +330,20 @@ public sealed partial class PianoRollView : Control
         InvalidateContent();
         return active;
     }
+
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
-    { base.OnGotKeyboardFocus(e); if(!pointerInteraction)InitializeActiveCell(); InvalidateContent(); }
-    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnLostKeyboardFocus(e); CancelInteraction(); }
-    protected override void OnKeyDown(KeyEventArgs e) { if (HandleEditorKey(e.Key, e.SystemKey, Keyboard.Modifiers, e.IsRepeat)) { e.Handled = true; return; } base.OnKeyDown(e); }
+    { base.OnGotKeyboardFocus(e); if (!pointerInteraction) InitializeActiveCell(); InvalidateContent(); }
+
+    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnLostKeyboardFocus(e); CancelInteraction();
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (HandleEditorKey(e.Key, e.SystemKey, Keyboard.Modifiers, e.IsRepeat)) { e.Handled = true; return; }
+        base.OnKeyDown(e);
+    }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
@@ -329,13 +373,16 @@ public sealed partial class PianoRollView : Control
         RefreshPointerCell();
         InvalidateContent();
     }
+
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
-        base.OnMouseLeftButtonDown(e); if (PreviewKeyAt(e.GetPosition(this))) { if (!CaptureMouse()) CancelInteraction(); e.Handled = true; return; } if (!CanEdit) return;
-        if (!BeginPointerInteraction(e.GetPosition(this),Keyboard.Modifiers)) return; Focus();
+        base.OnMouseLeftButtonDown(e); if (PreviewKeyAt(e.GetPosition(this))) { if (!CaptureMouse()) CancelInteraction(); e.Handled = true; return; }
+        if (!CanEdit) return;
+        if (!BeginPointerInteraction(e.GetPosition(this), Keyboard.Modifiers)) return; Focus();
         if (!CaptureMouse()) CancelInteraction();
         e.Handled = true;
     }
+
     internal bool BeginPointerInteraction(Point p, ModifierKeys modifiers = ModifierKeys.None)
     {
         if (!CellAt(p, out var key, out var ms)) return false;
@@ -362,10 +409,12 @@ public sealed partial class PianoRollView : Control
         InvalidateContent();
         return true;
     }
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        base.OnMouseMove(e); UpdatePointerPosition(e.GetPosition(this),Keyboard.Modifiers);
+        base.OnMouseMove(e); UpdatePointerPosition(e.GetPosition(this), Keyboard.Modifiers);
     }
+
     internal void UpdatePointerPosition(Point p, ModifierKeys modifiers = ModifierKeys.None)
     {
         var copy = modifiers.HasFlag(ModifierKeys.Control);
@@ -507,15 +556,26 @@ public sealed partial class PianoRollView : Control
         ? SelectedNoteIds.Where(id => id != noteId).ToArray() : [.. SelectedNoteIds, noteId], noteId);
 
     protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
-    { base.OnMouseRightButtonDown(e); if(RemoveNoteAt(e.GetPosition(this)))e.Handled=true; }
+    { base.OnMouseRightButtonDown(e); if (RemoveNoteAt(e.GetPosition(this))) e.Handled = true; }
+
     internal bool RemoveNoteAt(Point point)
     {
-        if(!CanEdit || FindNoteAt(point) is not {} note)return false;
-        RaiseEvent(new InstrumentalNoteEditRequestedEventArgs(NoteEditRequestedEvent,InstrumentalNoteEditKind.Remove,note.Id,note.Key,note.Timestamp,[note.Id]));return true;
+        if (!CanEdit || FindNoteAt(point) is not { } note) return false;
+        RaiseEvent(new InstrumentalNoteEditRequestedEventArgs(NoteEditRequestedEvent, InstrumentalNoteEditKind.Remove, note.Id, note.Key, note.Timestamp, [note.Id])); return true;
     }
-    protected override void OnLostMouseCapture(MouseEventArgs e) { base.OnLostMouseCapture(e); CancelInteraction(); }
-    protected override void OnMouseLeave(MouseEventArgs e) { base.OnMouseLeave(e); if (!IsMouseCaptured) { hover = null; InvalidateContent(); } }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e); CancelInteraction();
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e); if (!IsMouseCaptured) { hover = null; InvalidateContent(); }
+    }
+
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     { if (Keyboard.Modifiers != ModifierKeys.None) { base.OnMouseWheel(e); return; } SetCurrentValue(VerticalOffsetProperty, Math.Clamp(VerticalOffset - Math.Sign(e.Delta) * LaneHeight * 3, 0, MaximumVerticalOffset)); e.Handled = true; }
+
     protected override AutomationPeer OnCreateAutomationPeer() => new PianoRollViewAutomationPeer(this);
 }

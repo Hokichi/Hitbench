@@ -1,15 +1,14 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.DataModels;
+using Hitbench.Resources.Messages;
+using Hitbench.ViewModels.Shell;
+using Hitbench.ViewModels.Shell.HomePage;
+using Hitbench.Views.Pages;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using CommunityToolkit.Mvvm.Messaging;
-using Hitbench.Resources.CustomControls;
-using Hitbench.Resources.DataModels;
-using Hitbench.ViewModels.Shell.HomePage;
-using Hitbench.ViewModels.Shell;
-using Hitbench.Views.Pages;
-using Hitbench.Core.Entities;
-using Hitbench.Resources.Messages;
 
 namespace Hitbench.Test.Presentation;
 
@@ -22,7 +21,7 @@ public class SongsResponsiveLayoutTests
     public void CompactTransitionsPreserveDraftSearchAndVirtualizedLastSongAccess(FlowDirection direction, string theme)
     {
         Application.Current.Resources.MergedDictionaries[0] = new ResourceDictionary
-            { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
+        { Source = new Uri($"/Hitbench;component/Resources/Themes/{theme}.xaml", UriKind.Relative) };
         var vm = CreateVM();
         for (var i = 0; i < 2000; i++)
             vm.Songs.Add(new FolderEntry($@"C:\Songs\{i}", $"音楽 العربية ภาษาไทย {i}", DateTimeOffset.MinValue));
@@ -154,6 +153,7 @@ public class SongsResponsiveLayoutTests
         Assert.That(vm.SongSearchText, Is.EqualTo(new string('W', 200)));
         window.Close();
     }
+
     [SetUp]
     public void SetUp()
     {

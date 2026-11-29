@@ -1,15 +1,16 @@
-using System.Text.Json;
-using System.Security.Cryptography;
-using NAudio.Wave;
+using Hitbench.Core.Entities;
 using Hitbench.Services;
 using Hitbench.Services.FileSystem;
-using Hitbench.Core.Entities;
+using NAudio.Wave;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace Hitbench.Test.Services;
 
 public class OHsMp3TimingTests
 {
     private static string Fixture(string name) => Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "Audio", name);
+
     public static IEnumerable<TestCaseData> Cases()
     {
         using var json = JsonDocument.Parse(File.ReadAllText(Fixture("mp3-bass-timing-reference.json")).TrimStart('\uFEFF'));
@@ -93,7 +94,9 @@ public class OHsMp3TimingTests
         CheckSignal(decoded.Samples.ToArray(), reference, true);
     }
 
-    [TestCase(8000)] [TestCase(22050)] [TestCase(48000)]
+    [TestCase(8000)]
+    [TestCase(22050)]
+    [TestCase(48000)]
     public void ChunkedReadsAndSeeksPreservePlayableBytes(int rate)
     {
         var path = Fixture($"timing-{rate}-song100.mp3");
@@ -139,13 +142,13 @@ public class OHsMp3TimingTests
         var browser = new SampleBrowserService();
         var metadata = await browser.ReadMetadataAsync(path, default);
         var waveform = await browser.ReadWaveformAsync(path, default);
-        Assert.That(metadata.Duration.TotalSeconds, Is.EqualTo(1.4).Within(1d/48000));
+        Assert.That(metadata.Duration.TotalSeconds, Is.EqualTo(1.4).Within(1d / 48000));
         Assert.That(waveform.Duration, Is.EqualTo(metadata.Duration));
         var output = new StubAudioOutput();
         await using var preview = new SamplePreviewService(AudioDecoder.Open, [new("stub", () => output)]);
         await preview.PlayAsync(path, 100, default, TimeSpan.FromSeconds(1));
         var previewSamples = ReadSamples(output.Source!);
-        var peak = Enumerable.Range(0, previewSamples.Length / 2).MaxBy(i => Math.Abs(previewSamples[i*2]));
+        var peak = Enumerable.Range(0, previewSamples.Length / 2).MaxBy(i => Math.Abs(previewSamples[i * 2]));
         Assert.That(peak, Is.EqualTo(4800).Within(1));
         await preview.SeekAsync(TimeSpan.Zero, default);
         Assert.That((await preview.GetSnapshotAsync(default)).Position, Is.EqualTo(TimeSpan.Zero));
@@ -158,8 +161,8 @@ public class OHsMp3TimingTests
         await service.UpdateSamplesAsync(project.ProjectPath, [new SamplePlaybackEvent(1, sampleName, 1000, 100)], default);
         service.Play();
         var mixed = ReadSamples(player.Provider!.ToSampleProvider());
-        var left = Enumerable.Range(0, mixed.Length/2).MaxBy(i => Math.Abs(mixed[i*2]));
-        var right = Enumerable.Range(0, mixed.Length/2).MaxBy(i => Math.Abs(mixed[i*2+1]));
+        var left = Enumerable.Range(0, mixed.Length / 2).MaxBy(i => Math.Abs(mixed[i * 2]));
+        var right = Enumerable.Range(0, mixed.Length / 2).MaxBy(i => Math.Abs(mixed[i * 2 + 1]));
         Assert.That(left, Is.EqualTo(48510).Within(2));
         Assert.That(right, Is.EqualTo(left).Within(2));
         var seek = TimeSpan.FromMilliseconds(750); service.Seek(seek);
@@ -183,7 +186,7 @@ public class OHsMp3TimingTests
         var result = AudioDecoder.Decode(Path.Combine(output, "normal-hitnormal.wav"), default);
         Assert.That(result.FrameCount, Is.EqualTo(61740).Within(2));
         var samples = result.Samples.ToArray();
-        var peak = Enumerable.Range(0, result.FrameCount).MaxBy(i => Math.Abs(samples[i*2]));
+        var peak = Enumerable.Range(0, result.FrameCount).MaxBy(i => Math.Abs(samples[i * 2]));
         Assert.That(peak, Is.EqualTo(48510).Within(2));
     }
 
@@ -192,23 +195,23 @@ public class OHsMp3TimingTests
     {
         var bytes = File.ReadAllBytes(Fixture("timing-8000-sample0.mp3"));
         var xing = bytes.AsSpan().IndexOf("Xing"u8);
-        var flags = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(xing+4,4));
-        var tag = xing+8+((flags&1)!=0?4:0)+((flags&2)!=0?4:0)+((flags&4)!=0?100:0)+((flags&8)!=0?4:0);
-        bytes.AsSpan(tag+21,3).Fill(255);
-        var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".mp3");
+        var flags = System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(xing + 4, 4));
+        var tag = xing + 8 + ((flags & 1) != 0 ? 4 : 0) + ((flags & 2) != 0 ? 4 : 0) + ((flags & 4) != 0 ? 100 : 0) + ((flags & 8) != 0 ? 4 : 0);
+        bytes.AsSpan(tag + 21, 3).Fill(255);
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".mp3");
         try
         {
             File.WriteAllBytes(path, bytes);
-            using (var stream=AudioDecoder.Open(path))
+            using (var stream = AudioDecoder.Open(path))
             {
                 Assert.That(stream.Length, Is.GreaterThan(0));
-                using var decoded=new MemoryStream();stream.CopyTo(decoded);
+                using var decoded = new MemoryStream(); stream.CopyTo(decoded);
                 Assert.That(decoded.Length, Is.EqualTo(stream.Length));
             }
-            File.WriteAllBytes(path, bytes[..(xing+6)]);
+            File.WriteAllBytes(path, bytes[..(xing + 6)]);
             Assert.Catch(() => AudioDecoder.Open(path));
-            using var exclusive=File.Open(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None);
+            using var exclusive = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         }
-        finally {File.Delete(path);}
+        finally { File.Delete(path); }
     }
 }

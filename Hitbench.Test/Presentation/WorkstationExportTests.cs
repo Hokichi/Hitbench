@@ -1,14 +1,16 @@
-using Hitbench.Test;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.Services.ProjectFiles;
 using Hitbench.ViewModels.Shell;
+
 namespace Hitbench.Test.Presentation;
+
 public class WorkstationExportTests
 {
-    [TestCase(false)] [TestCase(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task PendingSaveSettlesBeforeSnapshotAndSaveFailurePreventsExport(bool fail)
     {
         var release = new TaskCompletionSource();
@@ -31,6 +33,7 @@ public class WorkstationExportTests
         else Assert.That(ProjectDataSerializer.Deserialize(dialog.LastRequest!.ProjectJson).Tracks.Single().Volume, Is.EqualTo(80));
         await vm.DeactivateAsync();
     }
+
     [Test]
     public async Task ReadyExportPausesAndSnapshotsActualSourceAndRejectsCompetingEdits()
     {
@@ -49,7 +52,9 @@ public class WorkstationExportTests
         release.SetResult(); await export; Assert.That(vm.IsExporting, Is.False); Assert.That(audio.PauseCalls, Is.EqualTo(1)); Assert.That(audio.PlayCalls, Is.Zero);
         await vm.DeactivateAsync();
     }
-    [TestCase(false)] [TestCase(true)]
+
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task ReturnOrDeactivateCancelsAndWaitsForExport(bool deactivate)
     {
         var release = new TaskCompletionSource(); CancellationToken observed = default;
@@ -62,6 +67,7 @@ public class WorkstationExportTests
         release.SetResult(); await export; await closing;
         if (!deactivate) await vm.DeactivateAsync();
     }
+
     [Test]
     public async Task ResultsFromPreviousOperationCannotChangeReloadedProject()
     {

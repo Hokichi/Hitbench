@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace Hitbench.Resources.DataModels;
 
 public sealed partial class KeyMappingEntry(string key) : ObservableObject
@@ -15,5 +16,9 @@ public sealed partial class KeyMappingEntry(string key) : ObservableObject
     public string MappingStatus => FileName is null ? "Unmapped" : IsMissing ? "Missing file" : "Mapped";
     public bool HasError => Error is not null;
     public string AvailabilityText => FileName is null ? "Unmapped" : IsMissing ? "Missing file" : "";
-    partial void OnFileNameChanged(string? value) { OnPropertyChanged(nameof(ShowUnmappedPlaceholder)); OnPropertyChanged(nameof(AvailabilityText)); OnPropertyChanged(nameof(IsMapped)); OnPropertyChanged(nameof(MappingStatus)); }
+
+    partial void OnFileNameChanged(string? value)
+    {
+        OnPropertyChanged(nameof(ShowUnmappedPlaceholder)); OnPropertyChanged(nameof(AvailabilityText)); OnPropertyChanged(nameof(IsMapped)); OnPropertyChanged(nameof(MappingStatus));
+    }
 }

@@ -1,7 +1,7 @@
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Data;
 using Hitbench.Views.Pages;
+using System.Windows;
+using System.Windows.Data;
+using System.Windows.Media;
 
 namespace Hitbench.Test.Presentation;
 

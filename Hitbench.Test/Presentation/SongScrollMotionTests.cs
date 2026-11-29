@@ -1,4 +1,5 @@
 using Hitbench.Services.Ui;
+
 namespace Hitbench.Test.Presentation;
 
 public class SongScrollMotionTests
@@ -11,6 +12,7 @@ public class SongScrollMotionTests
         Assert.That(motion.Request(delta, lines, 120, 960, 10000, 0, TimeSpan.Zero, false), Is.EqualTo(expected));
         Assert.That(motion.IsActive, Is.False);
     }
+
     [Test]
     public void SameDirectionBurstAccumulatesWithoutQueueAndReversalUsesDisplayedOffset()
     {
@@ -27,6 +29,7 @@ public class SongScrollMotionTests
         Assert.That(motion.Advance(TimeSpan.FromMilliseconds(410), 10000), Is.EqualTo(720));
         Assert.That(motion.IsActive, Is.False);
     }
+
     [Test]
     public void DirectAndReducedMotionCancelEasingAndClampExtent()
     {

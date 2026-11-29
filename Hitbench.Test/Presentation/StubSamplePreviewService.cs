@@ -21,6 +21,7 @@ public sealed class StubSamplePreviewService : ISamplePreviewService
     public TimeSpan StartPosition { get; private set; }
     public TimeSpan Position { get; set; }
     public TimeSpan Duration { get; set; } = TimeSpan.FromSeconds(1);
+
     public async Task PlayAsync(string path, int applicationVolume, CancellationToken token, TimeSpan startPosition = default)
     {
         if (Play is not null) await Play(token);
@@ -31,7 +32,12 @@ public sealed class StubSamplePreviewService : ISamplePreviewService
         Position = StartPosition = startPosition;
         Playing = true;
     }
-    public async Task StopAsync(CancellationToken token) { StopCalls++; Events.Add("stop"); if (Stop is not null) await Stop(); Playing = false; }
+
+    public async Task StopAsync(CancellationToken token)
+    {
+        StopCalls++; Events.Add("stop"); if (Stop is not null) await Stop(); Playing = false;
+    }
+
     public async Task SeekAsync(TimeSpan position, CancellationToken token)
     {
         if (Seek is not null) await Seek(token);
@@ -39,7 +45,12 @@ public sealed class StubSamplePreviewService : ISamplePreviewService
         SeekPositions.Add(position);
         Position = position;
     }
+
     public Task<SamplePreviewSnapshot> GetSnapshotAsync(CancellationToken token) => Snapshot?.Invoke(token) ??
         Task.FromResult(new SamplePreviewSnapshot(Playing, null, null, Position, Duration));
-    public async ValueTask DisposeAsync() { DisposeCalls++; if (Dispose is not null) await Dispose(); Disposed = true; Playing = false; }
+
+    public async ValueTask DisposeAsync()
+    {
+        DisposeCalls++; if (Dispose is not null) await Dispose(); Disposed = true; Playing = false;
+    }
 }

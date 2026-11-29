@@ -1,5 +1,6 @@
 using Hitbench.Resources.DataModels;
 using Hitbench.Services;
+
 namespace Hitbench.Test.Services;
 
 public class InstrumentalNoteHistoryTests
@@ -14,6 +15,7 @@ public class InstrumentalNoteHistoryTests
         Assert.That(history.Undo(after, _ => true, out var selected), Is.True);
         Assert.That(selected, Is.EqualTo(ids.Take(4000)));
     }
+
     [Test]
     public void ReplayIsAtomicAndNoOpPreservesRedo()
     {
@@ -32,6 +34,7 @@ public class InstrumentalNoteHistoryTests
         Assert.That(restored.Single(), Is.EqualTo(note));
         Assert.That(ids, Is.EqualTo(new[] { note.Id }));
     }
+
     [Test]
     public void ReplayRejectsUnexpectedState()
     {
