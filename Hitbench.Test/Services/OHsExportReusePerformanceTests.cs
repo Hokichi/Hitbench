@@ -19,8 +19,10 @@ public class OHsExportReusePerformanceTests
         AssertCovers(recipes, layout);
     }
 
-    [Test]
-    public void ConditionalBoundsMatchIndependentMinimum()
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(4)]
+    public void ConditionalBoundsMatchIndependentMinimum(int workers)
     {
         var random = new Random(91109);
         var assets = new[] { Asset("a"), Asset("b"), OHsExportAsset.Create([]) };
@@ -34,7 +36,7 @@ public class OHsExportReusePerformanceTests
                     return Choice((normalSlot, random.Next(3) == 0 ? OHsExportAsset.NativeFallback : assets[random.Next(assets.Length)]),
                         (additionSlot, assets[random.Next(assets.Length)]));
                 }).ToArray()).ToArray();
-            for (var capacity = 1; capacity <= 3; capacity++) AssertMinimum(recipes, capacity);
+            for (var capacity = 1; capacity <= 3; capacity++) AssertMinimum(recipes, capacity, workers);
         }
     }
 
@@ -105,23 +107,108 @@ public class OHsExportReusePerformanceTests
         Assert.That(string.Join(';', recipes.Select(recipe => Signature(recipe.Select(choice => choice.Slots)))), Is.EqualTo(before));
     }
 
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(4)]
+    public void ExactSearchCanRecoverFromGreedyDeadEnd(int workers)
+    {
+        var recipes = FromMaps([[ [0, 2, 0] ], [ [0, 3, 1], [2, 1, 1] ],
+            [ [2, 0, 1] ], [ [2, 1, 2], [2, 2, 2] ]]);
+        var layout = OHsExportLayoutSearch.Find(recipes, 2, default, null, workers);
+        Assert.That(FileCount(layout), Is.EqualTo(6));
+        AssertCovers(recipes, layout);
+        Assert.Throws<InvalidOperationException>(() => OHsExportLayoutSearch.Find(recipes, 1, default, null, workers));
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(4)]
+    public void CompetingMinimaProduceStableLayout(int workers)
+    {
+        var recipes = FromMaps(CompetingMinimumMaps());
+        var expected = OHsExportLayoutSearch.Find(recipes, 2, default, null, 1);
+        var repeated = recipes.Reverse().Concat(recipes).ToArray();
+        var actual = OHsExportLayoutSearch.Find(repeated, 2, default, null, workers);
+        Assert.That(FileCount(actual), Is.EqualTo(4));
+        Assert.That(Signature(actual), Is.EqualTo(Signature(expected)));
+        AssertCovers(recipes, actual);
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(4)]
+    public void ParallelProofPreservesOptimalCountWithTightCapacity(int workers)
+    {
+        var recipes = SplitSearchRecipes();
+        var serial = OHsExportLayoutSearch.Find(recipes, 2, default, null, 1);
+        var actual = OHsExportLayoutSearch.Find(recipes.Reverse().ToArray(), 2, default, null, workers);
+
+        // The five anchor slots are needed in each of the two banks.
+        Assert.That(FileCount(actual), Is.EqualTo(14));
+        Assert.That(Signature(actual), Is.EqualTo(Signature(serial)));
+        AssertCovers(recipes, actual);
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(4)]
+    public void IndependentGroupsReachTheSumOfTheirMinima(int workers)
+    {
+        var recipes = Enumerable.Range(0, 5)
+            .SelectMany(group => FromMaps(CompetingMinimumMaps(), $"group{group}-"))
+            .Append(new[] { Choice((8, Asset("different-slot"))) }).ToArray();
+        var layout = OHsExportLayoutSearch.Find(recipes, recipes.Length, default, null, workers);
+
+        Assert.That(FileCount(layout), Is.EqualTo(21));
+        Assert.That(layout.Count, Is.EqualTo(10));
+        AssertCovers(recipes, layout);
+    }
+
+    internal static IReadOnlyList<IReadOnlyList<OHsExportRepresentation>> SplitSearchRecipes()
+    {
+        var anchor = Enumerable.Range(3, 5).Select(slot => (slot, Asset($"anchor{slot}"))).ToArray();
+        var constrained = FromMaps(CompetingMinimumMaps())
+            .Select(recipe => (IReadOnlyList<OHsExportRepresentation>)recipe.Select(choice =>
+                Choice(choice.Slots.Select(pair => ((int)pair.Key.Type, pair.Value)).Concat(anchor).ToArray())).ToArray());
+        var subsets = Enumerable.Range(1, 12).Select(mask => (IReadOnlyList<OHsExportRepresentation>)
+            new[] { Choice(anchor.Where((_, index) => (mask & (1 << index)) != 0).ToArray()) });
+        return constrained.Concat(subsets).ToArray();
+    }
+
+    private static int[][][] CompetingMinimumMaps() =>
+        [
+            [[0, 3, 0], [3, 2, 2]],
+            [[1, 0, 0]],
+            [[1, 0, 2], [2, 2, 0]],
+            [[1, 1, 0], [1, 2, 2]]
+        ];
+
+    private static IReadOnlyList<IReadOnlyList<OHsExportRepresentation>> FromMaps(int[][][] maps, string prefix = "")
+    {
+        var assets = Enumerable.Range(1, 3).ToDictionary(id => id,
+            id => new OHsExportAsset($"{prefix}asset{id}", [($"{prefix}sample{id}.wav", 100)]));
+        return maps.Select(recipe => (IReadOnlyList<OHsExportRepresentation>)recipe.Select(map =>
+            Choice(map.Select((id, slot) => (id, slot)).Where(entry => entry.id != 0)
+                .Select(entry => (entry.slot, assets[entry.id])).ToArray())).ToArray()).ToArray();
+    }
+
     private static OHsExportAsset Asset(string name) => OHsExportAsset.Create([($"{name}.wav", 100)]);
 
     private static OHsExportRepresentation Choice(params (int Slot, OHsExportAsset Asset)[] entries) =>
         new("Normal", "Normal", 0, entries.ToDictionary(entry =>
             new OHsExportSlot(new[] { "Normal", "Soft", "Drum" }[entry.Slot / 4], (SampleType)(entry.Slot % 4)), entry => entry.Asset), 0, 0);
 
-    private static void AssertMinimum(IReadOnlyList<IReadOnlyList<OHsExportRepresentation>> recipes, int capacity)
+    private static void AssertMinimum(IReadOnlyList<IReadOnlyList<OHsExportRepresentation>> recipes, int capacity, int workers = 1)
     {
         var maps = recipes.Select(recipe => (IReadOnlyList<IReadOnlyDictionary<OHsExportSlot, string>>)recipe.Select(choice =>
             (IReadOnlyDictionary<OHsExportSlot, string>)choice.Slots.ToDictionary(slot => slot.Key, slot => slot.Value.Id)).ToArray()).ToArray();
         var expected = OHsExportBruteForceOracle.MinimumAudioFiles(maps, capacity, new HashSet<string> { OHsExportAsset.NativeFallback.Id });
         if (expected is null)
         {
-            Assert.Throws<InvalidOperationException>(() => OHsExportLayoutSearch.Find(recipes, capacity, default));
+            Assert.Throws<InvalidOperationException>(() => OHsExportLayoutSearch.Find(recipes, capacity, default, null, workers));
             return;
         }
-        var actual = OHsExportLayoutSearch.Find(recipes, capacity, default);
+        var actual = OHsExportLayoutSearch.Find(recipes, capacity, default, null, workers);
         Assert.That(FileCount(actual), Is.EqualTo(expected.Value));
         Assert.That(actual.Count, Is.LessThanOrEqualTo(capacity));
         AssertCovers(recipes, actual);

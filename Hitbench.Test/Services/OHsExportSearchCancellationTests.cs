@@ -26,6 +26,41 @@ public class OHsExportSearchCancellationTests
         Assert.That(watch.Elapsed, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(5)));
     }
 
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    public void ProofPhasePropagatesCancellationOrProgressFailureAndCanRetry(int failureKind)
+    {
+        var recipes = OHsExportReusePerformanceTests.SplitSearchRecipes();
+        using var caller = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        Exception expected = failureKind == 2
+            ? new OperationCanceledException("Progress reported its own error.", caller.Token)
+            : new IOException("Proof progress failed.");
+        var reports = new List<string>();
+        var activeReports = 0;
+        var progress = new InlineProgress<OHsExportProgress>(value =>
+        {
+            Assert.That(Interlocked.Increment(ref activeReports), Is.EqualTo(1));
+            try
+            {
+                reports.Add(value.Phase);
+                if (!value.Phase.Contains("(14 files)", StringComparison.Ordinal)) return;
+                caller.Cancel();
+                if (failureKind != 0) throw expected;
+            }
+            finally { Interlocked.Decrement(ref activeReports); }
+        });
+
+        var error = Assert.Catch(() => OHsExportLayoutSearch.Find(recipes, 2, caller.Token, progress, 4));
+        if (failureKind != 0) Assert.That(error, Is.SameAs(expected));
+        else Assert.That(((OperationCanceledException)error!).CancellationToken, Is.EqualTo(caller.Token));
+        Assert.That(reports, Does.Contain("Optimizing sample reuse (15 files)"));
+        Assert.That(reports, Does.Contain("Optimizing sample reuse (14 files)"));
+        Assert.That(activeReports, Is.Zero);
+        var retry = OHsExportLayoutSearch.Find(recipes, 2, default, null, 4);
+        Assert.That(retry.Sum(bank => bank.Count), Is.EqualTo(14));
+    }
+
     private static IReadOnlyList<IReadOnlyList<OHsExportRepresentation>> Recipes() => new[] { "a.wav", "b.wav" }
         .Select(file => OHsExportRepresentations.Build([new(100, file, 100, "Normal", SampleType.Normal, 0)], default)).ToArray();
 
