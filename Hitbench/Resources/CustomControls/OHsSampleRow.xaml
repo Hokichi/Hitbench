@@ -94,8 +94,11 @@
         </Style>
         <Style x:Key="OHsSampleRowWaveformBacking" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
             <Setter Property="Background" Value="{DynamicResource Brush.Background.Surface}" />
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.Waveform.Unplayed}" />
+            <Setter Property="TextElement.Foreground" Value="{Binding WaveformForeground, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" />
             <Style.Triggers>
+                <DataTrigger Binding="{Binding WaveformForeground, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="{x:Null}">
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Brush.Waveform.Unplayed}" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
                     <Setter Property="TextElement.Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />

@@ -62,7 +62,7 @@ public class OHsHitNormalPopupVMTests
         var vm = new OHsHitNormalPopupVM(new("gone.wav"), []);
         Assert.That(vm.PinnedSamples.Select(s => s.DisplayFileName), Is.EqualTo(new[] { "normal-hitnormal", "gone.wav" }));
         Assert.That(vm.PinnedSamples.All(s => s.Waveform is null), Is.True);
-        var foreign = new OHsHitNormalSample("bad.wav", "bad.wav", OHsHitNormalSampleSource.Project, vm.Groups[3]);
+        var foreign = new OHsHitNormalSample("bad.wav", "bad.wav", OHsHitNormalSampleSource.Project, vm.Groups.Last());
         Assert.That(vm.AssignSampleCommand.CanExecute(foreign), Is.False);
         vm.AssignSampleCommand.Execute(foreign);
         Assert.That(vm.NormalPath, Is.EqualTo("gone.wav"));
@@ -81,6 +81,19 @@ public class OHsHitNormalPopupVMTests
         vm.SoftPath = "d.wav"; vm.DrumPath = "";
         Assert.That(vm.CreateResult(), Is.EqualTo(new OHsHitNormalConfiguration("gone.wav", "d.wav", "")));
         Assert.That(original, Is.EqualTo(new OHsHitNormalConfiguration("gone.wav", "", "d.wav")));
+    }
+
+    [TestCase("Piano/C4.wav")]
+    [TestCase("Mapset/normal-hitnormal.wav")]
+    [TestCase("C:/beatmaps/normal-hitnormal.wav")]
+    public void ExcludedSavedPathsStayInDraftWithoutAppearingInCatalog(string path)
+    {
+        var vm = CreateCatalog(new(path));
+        Assert.That(vm.CatalogSamples.Select(sample => sample.Path), Does.Not.Contain(path));
+        Assert.That(vm.SelectedSlot.Sample.Waveform, Is.Null);
+        Assert.That(vm.PinnedSamples.Single().IsCurrent, Is.False);
+        vm.SoftPath = "a.wav";
+        Assert.That(vm.CreateResult(), Is.EqualTo(new OHsHitNormalConfiguration(path, "a.wav")));
     }
 
     [Test]

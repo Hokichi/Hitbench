@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Hitbench.Resources.CustomControls;
 
@@ -10,6 +11,11 @@ public partial class OHsSampleRow : UserControl
         nameof(ShowWaveformBacking), typeof(bool), typeof(OHsSampleRow), new PropertyMetadata(true));
 
     public bool ShowWaveformBacking { get => (bool)GetValue(ShowWaveformBackingProperty); set => SetValue(ShowWaveformBackingProperty, value); }
+
+    public static readonly DependencyProperty WaveformForegroundProperty = DependencyProperty.Register(
+        nameof(WaveformForeground), typeof(Brush), typeof(OHsSampleRow), new PropertyMetadata(null));
+
+    public Brush? WaveformForeground { get => (Brush?)GetValue(WaveformForegroundProperty); set => SetValue(WaveformForegroundProperty, value); }
 
     public static readonly DependencyProperty UseSideActionsLayoutProperty = DependencyProperty.Register(
         nameof(UseSideActionsLayout), typeof(bool), typeof(OHsSampleRow), new PropertyMetadata(false));

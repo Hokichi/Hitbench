@@ -13,5 +13,6 @@ public sealed partial class OHsHitNormalSample(string path, string displayName, 
     [ObservableProperty] private WaveformData? waveform;
     [ObservableProperty] private bool isDefault;
     [ObservableProperty] private bool isCurrent;
+    [ObservableProperty] private bool isPlaying;
     [ObservableProperty] private OHsHitNormalSampleGroup group = group;
 }

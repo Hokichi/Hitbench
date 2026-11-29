@@ -62,7 +62,7 @@ public partial class OHsHitNormalPopup : BasePopup
         try
         {
             catalog.View.Refresh();
-            SampleList.SelectedItem = viewModel.SelectedSlot.Sample;
+            SampleList.SelectedItem = viewModel.PinnedSamples.FirstOrDefault(sample => sample.IsCurrent);
         }
         finally { updatingCatalog = false; }
     }
@@ -70,7 +70,7 @@ public partial class OHsHitNormalPopup : BasePopup
     private void RestoreCurrentSelection()
     {
         updatingCatalog = true;
-        try { SampleList.SelectedItem = viewModel.SelectedSlot.Sample; }
+        try { SampleList.SelectedItem = viewModel.PinnedSamples.FirstOrDefault(sample => sample.IsCurrent); }
         finally { updatingCatalog = false; }
     }
 
@@ -133,10 +133,22 @@ public partial class OHsHitNormalPopup : BasePopup
             case Key.S: FocusSlot(viewModel.Slots[1]); break;
             case Key.D: FocusSlot(viewModel.Slots[2]); break;
             case Key.L: FocusSlot(viewModel.SelectedSlot); break;
-            case Key.R: SampleList.Focus(); SampleList.ScrollIntoView(viewModel.SelectedSlot.Sample); break;
+            case Key.R: SampleList.Focus(); if (SampleList.SelectedItem is { } current) SampleList.ScrollIntoView(current); break;
             case Key.D1: case Key.D2: case Key.D3:
-                var group = viewModel.Groups[(int)key - (int)Key.D1 + 1];
-                group.IsExpanded = !group.IsExpanded;
+                var source = key switch
+                {
+                    Key.D1 => OHsHitNormalSampleSource.Skin,
+                    Key.D2 => OHsHitNormalSampleSource.Mapset,
+                    _ => OHsHitNormalSampleSource.Project
+                };
+                if (viewModel.GetSourceGroup(source) is { } group) group.IsExpanded = !group.IsExpanded;
+                break;
+            case Key.P:
+                if (DependencyObjectTree.IsDescendantOf(originalSource, SlotList))
+                    Preview(viewModel.SelectedSlot.Sample);
+                else if (DependencyObjectTree.IsDescendantOf(originalSource, SampleList))
+                    Preview(SampleList.SelectedItem as OHsHitNormalSample);
+                else return false;
                 break;
             case Key.V: TryComplete(true); break;
             case Key.C: TryComplete(false); break;
@@ -171,6 +183,12 @@ public partial class OHsHitNormalPopup : BasePopup
             return true;
         }
         if (key != Key.Enter) return false;
+        var play = DependencyObjectTree.FindAncestor<BalloonButton>(originalSource);
+        if (ReferenceEquals(play?.Command, viewModel.PlayCommand))
+        {
+            Preview(play?.CommandParameter as OHsHitNormalSample);
+            return true;
+        }
         var toggle = DependencyObjectTree.FindAncestor<ToggleButton>(originalSource);
         var expander = DependencyObjectTree.FindAncestor<Expander>(toggle);
         if (expander is not null) { expander.IsExpanded = !expander.IsExpanded; return true; }
@@ -184,6 +202,11 @@ public partial class OHsHitNormalPopup : BasePopup
         return true;
     }
 
+    private void Preview(OHsHitNormalSample? sample)
+    {
+        if (!released && viewModel.PlayCommand.CanExecute(sample)) viewModel.PlayCommand.Execute(sample);
+    }
+
     private int SourceGroupIndex(OHsHitNormalSample sample) => sample.Source switch
     {
         OHsHitNormalSampleSource.Skin => 1, OHsHitNormalSampleSource.Mapset => 2, _ => 3
@@ -192,7 +215,7 @@ public partial class OHsHitNormalPopup : BasePopup
     private void NavigateSamples(Key key)
     {
         // Use source order so moving the current row into the pinned group cannot trap arrow navigation.
-        var entries = viewModel.CatalogSamples.Where(s => s.Group.IsPinned || viewModel.Groups[SourceGroupIndex(s)].IsExpanded)
+        var entries = viewModel.CatalogSamples.Where(s => s.Group.IsPinned || viewModel.GetSourceGroup(s.Source)?.IsExpanded == true)
             .OrderBy(s => s.IsDefault ? 0 : SourceGroupIndex(s))
             .ThenBy(s => s.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.DisplayName, StringComparer.Ordinal).ToArray();
         if (entries.Length == 0) return;

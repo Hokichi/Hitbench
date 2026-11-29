@@ -28,7 +28,7 @@ public partial class OHsHitNormalPopupVM
     public Task LoadWaveformAsync(OHsHitNormalSample sample)
     {
         if (deactivated || lifetime.IsCancellationRequested || waveformReader is null || sample.Path.Length == 0 ||
-            !samples.Contains(sample) || sample.Waveform is not null) return Task.CompletedTask;
+            !discoveredSamples.Contains(sample) || sample.Waveform is not null) return Task.CompletedTask;
         if (waveformLoads.TryGetValue(sample, out var loading)) return loading;
         var task = ReadWaveformAsync(sample, lifetime.Token);
         waveformLoads.Add(sample, task);
@@ -54,15 +54,17 @@ public partial class OHsHitNormalPopupVM
         finally { if (entered) waveformGate.Release(); }
     }
 
-    public Task DeactivateAsync() => deactivation ??= StopWaveformsAsync();
+    public Task DeactivateAsync() => deactivation ??= DeactivateCoreAsync();
 
-    private async Task StopWaveformsAsync()
+    private async Task DeactivateCoreAsync()
     {
         deactivated = true;
         lifetime.Cancel();
         AssignSampleCommand.NotifyCanExecuteChanged();
+        PlayCommand.NotifyCanExecuteChanged();
+        SetPlayingSample(null);
         OnPropertyChanged(nameof(CanSave));
-        try { await Task.WhenAll(waveformLoads.Values); }
+        try { await Task.WhenAll(Task.WhenAll(waveformLoads.Values), ClosePreviewAsync()); }
         finally { waveformGate.Dispose(); lifetime.Dispose(); }
     }
 }

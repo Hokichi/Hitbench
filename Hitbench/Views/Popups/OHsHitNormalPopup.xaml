@@ -61,17 +61,23 @@
         </DataTemplate>
         <Style x:Key="OHsHitNormalSampleRowStyle" TargetType="c:OHsSampleRow" BasedOn="{StaticResource BaseControlStyle}">
             <Setter Property="WaveformMargin" Value="0,4" />
+            <Setter Property="ShowWaveformBacking" Value="False" />
+            <Setter Property="WaveformForeground" Value="{DynamicResource Brush.Waveform.Played}" />
         </Style>
         <DataTemplate x:Key="OHsHitNormalSlotTemplate">
             <c:OHsSampleRow FileName="{Binding Name, Mode=OneWay}"
                 FileToolTip="{Binding Sample.DisplayName, Mode=OneWay}"
-                Waveform="{Binding Sample.Waveform, Mode=OneWay}" ShowPlayButton="False"
+                Waveform="{Binding Sample.Waveform, Mode=OneWay}" IsPlaying="{Binding Sample.IsPlaying, Mode=OneWay}"
+                PlayCommand="{Binding DataContext.PlayCommand, RelativeSource={RelativeSource AncestorType=ListBox}, Mode=OneWay}"
+                PlayCommandParameter="{Binding Sample, Mode=OneWay}"
                 Style="{StaticResource OHsHitNormalSampleRowStyle}" WaveformRequested="OnWaveformRequested" />
         </DataTemplate>
         <DataTemplate x:Key="OHsHitNormalSampleTemplate">
             <c:OHsSampleRow FileName="{Binding DisplayFileName, Mode=OneWay}"
                 FileToolTip="{Binding DisplayName, Mode=OneWay}" Waveform="{Binding Waveform, Mode=OneWay}"
-                NameTrailingTemplate="{StaticResource OHsHitNormalPillsTemplate}" ShowPlayButton="False"
+                NameTrailingTemplate="{StaticResource OHsHitNormalPillsTemplate}" IsPlaying="{Binding IsPlaying, Mode=OneWay}"
+                PlayCommand="{Binding DataContext.PlayCommand, RelativeSource={RelativeSource AncestorType=ListBox}, Mode=OneWay}"
+                PlayCommandParameter="{Binding Mode=OneWay}"
                 Style="{StaticResource OHsHitNormalSampleRowStyle}" WaveformRequested="OnWaveformRequested" />
         </DataTemplate>
         <ControlTemplate x:Key="OHsHitNormalSelectionTemplate" TargetType="ListBoxItem">
@@ -143,6 +149,13 @@
             <Setter Property="ItemTemplate" Value="{StaticResource OHsHitNormalSampleTemplate}" />
             <Setter Property="ItemContainerStyle" Value="{StaticResource OHsHitNormalSampleItemStyle}" />
             <Setter Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="True" />
+            <Setter Property="IsSynchronizedWithCurrentItem" Value="False" />
+            <Setter Property="ToolTip" Value="Assign sample (Alt+R, Alt+1 Skin Defaults, Alt+3 Project Samples, Alt+P Play or pause)" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasMapsetFolder, Mode=OneWay}" Value="True">
+                    <Setter Property="ToolTip" Value="Assign sample (Alt+R, Alt+1 Skin Defaults, Alt+2 Mapset Samples, Alt+3 Project Samples, Alt+P Play or pause)" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
         <ControlTemplate x:Key="OHsHitNormalPinnedGroupTemplate" TargetType="GroupItem">
             <ItemsPresenter />
@@ -181,12 +194,11 @@
         </Grid.ColumnDefinitions>
         <ListBox x:Name="SlotList" Style="{StaticResource OHsHitNormalSlotListStyle}"
             AutomationProperties.Name="Hitnormal slots"
-            ToolTip="Select slot (Alt+N: Normal, Alt+S: Soft, Alt+D: Drum; Alt+L: slots)"
+            ToolTip="Select slot (Alt+N Normal, Alt+S Soft, Alt+D Drum, Alt+L slots, Alt+P Play or pause)"
             ItemsSource="{Binding Slots, Mode=OneWay}"
             SelectedItem="{Binding SelectedSlot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         <ListBox x:Name="SampleList" Grid.Column="2" Style="{StaticResource OHsHitNormalSampleListStyle}"
-            AutomationProperties.Name="Assign hitnormal sample" SelectionChanged="OnSampleSelectionChanged"
-            ToolTip="Assign sample (Alt+R; Alt+1: Skin Defaults, Alt+2: Mapset Samples, Alt+3: Project Samples)">
+            AutomationProperties.Name="Assign hitnormal sample" SelectionChanged="OnSampleSelectionChanged">
             <ListBox.GroupStyle>
                 <StaticResource ResourceKey="OHsHitNormalCatalogGroupStyle" />
             </ListBox.GroupStyle>

@@ -5,24 +5,35 @@ namespace Hitbench.Services.FileSystem;
 
 public sealed class OHsHitNormalSamples(ISampleFileService files)
 {
-    public async Task<IReadOnlyList<OHsHitNormalChoice>> ListAsync(string projectPath, string mapsetDirectory, CancellationToken token)
+    public async Task<(IReadOnlyList<OHsHitNormalChoice> Choices, bool HasMapsetFolder)> ListAsync(
+        string projectPath, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var projectFiles = await files.ListAsync(projectPath, token, includeSubfolders: true);
-        var mapFiles = Directory.Exists(mapsetDirectory) ? await OHsMapsetSamples.FindAsync(mapsetDirectory, token) : [];
+        var projectFiles = await files.ListAsync(projectPath, token, includeSubfolders: false);
+        var mapsetDirectory = SamplePaths.ResolveFolder(projectPath, OHsMapsetSamples.FolderName);
+        var (mapsetFiles, hasMapsetFolder) = await Task.Run(() =>
+        {
+            if (!Directory.Exists(mapsetDirectory)) return (Array.Empty<string>(), false);
+            var options = new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint };
+            var paths = new List<string>();
+            foreach (var file in Directory.EnumerateFiles(mapsetDirectory, "*", options))
+            {
+                token.ThrowIfCancellationRequested();
+                if (SampleFileNames.GetFileNameError(Path.GetFileName(file)) is null) paths.Add(file);
+            }
+            return (paths.ToArray(), true);
+        }, token);
         var skinDirectory = SamplePaths.ResolveFolder(projectPath, OHsDefaultSamples.FolderName);
         var skinFiles = Directory.Exists(skinDirectory) ? await OHsMapsetSamples.FindAsync(skinDirectory, token) : [];
         token.ThrowIfCancellationRequested();
-        return Array.AsReadOnly(new[] { new OHsHitNormalChoice("", "Default") }
-            .Concat(projectFiles.Where(p => GetPathError(p) is null && p.Length > 0)
-                .Select(p => new OHsHitNormalChoice(p.Replace('\\', '/'), "Samples/" + p.Replace('\\', '/'),
-                    IsSkinPath(p) ? OHsHitNormalSampleSource.Skin : OHsMapsetSamples.IsMapsetSamplePath(p)
-                        ? OHsHitNormalSampleSource.Mapset : OHsHitNormalSampleSource.Project))
-                .Concat(skinFiles.Select(p => new OHsHitNormalChoice(SamplePaths.Relative(projectPath, p), p, OHsHitNormalSampleSource.Skin)))
-                .Concat(mapFiles.Select(p => new OHsHitNormalChoice(p, p, OHsHitNormalSampleSource.Mapset)))
-                .DistinctBy(c => c.Path, StringComparer.OrdinalIgnoreCase)
-                .OrderBy(c => c.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.DisplayName, StringComparer.Ordinal))
-            .ToArray());
+
+        var choices = projectFiles.Where(p => SampleFileNames.GetFileNameError(p) is null)
+            .Select(p => new OHsHitNormalChoice(p, "Samples/" + p))
+            .Concat(skinFiles.Select(p => new OHsHitNormalChoice(SamplePaths.Relative(projectPath, p), p, OHsHitNormalSampleSource.Skin)))
+            .Concat(mapsetFiles.Select(p => new OHsHitNormalChoice(SamplePaths.Relative(projectPath, p), p, OHsHitNormalSampleSource.Mapset)))
+            .DistinctBy(c => c.Path, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(c => c.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.DisplayName, StringComparer.Ordinal);
+        return (Array.AsReadOnly(choices.Prepend(new OHsHitNormalChoice("", "Default")).ToArray()), hasMapsetFolder);
     }
 
     public static string? GetPathError(string path)

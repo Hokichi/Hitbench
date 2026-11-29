@@ -40,24 +40,52 @@ public class OHsHitNormalSamplesTests
             var mapset = root.CreateSubdirectory("mapset");
             await File.WriteAllTextAsync(Path.Combine(samples.FullName, "normal-hitnormal.wav"), "project");
             await File.WriteAllTextAsync(Path.Combine(mapset.FullName, "normal-hitnormal.wav"), "mapset");
+            var imported = samples.CreateSubdirectory("Mapset");
+            await File.WriteAllTextAsync(Path.Combine(imported.FullName, "normal-hitnormal.wav"), "imported");
+            await File.WriteAllTextAsync(Path.Combine(imported.FullName, "custom.ogg"), "imported");
+            await File.WriteAllTextAsync(Path.Combine(imported.CreateSubdirectory("Nested").FullName, "soft-hitnormal.wav"), "nested");
+            await File.WriteAllTextAsync(Path.Combine(samples.CreateSubdirectory("Piano").FullName, "C4.wav"), "nested");
             var skin = samples.CreateSubdirectory("SkinDefault");
             await File.WriteAllTextAsync(Path.Combine(skin.FullName, "normal-hitnormal.wav"), "skin");
             var service = new OHsHitNormalSamples(new SampleFileService(root.FullName));
-            var choices = await service.ListAsync(project, mapset.FullName, default);
+            var (choices, hasMapsetFolder) = await service.ListAsync(project, default);
+            Assert.That(hasMapsetFolder, Is.True);
             Assert.That(choices[0], Is.EqualTo(new OHsHitNormalChoice("", "Default")));
-            Assert.That(choices.Count, Is.EqualTo(4));
-            Assert.That(choices.Select(c => c.DisplayName).Distinct().Count(), Is.EqualTo(4));
-            Assert.That(choices.Select(c => c.Path), Does.Contain("SkinDefault/normal-hitnormal.wav"));
-            Assert.That(choices.Single(c => c.Path.StartsWith("SkinDefault/")).Source, Is.EqualTo(OHsHitNormalSampleSource.Skin));
-            Assert.That(choices.Single(c => c.Path == "normal-hitnormal.wav").Source, Is.EqualTo(OHsHitNormalSampleSource.Project));
-            Assert.That(choices.Single(c => Path.IsPathFullyQualified(c.Path)).Source, Is.EqualTo(OHsHitNormalSampleSource.Mapset));
-            Assert.That(choices.Select(c => c.Path), Does.Contain("normal-hitnormal.wav"));
-            Assert.That(choices.Select(c => c.Path), Does.Contain(Path.Combine(mapset.FullName, "normal-hitnormal.wav")));
+            Assert.That(choices.Skip(1).Select(choice => (choice.Path, choice.Source)), Is.EquivalentTo(new[]
+            {
+                ("SkinDefault/normal-hitnormal.wav", OHsHitNormalSampleSource.Skin),
+                ("normal-hitnormal.wav", OHsHitNormalSampleSource.Project),
+                ("Mapset/normal-hitnormal.wav", OHsHitNormalSampleSource.Mapset),
+                ("Mapset/custom.ogg", OHsHitNormalSampleSource.Mapset)
+            }));
             Assert.Throws<ArgumentException>(() => OHsHitNormalSamples.Resolve(project, mapset.FullName, Path.Combine(root.FullName, "outside.wav")));
             Assert.Throws<ArgumentException>(() => OHsHitNormalSamples.Resolve(project, mapset.FullName, "../escape.wav"));
             using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-            Assert.ThrowsAsync<OperationCanceledException>(async () => await service.ListAsync(project, mapset.FullName, cancellation.Token));
-            Assert.That(await service.ListAsync(project, Path.Combine(root.FullName, "missing"), default), Has.Count.EqualTo(3));
+            Assert.ThrowsAsync<OperationCanceledException>(async () => await service.ListAsync(project, cancellation.Token));
+
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Test]
+    public async Task MapsetFolderPresenceMatchesMissingAndEmptyFolders()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var project = Path.Combine(root.CreateSubdirectory("project").FullName, "project.json");
+            var original = root.CreateSubdirectory("beatmap");
+            await File.WriteAllTextAsync(Path.Combine(original.FullName, "normal-hitnormal.wav"), "original");
+            var service = new OHsHitNormalSamples(new SampleFileService(root.FullName));
+
+            var (missingChoices, missingFlag) = await service.ListAsync(project, default);
+            Assert.That(missingFlag, Is.False);
+            Assert.That(missingChoices.Any(c => c.Source == OHsHitNormalSampleSource.Mapset), Is.False);
+
+            Directory.CreateDirectory(Path.Combine(SamplePaths.Root(project), "Mapset"));
+            var (emptyChoices, emptyFlag) = await service.ListAsync(project, default);
+            Assert.That(emptyFlag, Is.True);
+            Assert.That(emptyChoices.Any(c => c.Source == OHsHitNormalSampleSource.Mapset), Is.False);
         }
         finally { root.Delete(true); }
     }

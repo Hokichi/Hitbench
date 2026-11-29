@@ -17,6 +17,7 @@ public class OHsHitNormalDialogServiceTests
         var entered = new TaskCompletionSource();
         CancellationToken readToken = default;
         var reader = new DisposableSampleBrowserService { Waveform = (_, token) => { readToken = token; return release.Task; } };
+        var preview = new StubSamplePreviewService();
         var service = new OHsHitNormalDialogService(() => throw new AssertionException("Native owner accessed"), Dispatcher.CurrentDispatcher,
             new OHsHitNormalSamples(new StubSampleFileService(["a.wav"])),
             (vm, token) =>
@@ -26,7 +27,7 @@ public class OHsHitNormalDialogServiceTests
                 if (!cancel) throw new IOException("presenter failed");
                 cancellation.Cancel();
                 return Task.FromResult(true);
-            }, () => reader, new ImmediateUiScheduler());
+            }, () => reader, new ImmediateUiScheduler(), createPreview: () => preview);
         var task = service.RequestAsync("project.json", "", new(), cancellation.Token);
         UiTestPump.Run(entered.Task);
         try
@@ -39,6 +40,7 @@ public class OHsHitNormalDialogServiceTests
         if (cancel) Assert.Throws<OperationCanceledException>(() => UiTestPump.Run(task));
         else Assert.Throws<IOException>(() => UiTestPump.Run(task));
         Assert.That(reader.DisposeCalls, Is.EqualTo(1));
+        Assert.That(preview.DisposeCalls, Is.EqualTo(1));
     }
 
     [TestCase(false)]

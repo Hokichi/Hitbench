@@ -31,7 +31,7 @@ public class OHsHitNormalPopupIntegrationTests
             Assert.That(vm.NormalPath, Is.Empty);
             popup.HandleKey(Key.End, list);
             Assert.That(vm.NormalPath, Is.EqualTo("c.wav"));
-            vm.Groups[3].IsExpanded = false;
+            vm.Groups.Last().IsExpanded = false;
             popup.HandleKey(Key.Home, list);
             popup.HandleKey(Key.Down, list);
             Assert.That(vm.NormalPath, Is.Empty);
@@ -69,7 +69,6 @@ public class OHsHitNormalPopupIntegrationTests
             }
             Assert.That(assignments, Is.EqualTo(3));
             Assert.That(vm.CreateResult(), Is.EqualTo(new OHsHitNormalConfiguration("a.wav", "a.wav", "a.wav")));
-            Assert.That(Children(view.Root).OfType<OHsSampleRow>().All(r => !r.ShowPlayButton), Is.True);
             Assert.That(Children(view.Root).OfType<Control>().All(c => !c.IsTabStop), Is.True);
             Assert.That(popup.HandleKey(Key.Enter, samples), Is.True);
             Assert.That(result(), Is.Null, "Enter on a catalog row must not save the dialog.");
@@ -82,15 +81,67 @@ public class OHsHitNormalPopupIntegrationTests
         });
     }
 
-    [TestCase("Dark", FlowDirection.LeftToRight)]
-    [TestCase("Light", FlowDirection.RightToLeft)]
-    public void DefaultsPillsGroupingAndKeyboardRemainAvailableWithEmptyCollapsedSections(string theme, FlowDirection flow)
+    [Test]
+    public void BothListsBindTheSharedPreviewActionWithoutAssigning()
     {
-        var vm = new OHsHitNormalPopupVM(new("a.wav"), [new("a.wav", "a.wav")]);
+        var preview = new StubSamplePreviewService();
+        var vm = new OHsHitNormalPopupVM(new("a.wav"), [new("a.wav", "a.wav"), new("b.wav", "b.wav")],
+            Path.Combine(Path.GetTempPath(), "hitnormal-preview", "project.json"),
+            scheduler: new ImmediateUiScheduler(), preview: preview);
+        WithPopup(vm, (popup, view, result) =>
+        {
+            var slots = (ListBox)popup.FindName("SlotList");
+            var catalog = (ListBox)popup.FindName("SampleList");
+            foreach (var list in new[] { slots, catalog })
+            {
+                foreach (var row in Children(list).OfType<OHsSampleRow>())
+                {
+                    var sample = row.DataContext is OHsHitNormalSlot slot ? slot.Sample : (OHsHitNormalSample)row.DataContext;
+                    Assert.That(row.PlayCommand, Is.SameAs(vm.PlayCommand));
+                    Assert.That(row.PlayCommandParameter, Is.SameAs(sample));
+                    var play = Children(row).OfType<BalloonButton>().Single();
+                    UiControlContract.AssertStyle<BalloonButton>(play, "OHsSampleRowPlayStyle");
+                    Assert.That(AutomationProperties.GetName(play), Does.Contain(row.FileName));
+                    Assert.That(play.IsTabStop, Is.False);
+                    Assert.That(play.IsEnabled, Is.EqualTo(vm.PlayCommand.CanExecute(sample)));
+                }
+            }
+
+            Assert.That(vm.NormalPath, Is.EqualTo("a.wav"));
+            Assert.That(vm.SelectedSlot, Is.SameAs(vm.Slots[0]));
+            Assert.That(vm.PlayCommand.CanExecute(vm.SelectedSlot.Sample), Is.True);
+            Assert.That(popup.HandleShortcut(Key.P, ModifierKeys.Alt, slots), Is.True);
+            Assert.That(vm.PlayCommand.ExecutionTask, Is.Not.Null);
+            UiTestPump.Run(vm.PlayCommand.ExecutionTask!);
+            Assert.That(vm.Slots[0].Sample.IsPlaying, Is.True);
+            Assert.That(popup.HandleShortcut(Key.P, ModifierKeys.Alt, catalog), Is.True);
+            UiTestPump.Run(vm.PlayCommand.ExecutionTask!);
+            Assert.That(vm.Slots[0].Sample.IsPlaying, Is.False);
+            var otherRow = Children(catalog).OfType<OHsSampleRow>()
+                .Single(row => row.DataContext is OHsHitNormalSample sample && sample.Path == "b.wav");
+            var otherPlay = Children(otherRow).OfType<BalloonButton>().Single();
+            otherPlay.InvokeAction();
+            UiTestPump.Run(vm.PlayCommand.ExecutionTask!);
+            Assert.That(otherRow.IsPlaying, Is.True);
+            Assert.That(popup.HandleKey(Key.Enter, otherPlay), Is.True);
+            UiTestPump.Run(vm.PlayCommand.ExecutionTask!);
+            Assert.That(otherRow.IsPlaying, Is.False);
+            Assert.That(preview.PlayedPaths.Select(Path.GetFileName), Is.EqualTo(new[] { "a.wav", "b.wav" }));
+            Assert.That(vm.NormalPath, Is.EqualTo("a.wav"));
+            Assert.That(vm.SelectedSlot, Is.SameAs(vm.Slots[0]));
+            Assert.That(result(), Is.Null);
+        });
+    }
+
+    [TestCase("Dark", FlowDirection.LeftToRight, true)]
+    [TestCase("Light", FlowDirection.RightToLeft, false)]
+    public void DefaultsPillsGroupingAndKeyboardRemainAvailableWithEmptyCollapsedSections(string theme, FlowDirection flow, bool hasMapsetFolder)
+    {
+        var vm = new OHsHitNormalPopupVM(new("a.wav"), [new("a.wav", "a.wav")], hasMapsetFolder: hasMapsetFolder);
         WithPopup(vm, (popup, view, result) =>
         {
             var list = (ListBox)popup.FindName("SampleList");
-            Assert.That(list.Items.Groups, Has.Count.EqualTo(4));
+            Assert.That(list.Items.Groups, Has.Count.EqualTo(hasMapsetFolder ? 4 : 3));
             var currentRow = Children(list).OfType<OHsSampleRow>().Single(r => ReferenceEquals(r.DataContext, vm.PinnedSamples.Last()));
             UiControlContract.AssertStyle<OHsSampleRow>(currentRow, "OHsHitNormalSampleRowStyle");
             foreach (var slotRow in Children((ListBox)popup.FindName("SlotList")).OfType<OHsSampleRow>())
@@ -106,7 +157,8 @@ public class OHsHitNormalPopupIntegrationTests
             Assert.That(Children(mergedRow).OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text),
                 Does.Contain("default").And.Contain("current"));
             Assert.That(popup.HandleShortcut(Key.D2, ModifierKeys.Alt), Is.True);
-            Assert.That(vm.Groups[2].IsExpanded, Is.False);
+            Assert.That(vm.Groups.Last().IsExpanded, Is.True);
+            if (hasMapsetFolder) Assert.That(vm.Groups[2].IsExpanded, Is.False);
             Assert.That(popup.HandleShortcut(Key.S, ModifierKeys.Alt), Is.True);
             Assert.That(vm.SelectedSlot.Name, Is.EqualTo("Soft"));
             Assert.That(vm.PinnedSamples.Single().DisplayName, Is.EqualTo("soft-hitnormal"));

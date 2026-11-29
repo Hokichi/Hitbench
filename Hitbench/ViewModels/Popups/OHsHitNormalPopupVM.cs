@@ -13,6 +13,12 @@ namespace Hitbench.ViewModels.Popups;
 public partial class OHsHitNormalPopupVM : ObservableObject
 {
     private readonly List<OHsHitNormalSample> samples;
+    private readonly HashSet<OHsHitNormalSample> discoveredSamples;
+    private readonly OHsHitNormalSampleGroup pinnedGroup = new("", true);
+    private readonly OHsHitNormalSampleGroup skinGroup = new("Skin Defaults");
+    private readonly OHsHitNormalSampleGroup? mapsetGroup;
+    private readonly OHsHitNormalSampleGroup projectGroup = new("Project Samples");
+    private readonly OHsHitNormalSample unavailableSample;
     private readonly Dictionary<string, OHsHitNormalSample> defaults = [];
     private readonly string? projectPath;
     private readonly string? mapsetDirectory;
@@ -21,30 +27,43 @@ public partial class OHsHitNormalPopupVM : ObservableObject
 
     public OHsHitNormalPopupVM(OHsHitNormalConfiguration current, IReadOnlyList<OHsHitNormalChoice> choices,
         string? projectPath = null, string? mapsetDirectory = null, ISampleBrowserService? waveformReader = null,
-        IUiScheduler? scheduler = null)
+        IUiScheduler? scheduler = null, bool hasMapsetFolder = false,
+        ISamplePreviewService? preview = null, PlaybackVolumeSettings? playbackVolumes = null)
     {
-        if (waveformReader is not null && (projectPath is null || scheduler is null))
-            throw new ArgumentException("Waveform loading requires a project path and UI scheduler.");
+        if ((waveformReader is not null || preview is not null) && (projectPath is null || scheduler is null))
+            throw new ArgumentException("Waveform loading and preview require a project path and UI scheduler.");
         this.projectPath = projectPath; this.mapsetDirectory = mapsetDirectory;
+        this.preview = preview;
+        this.playbackVolumes = playbackVolumes;
         this.waveformReader = waveformReader; this.scheduler = scheduler;
         Choices = Array.AsReadOnly(new[] { new OHsHitNormalChoice("", "Default") }.Concat(choices.Where(c => c.Path.Length > 0))
             .Concat(new[] { current.NormalPath, current.SoftPath, current.DrumPath }.Where(p => p.Length > 0).Select(p => new OHsHitNormalChoice(p, p)))
             .DistinctBy(c => PathKey(c.Path), StringComparer.OrdinalIgnoreCase).ToArray());
         string Match(string path) => Choices.First(c => SamePath(c.Path, path)).Path;
         normalPath = Match(current.NormalPath); softPath = Match(current.SoftPath); drumPath = Match(current.DrumPath);
-        Groups = Array.AsReadOnly(new OHsHitNormalSampleGroup[]
-            { new("", true), new("Skin Defaults"), new("Mapset Samples"), new("Project Samples") });
-        samples = Choices.Where(c => c.Path.Length > 0).Select(c =>
+        mapsetGroup = hasMapsetFolder ? new("Mapset Samples") : null;
+        Groups = mapsetGroup is null ? Array.AsReadOnly(new[] { pinnedGroup, skinGroup, projectGroup }) :
+            Array.AsReadOnly(new[] { pinnedGroup, skinGroup, mapsetGroup, projectGroup });
+        unavailableSample = new("", "", OHsHitNormalSampleSource.Project, pinnedGroup);
+        var discoveredPaths = choices.Where(c => c.Path.Length > 0).Select(c => PathKey(c.Path))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        samples = [];
+        discoveredSamples = [];
+        foreach (var choice in Choices.Where(c => c.Path.Length > 0))
         {
-            var source = InferSource(c);
-            return new OHsHitNormalSample(c.Path, c.DisplayName, source, SourceGroup(source));
-        }).ToList();
-        var skinPaths = samples.Where(s => s.Source == OHsHitNormalSampleSource.Skin).Select(s => s.Path).ToArray();
+            var source = InferSource(choice);
+            var group = GetSourceGroup(source);
+            if (group is null || !IsCatalogPath(choice.Path, source)) continue;
+            var sample = new OHsHitNormalSample(choice.Path, choice.DisplayName, source, group);
+            samples.Add(sample);
+            if (discoveredPaths.Contains(PathKey(choice.Path))) discoveredSamples.Add(sample);
+        }
+        var skinPaths = discoveredSamples.Where(s => s.Source == OHsHitNormalSampleSource.Skin).Select(s => s.Path).ToArray();
         foreach (var name in new[] { "Normal", "Soft", "Drum" })
         {
             var path = OHsDefaultSamples.Resolve(skinPaths, name, SampleType.Normal);
             defaults[name] = path is not null ? samples.First(s => SamePath(s.Path, path)) :
-                new("", OHsDefaultSamples.GetStem(name, SampleType.Normal), OHsHitNormalSampleSource.Skin, Groups[0]);
+                new("", OHsDefaultSamples.GetStem(name, SampleType.Normal), OHsHitNormalSampleSource.Skin, pinnedGroup);
         }
         Slots = Array.AsReadOnly(new[] { "Normal", "Soft", "Drum" }.Select(name =>
             new OHsHitNormalSlot(name, SampleFor(name, CurrentPath(name)))).ToArray());
@@ -55,6 +74,7 @@ public partial class OHsHitNormalPopupVM : ObservableObject
     public IReadOnlyList<OHsHitNormalChoice> Choices { get; }
     public IReadOnlyList<OHsHitNormalSlot> Slots { get; }
     public IReadOnlyList<OHsHitNormalSampleGroup> Groups { get; }
+    public bool HasMapsetFolder => mapsetGroup is not null;
     public ObservableCollection<OHsHitNormalSample> CatalogSamples { get; } = [];
     public IReadOnlyList<OHsHitNormalSample> PinnedSamples => CatalogSamples.Where(s => s.Group.IsPinned).ToArray();
     [ObservableProperty] private OHsHitNormalSlot selectedSlot;
@@ -70,13 +90,23 @@ public partial class OHsHitNormalPopupVM : ObservableObject
     private static OHsHitNormalSampleSource InferSource(OHsHitNormalChoice choice) =>
         Path.IsPathFullyQualified(choice.Path) || OHsMapsetSamples.IsMapsetSamplePath(choice.Path) ? OHsHitNormalSampleSource.Mapset :
         PathKey(choice.Path).StartsWith(OHsDefaultSamples.FolderName + "/", StringComparison.OrdinalIgnoreCase) ? OHsHitNormalSampleSource.Skin : choice.Source;
-    private OHsHitNormalSampleGroup SourceGroup(OHsHitNormalSampleSource source) => Groups[source switch
+    public OHsHitNormalSampleGroup? GetSourceGroup(OHsHitNormalSampleSource source) => source switch
     {
-        OHsHitNormalSampleSource.Skin => 1, OHsHitNormalSampleSource.Mapset => 2, _ => 3
-    }];
+        OHsHitNormalSampleSource.Skin => skinGroup,
+        OHsHitNormalSampleSource.Mapset => mapsetGroup,
+        _ => projectGroup
+    };
+
+    private static bool IsCatalogPath(string path, OHsHitNormalSampleSource source) => source switch
+    {
+        OHsHitNormalSampleSource.Mapset => OHsMapsetSamples.IsMapsetSamplePath(path),
+        OHsHitNormalSampleSource.Skin => OHsHitNormalSamples.GetPathError(path) is null,
+        _ => SampleFileNames.GetFileNameError(PathKey(path)) is null
+    };
+
     private string CurrentPath(string name) => name switch { "Normal" => NormalPath, "Soft" => SoftPath, _ => DrumPath };
     private OHsHitNormalSample SampleFor(string name, string path) =>
-        path.Length == 0 ? defaults[name] : samples.FirstOrDefault(s => SamePath(s.Path, path)) ?? defaults[name];
+        path.Length == 0 ? defaults[name] : samples.FirstOrDefault(s => SamePath(s.Path, path)) ?? unavailableSample;
 
     partial void OnSelectedSlotChanged(OHsHitNormalSlot value)
     {
@@ -112,12 +142,12 @@ public partial class OHsHitNormalPopupVM : ObservableObject
         {
             sample.IsDefault = ReferenceEquals(sample, matchingDefault);
             sample.IsCurrent = ReferenceEquals(sample, current);
-            sample.Group = sample.IsDefault || sample.IsCurrent ? Groups[0] : SourceGroup(sample.Source);
+            sample.Group = sample.IsDefault || sample.IsCurrent ? pinnedGroup : GetSourceGroup(sample.Source) ?? pinnedGroup;
         }
         CatalogSamples.Clear();
         CatalogSamples.Add(matchingDefault);
-        if (!ReferenceEquals(current, matchingDefault)) CatalogSamples.Add(current);
-        foreach (var sample in samples.Where(s => !ReferenceEquals(s, matchingDefault) && !ReferenceEquals(s, current))
+        if (!ReferenceEquals(current, matchingDefault) && !ReferenceEquals(current, unavailableSample)) CatalogSamples.Add(current);
+        foreach (var sample in discoveredSamples.Where(s => !ReferenceEquals(s, matchingDefault) && !ReferenceEquals(s, current))
             .OrderBy(s => s.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.DisplayName, StringComparer.Ordinal))
             CatalogSamples.Add(sample);
         OnPropertyChanged(nameof(PinnedSamples));

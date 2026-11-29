@@ -78,7 +78,10 @@ public partial class App : Application
         registrations.AddSingleton<IOHsHitNormalDialogService>(provider => new OHsHitNormalDialogService(
             () => Current.MainWindow, Current.Dispatcher, provider.GetRequiredService<OHsHitNormalSamples>(),
             createWaveformReader: () => new SampleBrowserService(memoryBudget: provider.GetRequiredService<AudioMemoryBudget>()),
-            scheduler: provider.GetRequiredService<IUiScheduler>()));
+            scheduler: provider.GetRequiredService<IUiScheduler>(),
+            createPreview: () => new SamplePreviewService(path => AudioDecoder.Open(path, provider.GetRequiredService<AudioMemoryBudget>()),
+                audioOutputs.CreateCandidates(null)),
+            playbackVolumes: provider.GetRequiredService<PlaybackVolumeSettings>()));
         registrations.AddSingleton<IOHsTrackAppearanceDialogService>(_ => new OHsTrackAppearanceDialogService(() => Current.MainWindow, Current.Dispatcher, (request, color) => new OHsTrackAppearancePopupVM(request, color)));
         registrations.AddSingleton<ITrackRemovalDialogService>(_ =>
             new TrackRemovalDialogService(() => Current.MainWindow, Current.Dispatcher));
