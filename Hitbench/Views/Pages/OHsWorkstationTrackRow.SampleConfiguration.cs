@@ -1,4 +1,7 @@
 using Hitbench.Resources.CustomControls;
+using Hitbench.Core.Entities;
+using Hitbench.Services.Ui;
+using System.Windows.Media;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -17,9 +20,102 @@ public partial class OHsWorkstationTrackRow
     private WorkstationPageVM? configurationOwner;
     private Window? configurationWindow;
     private DispatcherOperation? configurationDismissal;
-    private DispatcherOperation? configurationOpening;
     private DispatcherOperation? sampleDropdownOpeningScroll;
     private bool awaitingConfigurationInput;
+    private bool refreshingConfiguredAppearance;
+
+    public static readonly DependencyProperty ConfiguredTrackNameProperty = DependencyProperty.Register(
+        nameof(ConfiguredTrackName), typeof(string), typeof(OHsWorkstationTrackRow),
+        new PropertyMetadata("", (source, change) => ((OHsWorkstationTrackRow)source).ApplyConfiguredAppearance((string)change.NewValue, isColor: false)));
+
+    public static readonly DependencyProperty ConfiguredTrackColorProperty = DependencyProperty.Register(
+        nameof(ConfiguredTrackColor), typeof(string), typeof(OHsWorkstationTrackRow),
+        new PropertyMetadata("#FFFFFF", (source, change) => ((OHsWorkstationTrackRow)source).ApplyConfiguredAppearance((string)change.NewValue, isColor: true)));
+
+    public string ConfiguredTrackName
+    {
+        get => (string)GetValue(ConfiguredTrackNameProperty);
+        set => SetValue(ConfiguredTrackNameProperty, value);
+    }
+
+    public string ConfiguredTrackColor
+    {
+        get => (string)GetValue(ConfiguredTrackColorProperty);
+        set => SetValue(ConfiguredTrackColorProperty, value);
+    }
+
+    private void ApplyConfiguredAppearance(string value, bool isColor)
+    {
+        if (refreshingConfiguredAppearance || !IsSampleConfigurationOpen ||
+            configurationOwner is not { } owner || configurationToken is not { } token) return;
+
+        var accepted = isColor ? owner.TrySetConfiguredTrackColor(token, value) : owner.TrySetConfiguredTrackName(token, value);
+        if (!accepted) RefreshConfiguredAppearance();
+    }
+
+    private void RefreshConfiguredAppearance()
+    {
+        if (!IsSampleConfigurationOpen || Track is not { } track || configurationOwner is not { } owner ||
+            configurationToken is not { } token) return;
+
+        refreshingConfiguredAppearance = true;
+        try
+        {
+            SetCurrentValue(ConfiguredTrackNameProperty, owner.GetConfiguredTrackDisplayName(track));
+            if (TrackBrush is SolidColorBrush brush)
+            {
+                var color = brush.Color;
+                SetCurrentValue(ConfiguredTrackColorProperty, new RgbColor(color.R, color.G, color.B).ToHex());
+            }
+            TrackConfigurationAppearancePanel.IsEnabled = owner.CanEditConfiguredTrackAppearance(token);
+        }
+        finally { refreshingConfiguredAppearance = false; }
+    }
+
+    private bool IsAppearanceSection => Equals(TrackConfigurationSections.SelectedValue, "Appearance");
+
+    private void OnTrackConfigurationSectionSelected(object sender, RoutedEventArgs e)
+    {
+        RefreshTrackConfigurationSection();
+        TrackConfigurationViewport.ScrollToTop();
+    }
+
+    private void RefreshTrackConfigurationSection()
+    {
+        TrackConfigurationSamplePanel.Visibility = IsAppearanceSection ? Visibility.Hidden : Visibility.Visible;
+        TrackConfigurationAppearancePanel.Visibility = IsAppearanceSection ? Visibility.Visible : Visibility.Hidden;
+    }
+
+    internal static double GetTrackConfigurationViewportLimit(double workAreaHeight, double chromeHeight) =>
+        Math.Max(0, workAreaHeight - chromeHeight);
+
+    private void RefreshTrackConfigurationViewport()
+    {
+        if (configurationWindow is not { } window || WindowWorkArea.GetClientSize(window) is not { IsEmpty: false } workArea)
+            return;
+
+        SampleConfigurationContent.Measure(new Size(workArea.Width, double.PositiveInfinity));
+        var chromeHeight = SampleConfigurationContent.DesiredSize.Height - TrackConfigurationViewport.DesiredSize.Height;
+        TrackConfigurationViewport.MaxHeight = GetTrackConfigurationViewportLimit(workArea.Height, chromeHeight);
+    }
+
+    private void OnTrackConfigurationOwnerSizeChanged(object sender, SizeChangedEventArgs e) => RefreshTrackConfigurationViewport();
+    private void OnTrackConfigurationLocationChanged(object? sender, EventArgs e) => RefreshTrackConfigurationViewport();
+    private void OnTrackConfigurationDpiChanged(object sender, DpiChangedEventArgs e) => RefreshTrackConfigurationViewport();
+
+    internal UIElement? GetTrackConfigurationFocusTarget(DependencyObject? origin, bool reverse)
+    {
+        var segment = IsAppearanceSection ? TrackConfigurationAppearanceOption : TrackConfigurationSampleOption;
+        UIElement?[] active = IsAppearanceSection
+            ? [segment, TrackConfigurationNameInput, TrackConfigurationColorPicker, TrackConfigurationHue, TrackMoveUpAction, TrackMoveDownAction, TrackDeleteAction]
+            : [segment, TrackSampleFileSelector, GetMetadataFocusTarget(TrackAdditionSelector), GetMetadataFocusTarget(TrackSampleTypeSelector),
+                TrackMoveUpAction, TrackMoveDownAction, TrackDeleteAction];
+        var targets = active.OfType<UIElement>().Where(element => element.IsEnabled && element.Focusable).ToArray();
+        if (targets.Length == 0) return null;
+        var index = Array.FindIndex(targets, element => Hitbench.Resources.Helpers.DependencyObjectTree.IsDescendantOf(origin, element));
+        if (index < 0) return reverse ? targets[^1] : targets[0];
+        return targets[(index + (reverse ? -1 : 1) + targets.Length) % targets.Length];
+    }
 
     internal bool OpenSampleConfiguration()
     {
@@ -28,10 +124,21 @@ public partial class OHsWorkstationTrackRow
         InvalidateSampleConfiguration();
         if (Track is not { } track || ViewModel is not { } owner || owner.BeginSampleConfiguration(track) is not { } token) return false;
         configurationOwner = owner; configurationToken = token; IsSampleConfigurationOpen = true;
+        TrackConfigurationSampleOption.IsEnabled = track is not InstrumentalTrack;
+        TrackConfigurationSections.SelectedValue = track is InstrumentalTrack ? "Appearance" : "Sample";
+        RefreshTrackConfigurationSection();
         RefreshSampleConfigurationSelectors();
-        var invoker = FindVisualChild<Resources.CustomControls.BalloonButton>(this, "ConfigSampleAction");
+        RefreshConfiguredAppearance();
+        var invoker = FindVisualChild<OHsTrackIdentityButton>(this);
         configurationWindow = Window.GetWindow(this);
-        if (configurationWindow is not null) configurationWindow.Deactivated += OnConfigurationWindowDeactivated;
+        if (configurationWindow is not null)
+        {
+            configurationWindow.Deactivated += OnConfigurationWindowDeactivated;
+            configurationWindow.SizeChanged += OnTrackConfigurationOwnerSizeChanged;
+            configurationWindow.LocationChanged += OnTrackConfigurationLocationChanged;
+            configurationWindow.DpiChanged += OnTrackConfigurationDpiChanged;
+            RefreshTrackConfigurationViewport();
+        }
         try
         {
             if (PresentSampleConfiguration is { } present) present(true, invoker);
@@ -64,7 +171,7 @@ public partial class OHsWorkstationTrackRow
         if (restoreFocus)
         {
             CompleteSampleConfigurationDismissal();
-            (FindVisualChild<Resources.CustomControls.BalloonButton>(this, "ConfigSampleAction") as UIElement ?? GetRemovalFocusTarget() as UIElement)?.Focus();
+            GetRemovalFocusTarget()?.Focus();
         }
         else if (configurationToken is not null && PresentSampleConfiguration is null && !awaitingConfigurationInput)
         {
@@ -80,7 +187,13 @@ public partial class OHsWorkstationTrackRow
         configurationDismissal?.Abort(); configurationDismissal = null;
         if (awaitingConfigurationInput) InputManager.Current.PreProcessInput -= OnConfigurationDismissalInput;
         awaitingConfigurationInput = false;
-        if (configurationWindow is not null) configurationWindow.Deactivated -= OnConfigurationWindowDeactivated;
+        if (configurationWindow is not null)
+        {
+            configurationWindow.Deactivated -= OnConfigurationWindowDeactivated;
+            configurationWindow.SizeChanged -= OnTrackConfigurationOwnerSizeChanged;
+            configurationWindow.LocationChanged -= OnTrackConfigurationLocationChanged;
+            configurationWindow.DpiChanged -= OnTrackConfigurationDpiChanged;
+        }
         configurationWindow = null;
         var token = configurationToken; var owner = configurationOwner;
         configurationToken = null; configurationOwner = null;
@@ -89,7 +202,6 @@ public partial class OHsWorkstationTrackRow
 
     private void InvalidateSampleConfiguration()
     {
-        configurationOpening?.Abort(); configurationOpening = null;
         CloseSampleConfiguration(false);
         CompleteSampleConfigurationDismissal();
     }
@@ -142,23 +254,10 @@ public partial class OHsWorkstationTrackRow
         OnTrackMetadataSelectorLoaded(TrackAdditionSelector, new RoutedEventArgs());
         OnTrackMetadataSelectorLoaded(TrackSampleTypeSelector, new RoutedEventArgs());
     }
-    private void OnConfigSampleClick(object sender, RoutedEventArgs e)
-    {
-        var track = Track; var owner = ViewModel;
-        configurationOpening?.Abort();
-        // The menu releases native capture at Input priority before this anchored popup takes it.
-        configurationOpening = Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-        {
-            configurationOpening = null;
-            if (ReferenceEquals(Track, track) && ReferenceEquals(ViewModel, owner)) OpenSampleConfiguration();
-        });
-        e.Handled = true;
-    }
     private void OnSampleConfigurationOpened(object? sender, EventArgs e)
     {
-        (GetSampleConfigurationShortcutTarget(Key.F, ModifierKeys.Alt) ??
-            GetSampleConfigurationShortcutTarget(Key.A, ModifierKeys.Alt) ??
-            GetSampleConfigurationShortcutTarget(Key.T, ModifierKeys.Alt))?.Focus();
+        RefreshTrackConfigurationViewport();
+        GetTrackConfigurationFocusTarget(null, reverse: false)?.Focus();
     }
     private void OnSampleConfigurationClosed(object? sender, EventArgs e) => CloseSampleConfiguration(false);
     private void OnConfigurationWindowDeactivated(object? sender, EventArgs e) => InvalidateSampleConfiguration();
@@ -167,6 +266,12 @@ public partial class OHsWorkstationTrackRow
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (key == Key.Escape && HandleSampleConfigurationEscape())
             e.Handled = true;
+        else if (key == Key.F6 && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift &&
+                 !TrackSampleFileSelector.IsDropDownOpen)
+        {
+            GetTrackConfigurationFocusTarget(e.OriginalSource as DependencyObject, Keyboard.Modifiers == ModifierKeys.Shift)?.Focus();
+            e.Handled = true;
+        }
         else if (GetSampleConfigurationShortcutTarget(key, Keyboard.Modifiers) is { } target)
         {
             target.Focus();
@@ -175,7 +280,7 @@ public partial class OHsWorkstationTrackRow
     }
     internal UIElement? GetSampleConfigurationShortcutTarget(Key key, ModifierKeys modifiers)
     {
-        if (!IsSampleConfigurationOpen || TrackSampleFileSelector.IsDropDownOpen || modifiers != ModifierKeys.Alt)
+        if (!IsSampleConfigurationOpen || IsAppearanceSection || TrackSampleFileSelector.IsDropDownOpen || modifiers != ModifierKeys.Alt)
             return null;
 
         return key switch

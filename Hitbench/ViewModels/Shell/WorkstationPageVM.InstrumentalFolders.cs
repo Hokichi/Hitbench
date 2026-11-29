@@ -4,18 +4,20 @@ namespace Hitbench.ViewModels.Shell;
 
 public partial class WorkstationPageVM
 {
-    private readonly Dictionary<InstrumentalTrack, string> folderNamesPending = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<InstrumentalTrack, (string Name, long Revision, bool ShowPreview)> folderNamesPending = new(ReferenceEqualityComparer.Instance);
+    private long folderRequestRevision;
     private Task folderWork = Task.CompletedTask;
     private bool folderRenamesActive;
     private bool flushFolderRenames;
     private CancellationTokenSource? folderDelay;
 
-    private void QueueInstrumentFolderRename(InstrumentalTrack track, string name)
+    private void QueueInstrumentFolderRename(InstrumentalTrack track, string name, bool showPreview = false)
     {
-        folderNamesPending[track] = name;
+        folderNamesPending[track] = (name, ++folderRequestRevision, showPreview);
         folderDelay?.Cancel();
         if (!folderRenamesActive) { folderRenamesActive = true; folderWork = RenameInstrumentFoldersAsync(); }
         NotifyInstrumentState();
+        if (showPreview) NotifyTrackPresentation();
     }
 
     private async Task RenameInstrumentFoldersAsync()
@@ -30,10 +32,17 @@ public partial class WorkstationPageVM
                 catch (OperationCanceledException) when (folderDelay.IsCancellationRequested) { if (!flushFolderRenames) continue; }
             }
             while (instrumentBusy || managingSamples || importBusy || removalBusy) await Task.Delay(25);
-            var requests = folderNamesPending.ToArray(); folderNamesPending.Clear();
-            foreach (var (track, name) in requests)
+            foreach (var (track, request) in folderNamesPending.ToArray())
             {
-                await RenameInstrumentFolderAsync(track, name);
+                if (!folderNamesPending.TryGetValue(track, out var current) || current.Revision != request.Revision)
+                    continue;
+                if (track.Name != request.Name)
+                    await RenameInstrumentFolderAsync(track, request.Name);
+                if (folderNamesPending.TryGetValue(track, out current) && current.Revision == request.Revision)
+                {
+                    folderNamesPending.Remove(track);
+                    if (request.ShowPreview) NotifyTrackPresentation();
+                }
             }
         }
         folderDelay?.Dispose(); folderDelay = null;

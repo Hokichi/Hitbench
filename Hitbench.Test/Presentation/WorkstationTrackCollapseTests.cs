@@ -247,11 +247,8 @@ public class WorkstationTrackCollapseTests
             {
                 var actions = Descendants<BalloonButton>(row).ToArray();
                 var arrangement = actions.Single(x => AutomationProperties.GetName(x) == "View Arrangement");
-                var mapping = Descendants<BalloonMenu>(row).Single().Options.Single(item => Equals(item.ButtonText, "Keys Mapping"));
                 UiControlContract.AssertStyle<BalloonButton>(arrangement, "OHsWorkstationInstrumentMutedActionStyle");
-                UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.BalloonMenuOption>(mapping, "OHsWorkstationKeysMappingMenuItemStyle");
                 Assert.That(arrangement.Command, Is.SameAs(vm.ViewArrangementCommand));
-                Assert.That(mapping.Command, Is.SameAs(vm.KeysMappingCommand));
                 continue;
             }
             var selector = Find<ComboBox>(row, "TrackSampleFileSelector");

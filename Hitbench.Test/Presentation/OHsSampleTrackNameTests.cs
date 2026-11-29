@@ -34,12 +34,16 @@ public class OHsSampleTrackNameTests
             UiTestPump.Run(vm.LoadAsync("project.json",default));vm.AcknowledgePresentationReady(vm.LoadGeneration);
             var row=new OHsWorkstationTrackRow{Track=track,ViewModel=vm};UiTestPump.Layout(row,900,300);
             var action = FindAction(row)!;
-            Assert.That(System.Windows.Automation.AutomationProperties.GetName(action), Is.EqualTo("Change track name and color"));
+            Assert.That(System.Windows.Automation.AutomationProperties.GetName(action), Is.EqualTo("Display"));
             UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.OHsTrackIdentityButton>(action, "OHsWorkstationTrackIdentityActionStyle");
             Assert.That(action.Style.BasedOn, Is.SameAs(action.FindResource("FolderActionButtonStyle")));
             var text=Find(row);Assert.That(text,Is.Not.Null);
             Assert.That(text!.Style,Is.SameAs(row.FindResource("OHsWorkstationSampleTrackNameStyle")));
             Assert.That(text.Text,Is.EqualTo("Display"));
+            Assert.That(action.HandlePointerActivation(1), Is.False);
+            Assert.That(track.IsCollapsed, Is.EqualTo(collapsed));
+            Assert.That(action.HandlePointerActivation(2), Is.True);
+            Assert.That(track.IsCollapsed, Is.EqualTo(!collapsed));
 
         }finally{UiTestPump.Run(vm.DeactivateAsync());}
     }

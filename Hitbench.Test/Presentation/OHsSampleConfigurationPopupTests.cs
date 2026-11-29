@@ -66,17 +66,74 @@ public sealed class OHsSampleConfigurationPopupTests
         return (vm, row, new InMemoryView(new Window { Content = row, Width = 900, Height = 200 }));
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void DirectActionOffersConfigOnlyForSampleTracks(bool instrumental)
+    [TestCase(260d, 200d)]
+    [TestCase(400d, 240d)]
+    public void SharedViewportKeepsItsHeightAcrossSelection(double workAreaHeight, double expectedHeight)
+    {
+        var (vm, row, view) = Create(new Track());
+        using (view) try
+        {
+            Assert.That(row.OpenSampleConfiguration(), Is.True);
+            var host = (FrameworkElement)row.FindName("SampleConfigurationContent");
+            var viewport = (ScrollViewer)row.FindName("TrackConfigurationViewport");
+            var sections = (SegmentedToggleGroup)row.FindName("TrackConfigurationSections");
+            var sample = (FrameworkElement)row.FindName("TrackConfigurationSamplePanel");
+            var appearance = (FrameworkElement)row.FindName("TrackConfigurationAppearancePanel");
+            sample.Height = 120;
+            appearance.Height = 240;
+            viewport.MaxHeight = OHsWorkstationTrackRow.GetTrackConfigurationViewportLimit(workAreaHeight, 60);
+            var actions = (FrameworkElement)row.FindName("TrackConfigurationActions");
+            host.Measure(new Size(420, double.PositiveInfinity));
+            host.Arrange(new Rect(host.DesiredSize));
+            var actionTop = actions.TranslatePoint(new Point(), host).Y;
+            Assert.That(viewport.DesiredSize.Height, Is.EqualTo(expectedHeight));
+            var appearanceOption = sections.Items.OfType<SegmentedToggleOption>().Single(option => Equals(option.Value, "Appearance"));
+            appearanceOption.IsChecked = true;
+            host.Measure(new Size(420, double.PositiveInfinity));
+            Assert.That(viewport.DesiredSize.Height, Is.EqualTo(expectedHeight));
+            Assert.That(appearance.Visibility, Is.EqualTo(Visibility.Visible));
+            host.Arrange(new Rect(host.DesiredSize));
+            Assert.That(actions.TranslatePoint(new Point(), host).Y, Is.EqualTo(actionTop));
+            Assert.That(sample.Visibility, Is.EqualTo(Visibility.Hidden));
+        }
+        finally { UiTestPump.Run(vm.DeactivateAsync()); }
+    }
+
+    [Test]
+    public void ConfigurationFocusUsesOnlyActiveViewAndSkipsDisabledActions()
+    {
+        var (vm, row, view) = Create(new Track());
+        using (view) try
+        {
+            Assert.That(row.OpenSampleConfiguration(), Is.True);
+            var sample = (SegmentedToggleOption)row.FindName("TrackConfigurationSampleOption");
+            var appearance = (SegmentedToggleOption)row.FindName("TrackConfigurationAppearanceOption");
+            Assert.That(row.GetTrackConfigurationFocusTarget(sample, false),
+                Is.SameAs(row.FindName("TrackSampleFileSelector")));
+            appearance.IsChecked = true;
+            var name = (TextBox)row.FindName("TrackConfigurationNameInput");
+            Assert.That(row.GetTrackConfigurationFocusTarget(appearance, false), Is.SameAs(name));
+            Assert.That(row.GetTrackConfigurationFocusTarget(name, true), Is.SameAs(appearance));
+            Assert.That(row.GetSampleConfigurationShortcutTarget(Key.F, ModifierKeys.Alt), Is.Null);
+            Assert.That(row.GetTrackConfigurationFocusTarget((DependencyObject)row.FindName("TrackConfigurationHue"), false),
+                Is.SameAs(row.FindName("TrackDeleteAction")));
+        }
+        finally { UiTestPump.Run(vm.DeactivateAsync()); }
+    }
+
+    [TestCase(false, "Sample")]
+    [TestCase(true, "Appearance")]
+    public void ConfigTrackSelectsExpectedSection(bool instrumental, string expected)
     {
         var (vm, row, view) = Create(instrumental ? new InstrumentalTrack() : new Track());
         using (view) try
         {
-            var menu = Descendants(row).OfType<Hitbench.Resources.CustomControls.BalloonMenu>().Single();
-            Assert.That(menu.Options.Single(item => Equals(item.ButtonText, "Config Samples")).Visibility == Visibility.Visible, Is.EqualTo(!instrumental));
-            var action = Descendants(row).OfType<Hitbench.Resources.CustomControls.BalloonButton>().Single(button => button.ButtonText == "Config Samples");
-            Assert.That(action.Visibility == Visibility.Visible, Is.EqualTo(!instrumental));
+            Assert.That(row.OpenSampleConfiguration(), Is.True);
+            var sections = (SegmentedToggleGroup)row.FindName("TrackConfigurationSections");
+            Assert.That(sections, Is.Not.Null);
+            Assert.That(sections.SelectedValue, Is.EqualTo(expected));
+            var option = sections.Items.OfType<SegmentedToggleOption>().Single(item => Equals(item.Value, "Sample"));
+            Assert.That(option.IsEnabled, Is.EqualTo(!instrumental));
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
@@ -199,18 +256,16 @@ public sealed class OHsSampleConfigurationPopupTests
     }
 
     [Test]
-    public void MenuActivationWaitsForMenuDismissalAndRejectsRecycledOwner()
+    public void DirectEntryReleasesRecycledOwner()
     {
-        var track = new Track(); var (vm, row, view) = Create(track);
+        var (vm, row, view) = Create(new Track());
         using (view) try
         {
-            var menu = Descendants(row).OfType<Hitbench.Resources.CustomControls.BalloonMenu>().Single();
-            var config = Descendants(row).OfType<Hitbench.Resources.CustomControls.BalloonButton>().Single(button => button.ButtonText == "Config Samples");
-            config.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, config));
-            Assert.That(row.IsSampleConfigurationOpen, Is.False, "Native menu must finish closing before popup presentation.");
+            Assert.That(row.OpenSampleConfiguration(), Is.True);
+            Assert.That(vm.IsSampleConfigurationOpen, Is.True);
             row.Track = new Track();
-            UiTestPump.Run(row.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle).Task);
             Assert.That(vm.IsSampleConfigurationOpen, Is.False);
+            Assert.That(row.OpenSampleConfiguration(), Is.False);
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }

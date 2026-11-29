@@ -72,10 +72,15 @@ public partial class WorkstationPageVM
         return activeRemoval;
     }
 
+    private Track? trackBeingRemovedFromConfiguration;
+
+    internal bool IsConfigurationRemoval(Track track) => ReferenceEquals(track, trackBeingRemovedFromConfiguration);
+
     private async Task RemoveTrackCoreAsync(Track track)
     {
         var project = Project;
         var generation = loadGeneration;
+        if (ReferenceEquals(track, configuringSampleTrack)) trackBeingRemovedFromConfiguration = track;
         removalBusy = true;
         NotifyHistoryState();
         OnPropertyChanged(nameof(CanRemoveTrack));
@@ -112,6 +117,7 @@ public partial class WorkstationPageVM
         catch (Exception error) { ErrorMessage = error.Message; }
         finally
         {
+            trackBeingRemovedFromConfiguration = null;
             removalBusy = false;
             NotifyHistoryState();
             OnPropertyChanged(nameof(CanRemoveTrack));

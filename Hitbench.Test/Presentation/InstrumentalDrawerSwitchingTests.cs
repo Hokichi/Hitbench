@@ -10,6 +10,7 @@ namespace Hitbench.Test.Presentation;
 public sealed class InstrumentalDrawerSwitchingTests
 {
     [TestCase("normal")]
+    [TestCase("empty")]
     [TestCase("menu")]
     [TestCase("clear")]
     [TestCase("cancel")]
@@ -20,7 +21,8 @@ public sealed class InstrumentalDrawerSwitchingTests
     [TestCase("supersede")]
     public async Task ArrangementMappingReturnsOnlyAfterNormalCloseWithValidOrigin(string completion)
     {
-        var track = new InstrumentalTrack { KeyFiles = new() { ["C4"] = "piano.wav" } };
+        var track = new InstrumentalTrack();
+        if (completion != "empty") track.KeyFiles["C4"] = "piano.wav";
         var other = new InstrumentalTrack { KeyFiles = new() { ["D4"] = "other.wav" } };
         var messenger = new WeakReferenceMessenger();
         var first = new TaskCompletionSource<InstrumentalEditorContext>();
@@ -72,7 +74,7 @@ public sealed class InstrumentalDrawerSwitchingTests
                     break;
             }
             closeMapping.TrySetResult();
-            if (completion == "normal")
+            if (completion is "normal" or "empty")
             {
                 var reopened = await returned.Task.WaitAsync(TimeSpan.FromSeconds(3));
                 Assert.That(reopened.Track.Context.TrackId, Is.EqualTo(original.Track.Context.TrackId));
@@ -80,7 +82,7 @@ public sealed class InstrumentalDrawerSwitchingTests
                 await owner.SettleInstrumentalEditorAsync();
             }
             await editor.WaitAsync(TimeSpan.FromSeconds(3));
-            var expectedCalls = completion is "normal" or "supersede" ? 2 : 1;
+            var expectedCalls = completion is "normal" or "empty" or "supersede" ? 2 : 1;
             Assert.That(arrangementCalls, Is.EqualTo(expectedCalls));
             messenger.Send(new Hitbench.Resources.Messages.OHsInstrumentalKeysMappingRequestedMessage(original.Track.Context));
             Assert.That(arrangementCalls, Is.EqualTo(expectedCalls));

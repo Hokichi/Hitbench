@@ -20,6 +20,44 @@ public partial class WorkstationPageVM
         return trackAppearanceTask = ChangeTrackAppearanceCoreAsync(track, isNewTrack: false);
     }
 
+    internal bool CanEditConfiguredTrackAppearance(Guid ownerToken) =>
+        OwnsSampleConfiguration(ownerToken) && configuringSampleTrack is { } track &&
+        !trackAppearancePending && !IsTrackRenamePending && CanEditTracks && CanInteractWithTrack(track);
+
+    internal bool TrySetConfiguredTrackName(Guid ownerToken, string name)
+    {
+        if (!CanEditConfiguredTrackAppearance(ownerToken) || configuringSampleTrack is not { } track) return false;
+        if (GetConfiguredTrackDisplayName(track) == name) return true;
+        if (track is InstrumentalTrack { FolderName.Length: > 0 } instrument && sampleFiles is not null)
+            QueueInstrumentFolderRename(instrument, name, showPreview: true);
+        else
+            SetTrackName(track, name);
+        return true;
+    }
+
+    internal bool TrySetConfiguredTrackColor(Guid ownerToken, string color)
+    {
+        if (!CanEditConfiguredTrackAppearance(ownerToken) || configuringSampleTrack is not { } track ||
+            !RgbColor.TryParse(color, out var rgb)) return false;
+        var normalized = rgb.ToHex();
+        if (track.Color != normalized)
+            ApplyTrackAppearance(track, track.Name, normalized);
+        return true;
+    }
+
+    internal string GetConfiguredTrackDisplayName(Track track) =>
+        track is InstrumentalTrack instrument && folderNamesPending.TryGetValue(instrument, out var pending) && pending.ShowPreview
+            ? pending.Name : track.Name;
+
+    private void ApplyTrackAppearance(Track track, string name, string? color)
+    {
+        track.Name = name;
+        track.Color = color;
+        if (track is InstrumentalTrack) { instrumentRevision++; PublishInstrumentSnapshot(); }
+        NotifyTrackPresentation();
+        QueueSave();
+    }
+
     private void NotifyTrackAppearanceState()
     {
         OnPropertyChanged(nameof(CanAddTrack));
@@ -65,10 +103,7 @@ public partial class WorkstationPageVM
                 await RenameInstrumentFolderAsync(instrument, name, new(color) { Name = name }, () => cancellation.IsCancellationRequested);
                 return;
             }
-            track.Name = name;
-            track.Color = color;
-            if (track is InstrumentalTrack) { instrumentRevision++; PublishInstrumentSnapshot(); }
-            NotifyTrackPresentation(); QueueSave();
+            ApplyTrackAppearance(track, name, color);
         }
         catch(OperationCanceledException) when(cancellation.IsCancellationRequested) { }
         catch(Exception error){ if(!deactivated && generation==loadGeneration)ErrorMessage=error.Message; }

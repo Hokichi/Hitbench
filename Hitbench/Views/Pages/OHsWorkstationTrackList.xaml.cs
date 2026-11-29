@@ -119,21 +119,23 @@ public partial class OHsWorkstationTrackList : UserControl
         }
         if (e.Action != NotifyCollectionChangedAction.Remove || e.OldItems is null || deactivationStarted)
             return;
-        var focus = Keyboard.FocusedElement as DependencyObject;
-        for (var current = focus; current is not null; current = GetInputParent(current))
+        if (!e.OldItems.OfType<Track>().Any(viewModel.IsConfigurationRemoval))
         {
-            if (current is FrameworkElement element && e.OldItems.Contains(element.DataContext))
-            {
-                var index = Math.Clamp(e.OldStartingIndex, 0, Math.Max(0, viewModel.Tracks.Count - 1));
-                Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
-                {
-                    if (deactivationStarted) return;
-                    if (FindRemovalFocusTarget(index) is not UIElement target || !target.Focus())
-                        Timeline?.FocusTimeline();
-                });
-                break;
-            }
+            var focus = Keyboard.FocusedElement as DependencyObject;
+            while (focus is not null && (focus is not FrameworkElement element || !e.OldItems.Contains(element.DataContext)))
+                focus = GetInputParent(focus);
+            if (focus is null) return;
         }
+
+        var owner = viewModel;
+        var removalGeneration = owner.LoadGeneration;
+        var index = Math.Clamp(e.OldStartingIndex, 0, Math.Max(0, owner.Tracks.Count - 1));
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (deactivationStarted || !ReferenceEquals(viewModel, owner) || owner.LoadGeneration != removalGeneration) return;
+            if (FindRemovalFocusTarget(index) is not UIElement target || !target.Focus())
+                Timeline?.FocusTimeline();
+        });
     }
 
     public IInputElement? FindRemovalFocusTarget(int index)

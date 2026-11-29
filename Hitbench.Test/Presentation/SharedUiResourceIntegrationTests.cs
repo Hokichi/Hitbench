@@ -92,7 +92,7 @@ public sealed class SharedUiResourceIntegrationTests
                          "Styles/TextBlock.xaml", "Styles/ItemsControl.xaml", "Styles/Image.xaml", "Styles/Border.xaml",
                          "Styles/ContentPresenter.xaml", "Styles/Button.xaml", "Styles/Expander.xaml", "Styles/MenuItem.xaml", "Styles/ContextMenu.xaml", "Styles/BalloonComboBox.xaml", "Styles/SegmentedToggleGroup.xaml", "Styles/SegmentedToggleOption.xaml", "Styles/PianoRollView.xaml", "Styles/BeatGridView.xaml", "Styles/ToolTip.xaml",
                          "Styles/Window.xaml", "Styles/ListBox.xaml", "Styles/GroupItem.xaml",
-                         "Styles/ComboBox.xaml", "Styles/ScrollViewer.xaml", "Styles/Slider.xaml", "Styles/TextBox.xaml", "Styles/ProgressBar.xaml",
+                         "Styles/ComboBox.xaml", "Styles/ScrollViewer.xaml", "Styles/Slider.xaml", "Styles/OHsColorPicker.xaml", "Styles/TextBox.xaml", "Styles/ProgressBar.xaml",
                          "Styles/Popup.xaml"
                      })
                 app.Resources.MergedDictionaries.Add(new ResourceDictionary
@@ -130,7 +130,7 @@ public sealed class SharedUiResourceIntegrationTests
                      "Styles/TextBlock.xaml", "Styles/ItemsControl.xaml", "Styles/Image.xaml", "Styles/Border.xaml",
                      "Styles/ContentPresenter.xaml", "Styles/Button.xaml", "Styles/Expander.xaml", "Styles/MenuItem.xaml", "Styles/ContextMenu.xaml", "Styles/BalloonComboBox.xaml", "Styles/SegmentedToggleGroup.xaml", "Styles/SegmentedToggleOption.xaml", "Styles/PianoRollView.xaml", "Styles/BeatGridView.xaml", "Styles/ToolTip.xaml",
                      "Styles/Window.xaml", "Styles/ListBox.xaml", "Styles/GroupItem.xaml",
-                     "Styles/ComboBox.xaml", "Styles/ScrollViewer.xaml", "Styles/Slider.xaml", "Styles/TextBox.xaml", "Styles/ProgressBar.xaml",
+                     "Styles/ComboBox.xaml", "Styles/ScrollViewer.xaml", "Styles/Slider.xaml", "Styles/OHsColorPicker.xaml", "Styles/TextBox.xaml", "Styles/ProgressBar.xaml",
                      "Styles/Popup.xaml"
                  })
             app.Resources.MergedDictionaries.Add(new ResourceDictionary

@@ -31,35 +31,46 @@ public partial class OHsWorkstationTrackRow : UserControl
 
     private WorkstationPageVM viewModel => ViewModel!;
     private WorkstationPageVM? subscribedViewModel;
-    private readonly Action<BalloonMenu> presentMenu;
-    public OHsWorkstationTrackRow() : this(null) { }
-    internal OHsWorkstationTrackRow(Action<BalloonMenu>? presentMenu)
+    public OHsWorkstationTrackRow()
     {
-        this.presentMenu = presentMenu ?? (trigger => trigger.OpenMenu(true));
         InitializeComponent();
         RefreshTrackPalette();
-        PreviewMouseRightButtonDown += (_, e) => { if (IsTrackMenuOrigin(e.OriginalSource as DependencyObject)) e.Handled = true; };
-        PreviewMouseRightButtonUp += (_, e) => { if (TryOpenTrackMenu(e.OriginalSource as DependencyObject)) e.Handled = true; };
-        PreviewKeyDown += (_, e) => { if ((e.Key == Key.Apps || e.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift) && TryOpenTrackMenu(e.OriginalSource as DependencyObject)) e.Handled = true; };
+        PreviewMouseRightButtonDown += (_, e) => { if (IsTrackConfigurationOrigin(e.OriginalSource as DependencyObject)) e.Handled = true; };
+        PreviewMouseRightButtonUp += (_, e) => { if (TryOpenTrackConfiguration(e.OriginalSource as DependencyObject)) e.Handled = true; };
+        PreviewKeyDown += (_, e) =>
+        {
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (TryOpenTrackConfigurationFromKey(key, Keyboard.Modifiers, e.OriginalSource as DependencyObject))
+                e.Handled = true;
+        };
         ((ObjectDataProvider)Resources["OHsWorkstationTrackRowSource"]).ObjectInstance = this;
         Loaded += (_, _) => { if (IsTrackDragPreview) return; UseTouchTargets = Tablet.TabletDevices.Cast<TabletDevice>().Any(device => device.Type == TabletDeviceType.Touch); Subscribe(); RefreshPresentation(); if (FindVisualChild<StackPanel>(this, "TrackLeftControls") is { } controls) UpdateTrackHeightMinimum(controls); };
-        Unloaded += (_, _) => { if (IsTrackDragPreview) return; InvalidateSampleConfiguration(); if (Track is {} track) { ViewModel?.CancelTrackRename(track); ViewModel?.CancelTrackAppearance(track); } CloseTrackActionMenu(); Unsubscribe(); };
+        Unloaded += (_, _) => { if (IsTrackDragPreview) return; InvalidateSampleConfiguration(); if (Track is {} track) { ViewModel?.CancelTrackRename(track); ViewModel?.CancelTrackAppearance(track); } Unsubscribe(); };
     }
     public static readonly DependencyProperty UseTouchTargetsProperty = DependencyProperty.Register(nameof(UseTouchTargets), typeof(bool), typeof(OHsWorkstationTrackRow), new PropertyMetadata(false));
     public bool UseTouchTargets { get => (bool)GetValue(UseTouchTargetsProperty); set => SetValue(UseTouchTargetsProperty, value); }
-    private void OpenTrackActionMenu(BalloonMenu trigger) => presentMenu(trigger);
-    private bool IsTrackMenuOrigin(DependencyObject? origin)
+    private bool IsTrackConfigurationOrigin(DependencyObject? origin)
     {
-        for (var current = origin; current is not null && current != this; current = current is Visual ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current))
-            if (current is BeatGridView or ComboBox or SegmentedToggleOption || current is TextBox { IsReadOnly: false }) return false;
-        return FindVisualChild<BalloonMenu>(this) is { IsEnabled: true };
+        if (IsTrackDragPreview || ViewModel?.CanConfigureTrack(Track) != true) return false;
+        for (var current = origin; current is not null; current = current is Visual
+                 ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current))
+        {
+            if (current is BeatGridView or ComboBox or SegmentedToggleOption || current is TextBox { IsReadOnly: false })
+                return false;
+            if (current is FrameworkElement { Name: "TrackLeftControls" })
+                return true;
+            if (ReferenceEquals(current, this))
+                return ReferenceEquals(origin, this);
+        }
+        return false;
     }
-    private bool TryOpenTrackMenu(DependencyObject? origin)
-    {
-        if (!IsTrackMenuOrigin(origin) || FindVisualChild<BalloonMenu>(this) is not { } trigger) return false;
-        OpenTrackActionMenu(trigger);
-        return true;
-    }
+
+    private bool TryOpenTrackConfiguration(DependencyObject? origin) =>
+        IsTrackConfigurationOrigin(origin) && OpenSampleConfiguration();
+
+    internal bool TryOpenTrackConfigurationFromKey(Key key, ModifierKeys modifiers, DependencyObject? origin) =>
+        (key == Key.Apps || key == Key.F10 && modifiers == ModifierKeys.Shift) && TryOpenTrackConfiguration(origin);
+
     public static readonly DependencyProperty TrackProperty = DependencyProperty.Register(nameof(Track), typeof(Track), typeof(OHsWorkstationTrackRow), new PropertyMetadata(null, OnTrackChanged));
     public Track? Track { get => (Track?)GetValue(TrackProperty); set => SetValue(TrackProperty, value); }
     public static readonly DependencyProperty ViewModelProperty = DependencyProperty.Register(nameof(ViewModel), typeof(WorkstationPageVM), typeof(OHsWorkstationTrackRow), new PropertyMetadata(null, OnOwnerChanged));
@@ -90,7 +101,8 @@ public partial class OHsWorkstationTrackRow : UserControl
         nameof(TrackColorIndex), typeof(int), typeof(OHsWorkstationTrackRow), new PropertyMetadata(0, (d, _) => ((OHsWorkstationTrackRow)d).RefreshTrackPalette()));
     public int TrackColorIndex { get => (int)GetValue(TrackColorIndexProperty); set => SetValue(TrackColorIndexProperty, value); }
     public static readonly DependencyProperty TrackBrushProperty = DependencyProperty.Register(
-        nameof(TrackBrush), typeof(Brush), typeof(OHsWorkstationTrackRow));
+        nameof(TrackBrush), typeof(Brush), typeof(OHsWorkstationTrackRow),
+        new PropertyMetadata(null, (source, _) => ((OHsWorkstationTrackRow)source).RefreshConfiguredAppearance()));
     public Brush? TrackBrush => (Brush?)GetValue(TrackBrushProperty);
     private void RefreshTrackPalette()
     {
@@ -112,25 +124,26 @@ public partial class OHsWorkstationTrackRow : UserControl
             SetValue(CanOperateTrackPropertyKey, viewModel.CanPlaceSamples && viewModel.CanInteractWithTrack(current));
             SetCurrentValue(TrackColorIndexProperty, viewModel.Tracks.IndexOf(current));
             RefreshTrackPalette();
-            if (!IsTrackCollapsed && current.IsCollapsed && HasExpandedControlFocus(Keyboard.FocusedElement as DependencyObject ?? FocusManager.GetFocusedElement(FocusManager.GetFocusScope(this)) as DependencyObject)) FindVisualChild<BalloonMenu>(this)?.Focus();
+            if (!IsTrackCollapsed && current.IsCollapsed && HasExpandedControlFocus(Keyboard.FocusedElement as DependencyObject ?? FocusManager.GetFocusedElement(FocusManager.GetFocusScope(this)) as DependencyObject)) FindVisualChild<OHsTrackIdentityButton>(this)?.Focus();
             IsTrackCollapsed = current.IsCollapsed; CurrentTrackExtent = viewModel.GetTrackExtent(current);
             IsTrackMuted = current.IsTrackMuted; IsTrackSoloed = current.IsTrackSoloed;
             IsRenaming = ReferenceEquals(viewModel.RenamingTrack, current);
-            SetCurrentValue(TrackNameDraftProperty, IsRenaming ? viewModel.TrackNameDraft : current.Name);
+            SetCurrentValue(TrackNameDraftProperty, IsRenaming ? viewModel.TrackNameDraft : viewModel.GetConfiguredTrackDisplayName(current));
         }
         RefreshSampleSelectors(this);
         RefreshSampleConfigurationSelectors();
+        RefreshConfiguredAppearance();
         RefreshTrackAuditionControls(this);
         RefreshTrackSamplePresentation();
     }
-    public IInputElement? GetRemovalFocusTarget() => FindVisualChild<BalloonMenu>(this);
+    public IInputElement? GetRemovalFocusTarget() => FindVisualChild<OHsTrackIdentityButton>(this);
     public bool HasExpandedControlFocus(DependencyObject? origin)
     {
         var expanded = false;
         for (var current = origin; current is not null; current = current is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(current) : LogicalTreeHelper.GetParent(current))
         {
             if (ReferenceEquals(current, this)) return expanded;
-            if (current is FrameworkElement { Name: "VolumeSlider" or "TrackMuteToggle" or "TrackSoloToggle" or "ConfigSampleAction" }) expanded = true;
+            if (current is FrameworkElement { Name: "VolumeSlider" or "TrackMuteToggle" or "TrackSoloToggle" }) expanded = true;
         }
         return false;
     }
@@ -336,7 +349,6 @@ public partial class OHsWorkstationTrackRow : UserControl
         row.InvalidateSampleConfiguration();
         if (!row.IsTrackDragPreview && e.OldValue is Track old) row.ViewModel?.CancelTrackRename(old);
         if (!row.IsTrackDragPreview && e.OldValue is Track previous) row.ViewModel?.CancelTrackAppearance(previous);
-        row.CloseTrackActionMenu();
         row.RefreshPresentation();
     }
     private static void OnOwnerChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -345,9 +357,8 @@ public partial class OHsWorkstationTrackRow : UserControl
         row.InvalidateSampleConfiguration();
         if (!row.IsTrackDragPreview && e.OldValue is WorkstationPageVM old && row.Track is {} track) old.CancelTrackRename(track);
         if (!row.IsTrackDragPreview && e.OldValue is WorkstationPageVM previousOwner && row.Track is { } previousTrack) previousOwner.CancelTrackAppearance(previousTrack);
-        row.CloseTrackActionMenu(); row.Subscribe(); row.RefreshPresentation();
+        row.Subscribe(); row.RefreshPresentation();
     }
-    private void CloseTrackActionMenu() => FindVisualChild<BalloonMenu>(this)?.CloseMenu();
 
     private static readonly DependencyPropertyKey IsInstrumentalTrackPropertyKey = DependencyProperty.RegisterReadOnly(nameof(IsInstrumentalTrack), typeof(bool), typeof(OHsWorkstationTrackRow), new PropertyMetadata(false));
     public static readonly DependencyProperty IsInstrumentalTrackProperty = IsInstrumentalTrackPropertyKey.DependencyProperty;

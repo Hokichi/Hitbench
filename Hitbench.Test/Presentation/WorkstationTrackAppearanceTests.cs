@@ -289,4 +289,94 @@ public class WorkstationTrackAppearanceTests
         }
         finally{completion.TrySetResult(null);await vm.DeactivateAsync();}
     }
+    [Test]
+    public async Task ConfiguredSampleAppearanceAppliesImmediatelyAndFlushes()
+    {
+        var track = new Track { Name = "Original", SelectedSampleFileName = "a.wav" };
+        Track? persisted = null;
+        var projectFiles = new StubProjectFileService((_, _, _) => Task.FromResult("unused"))
+        {
+            Save = (_, json, _) =>
+            {
+                persisted = Hitbench.Services.ProjectFiles.ProjectDataSerializer.Deserialize(json).Tracks.Single();
+                return Task.CompletedTask;
+            }
+        };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song",
+                new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) }))
+        };
+        var vm = new WorkstationPageVM(source,
+            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
+            projectFiles: projectFiles);
+        try
+        {
+            await vm.LoadAsync("project.json", default);
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            var token = vm.BeginSampleConfiguration(track)!.Value;
+            Assert.That(vm.TrySetConfiguredTrackName(token, "Lead"), Is.True);
+            Assert.That(track.Color, Is.Null);
+            Assert.That(vm.TrySetConfiguredTrackColor(token, "#abcdef"), Is.True);
+            Assert.That((track.Name, track.Color), Is.EqualTo(("Lead", "#ABCDEF")));
+            await vm.FlushSavesAsync();
+            Assert.That(persisted, Is.Not.Null);
+            Assert.That((persisted!.Name, persisted.Color), Is.EqualTo(("Lead", "#ABCDEF")));
+        }
+        finally { await vm.DeactivateAsync(); }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ConfiguredInstrumentRenameCoalescesAndPreservesColor(bool fails)
+    {
+        var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano" };
+        var entered = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var files = new StubSampleFileService(["Piano/C3.wav"])
+        {
+            FolderRename = (_, _, name, _, _) =>
+            {
+                calls++;
+                entered.TrySetResult(name);
+                return release.Task;
+            }
+        };
+        var source = new StubWorkstationSourceService
+        {
+            Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song",
+                new ProjectData { Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) }))
+        };
+        var vm = new WorkstationPageVM(source,
+            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
+            sampleFiles: files, folderRenameDelay: (_, token) => Task.Delay(Timeout.Infinite, token));
+        try
+        {
+            await vm.LoadAsync("project.json", default);
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            var token = vm.BeginSampleConfiguration(track)!.Value;
+            Assert.That(vm.TrySetConfiguredTrackName(token, "L"), Is.True);
+            Assert.That(vm.TrySetConfiguredTrackName(token, "Lead"), Is.True);
+            Assert.That(vm.GetConfiguredTrackDisplayName(track), Is.EqualTo("Lead"));
+            Assert.That(track.Name, Is.EqualTo("Piano"));
+
+            var flush = vm.FlushSavesAsync();
+            Assert.That(await entered.Task.WaitAsync(TimeSpan.FromSeconds(2)), Is.EqualTo("Lead"));
+            Assert.That(vm.TrySetConfiguredTrackColor(token, "#abcdef"), Is.True);
+            if (fails) release.SetException(new IOException("move failed"));
+            else release.SetResult("Lead");
+            await flush;
+            Assert.That(calls, Is.EqualTo(1));
+            Assert.That(track.Color, Is.EqualTo("#ABCDEF"));
+            Assert.That(track.FolderName, Is.EqualTo(fails ? "Piano" : "Lead"));
+            Assert.That(vm.GetConfiguredTrackDisplayName(track), Is.EqualTo(fails ? "Piano" : "Lead"));
+            if (fails) Assert.That(vm.ErrorMessage, Does.Contain("move failed"));
+        }
+        finally
+        {
+            release.TrySetResult("Lead");
+            await vm.DeactivateAsync();
+        }
+    }
 }

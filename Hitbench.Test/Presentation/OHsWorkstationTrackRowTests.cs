@@ -10,28 +10,26 @@ namespace Hitbench.Test.Presentation;
 public sealed class OHsWorkstationTrackRowTests
 {
     [Test]
-    public void RecycledIdentityCannotCommitPreviousTrackDraft()
+    public void RecycledIdentityCannotEditPreviousTrack()
     {
         new VolumeWheelTests().SetUp();
-        var gate = new TaskCompletionSource<Hitbench.Resources.DataModels.OHsTrackAppearanceResult?>();
-        var dialog = new StubOHsTrackAppearanceDialogService();
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService(),
-            new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
-            trackAppearanceDialog: dialog);
-        UiTestPump.Run(vm.LoadAsync("project.json", default)); vm.AcknowledgePresentationReady(vm.LoadGeneration);
-        vm.AddPianoTrackCommand.Execute(null); vm.AddPianoTrackCommand.Execute(null);
-        dialog.Request = (_, _) => gate.Task;
-        var original = vm.Tracks[0]; var name = original.Name;
-        var row = new OHsWorkstationTrackRow { Track = original, ViewModel = vm };
+        var first = new Track { Name = "First", SelectedSampleFileName = "a.wav" };
+        var second = new Track { Name = "Second", SelectedSampleFileName = "b.wav" };
+        var load = WorkstationSampleConfigurationTests.CreateAsync(first, second);
+        UiTestPump.Run(load);
+        var vm = load.GetAwaiter().GetResult();
+        var row = new OHsWorkstationTrackRow { Track = first, ViewModel = vm, PresentSampleConfiguration = (_, _) => { } };
         using var view = new InMemoryView(new Window { Content = row, Width = 900, Height = 300 });
         try
         {
-            var edit = row.EditTrackAppearanceAsync();
-            row.Track = vm.Tracks[1]; view.UpdateLayout();
-            gate.SetResult(new("#ABCDEF") { Name = "Stale" }); UiTestPump.Run(edit);
-            Assert.That(original.Name, Is.EqualTo(name)); Assert.That(original.Color, Is.Null);
+            Assert.That(row.OpenSampleConfiguration(), Is.True);
+            row.Track = second;
+            Assert.That(row.IsSampleConfigurationOpen, Is.False);
+            row.ConfiguredTrackName = "Stale";
+            Assert.That(first.Name, Is.EqualTo("First"));
+            Assert.That(second.Name, Is.EqualTo("Second"));
         }
-        finally { gate.TrySetResult(null); UiTestPump.Run(vm.DeactivateAsync()); }
+        finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
 
     [Test]
@@ -65,7 +63,7 @@ public sealed class OHsWorkstationTrackRowTests
     }
 
     [Test]
-    public void ContextMenuInputUsesCurrentTrackAndNameContent()
+    public void TrackContextGesturesOpenConfigForCurrentRow()
     {
         new VolumeWheelTests().SetUp();
         var vm = (WorkstationPageVM)WorkstationTestPage.Create().DataContext;
@@ -73,8 +71,9 @@ public sealed class OHsWorkstationTrackRowTests
         vm.AcknowledgePresentationReady(vm.LoadGeneration);
         vm.AddPianoTrackCommand.Execute(null);
         vm.AddPianoTrackCommand.Execute(null);
-        var requests = new List<Hitbench.Resources.CustomControls.BalloonMenu>();
-        var row = new OHsWorkstationTrackRow(requests.Add) { Track = vm.Tracks[0], ViewModel = vm };
+        var requests = new List<Track?>();
+        var row = new OHsWorkstationTrackRow { Track = vm.Tracks[0], ViewModel = vm };
+        row.PresentSampleConfiguration = (open, _) => { if (open) requests.Add(row.Track); };
         using var view = new InMemoryView(new Window { Content = row, Width = 900, Height = 300 });
         using var source = new InMemoryPresentationSource();
         try
@@ -85,55 +84,38 @@ public sealed class OHsWorkstationTrackRowTests
             var pointer = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right) { RoutedEvent = UIElement.PreviewMouseRightButtonUpEvent };
             row.RaiseEvent(pointer);
             Assert.That(pointer.Handled, Is.True);
-            WorkstationActionMenus.Open(requests.Last());
-            Assert.That(requests.Last().Options[0].CommandParameter, Is.SameAs(vm.Tracks[0]));
-            var old = requests.Last();
+            Assert.That(requests.Last(), Is.SameAs(vm.Tracks[0]));
             row.Track = vm.Tracks[1]; view.UpdateLayout();
+            Assert.That(row.IsSampleConfigurationOpen, Is.False);
             row.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Apps) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
             Assert.That(requests.Count, Is.EqualTo(2));
-            Assert.That(requests.Last().Options[0].CommandParameter, Is.SameAs(vm.Tracks[1]));
-            Assert.That(old.IsExpanded, Is.False);
-            var input = FindNameText(row)!;
-            input.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Apps) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            Assert.That(requests.Last(), Is.SameAs(vm.Tracks[1]));
+            row.CloseSampleConfiguration();
+            Assert.That(row.TryOpenTrackConfigurationFromKey(Key.F10, ModifierKeys.None, row), Is.False);
+            Assert.That(row.TryOpenTrackConfigurationFromKey(Key.F10, ModifierKeys.Shift, row), Is.True);
             Assert.That(requests.Count, Is.EqualTo(3));
-            Assert.That(requests.Last().IsExpanded, Is.False);
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
     [Test]
-    public void AppearanceMenuCommitsAndCancelsForCurrentTrack()
+    public void AppearanceControlsApplyLiveToCurrentTrack()
     {
         new VolumeWheelTests().SetUp();
-        Hitbench.Resources.DataModels.OHsTrackAppearanceResult? result = null;
-        var requested = new List<string?>();
-        var dialog = new StubOHsTrackAppearanceDialogService();
-        var vm = new WorkstationPageVM(new StubWorkstationSourceService(),
-            new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay),
-            new ImmediateUiScheduler(), trackAppearanceDialog: dialog);
-        UiTestPump.Run(vm.LoadAsync("project.json", default)); vm.AcknowledgePresentationReady(vm.LoadGeneration);
-        vm.AddPianoTrackCommand.Execute(null); var track = vm.Tracks.Single(); track.Name = "Original";
-        dialog.Request = (request, _) =>
-        {
-            requested.Add(request.Color);
-            return Task.FromResult(result);
-        };
-        var row = new OHsWorkstationTrackRow { Track = track, ViewModel = vm };
+        var track = new InstrumentalTrack { Name = "Original" };
+        var load = WorkstationSampleConfigurationTests.CreateAsync(track);
+        UiTestPump.Run(load);
+        var vm = load.GetAwaiter().GetResult();
+        var row = new OHsWorkstationTrackRow { Track = track, ViewModel = vm, PresentSampleConfiguration = (_, _) => { } };
         using var view = new InMemoryView(new Window { Content = row, Width = 900, Height = 300 });
         try
         {
-            var trigger = (Hitbench.Resources.CustomControls.BalloonMenu)row.GetRemovalFocusTarget()!;
-            Assert.That(trigger.Options.Any(item => Equals(item.ButtonText, "Change Color") || Equals(item.ButtonText, "Rename")), Is.False);
-            UiTestPump.Run(row.EditTrackAppearanceAsync());
-            Assert.That(track.Name, Is.EqualTo("Original"));
-            result = new("#123456");
-            UiTestPump.Run(row.EditTrackAppearanceAsync()); view.UpdateLayout();
-            Assert.That(FindNameText(row)!.Text, Is.EqualTo("Original"));
-            Assert.That(track.Color, Is.EqualTo("#123456"));
-            result = null;
-            UiTestPump.Run(row.EditTrackAppearanceAsync());
-            Assert.That(track.Name, Is.EqualTo("Original"));
-            Assert.That(track.Color, Is.EqualTo("#123456"));
-            Assert.That(requested, Is.EqualTo(new string?[] { null, null, "#123456" }));
+            Assert.That(row.OpenSampleConfiguration(), Is.True);
+            Assert.That(track.Color, Is.Null);
+            var picker = (Hitbench.Resources.CustomControls.OHsColorPicker)row.FindName("TrackConfigurationColorPicker");
+            picker.SetCurrentValue(Hitbench.Resources.CustomControls.OHsColorPicker.SelectedColorProperty, "#123456");
+            var name = (TextBox)row.FindName("TrackConfigurationNameInput");
+            name.SetCurrentValue(TextBox.TextProperty, "Lead");
+            Assert.That((track.Name, track.Color), Is.EqualTo(("Lead", "#123456")));
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
@@ -143,7 +125,7 @@ public sealed class OHsWorkstationTrackRowTests
         new VolumeWheelTests().SetUp();
         var vm = (WorkstationPageVM)WorkstationTestPage.Create().DataContext;
         var requests = 0;
-        var row = new OHsWorkstationTrackRow(_ => requests++) { Track = new Track(), ViewModel = vm };
+        var row = new OHsWorkstationTrackRow { Track = new Track(), ViewModel = vm, PresentSampleConfiguration = (_, _) => requests++ };
         using var view = new InMemoryView(new Window { Content = row, Width = 900, Height = 300 });
         try
         {
@@ -188,28 +170,29 @@ public sealed class OHsWorkstationTrackRowTests
         UiTestPump.Run(vm.DeactivateAsync());
     }
     [Test]
-    public void RecyclingDetachesOldMenuAndCapturesTrackIdentity()
+    public void PopupActionsFollowTrackAndCommandState()
     {
         new VolumeWheelTests().SetUp();
         var vm = (WorkstationPageVM)WorkstationTestPage.Create().DataContext;
         UiTestPump.Run(vm.LoadAsync("project.json", default)); vm.AcknowledgePresentationReady(vm.LoadGeneration);
         vm.AddPianoTrackCommand.Execute(null); vm.AddPianoTrackCommand.Execute(null);
         var a = vm.Tracks[0]; var b = vm.Tracks[1];
-        var row = new OHsWorkstationTrackRow { Track = a, ViewModel = vm };
+        var row = new OHsWorkstationTrackRow { Track = a, ViewModel = vm, PresentSampleConfiguration = (_, _) => { } };
         using var view = new InMemoryView(new Window { Content = row, Width = 900, Height = 300 });
-        var trigger = (Hitbench.Resources.CustomControls.BalloonMenu)row.GetRemovalFocusTarget()!;
-        UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.BalloonMenu>(trigger, "OHsWorkstationTrackActionsStyle");
-        WorkstationActionMenus.Open(trigger);
-        Assert.That(trigger.IsExpanded, Is.True);
-        Assert.That(trigger.Options[0].CommandParameter, Is.SameAs(a));
-        Assert.That(vm.MoveTrackUpCommand.CanExecute(a), Is.False);
-        row.Track = b; view.UpdateLayout();
-        Assert.That(trigger.IsExpanded, Is.False);
-        WorkstationActionMenus.Open(trigger);
-        Assert.That(trigger.Options[0].CommandParameter, Is.SameAs(b));
-        trigger.CloseMenu();
-        Assert.That(vm.MoveTrackUpCommand.CanExecute(b), Is.True);
-        UiTestPump.Run(vm.DeactivateAsync());
+        try
+        {
+            var up = (Hitbench.Resources.CustomControls.BalloonButton)row.FindName("TrackMoveUpAction");
+            var down = (Hitbench.Resources.CustomControls.BalloonButton)row.FindName("TrackMoveDownAction");
+            Assert.That(up.CommandParameter, Is.SameAs(a));
+            Assert.That(up.Command, Is.SameAs(vm.MoveTrackUpCommand));
+            Assert.That(up.IsEnabled, Is.False);
+            Assert.That(down.IsEnabled, Is.True);
+            row.Track = b; view.UpdateLayout();
+            Assert.That(up.CommandParameter, Is.SameAs(b));
+            Assert.That(up.IsEnabled, Is.True);
+            Assert.That(down.IsEnabled, Is.False);
+        }
+        finally { UiTestPump.Run(vm.DeactivateAsync()); }
     }
     [Test]
     public void TrackStateAndNameInputFollowCurrentOwner()

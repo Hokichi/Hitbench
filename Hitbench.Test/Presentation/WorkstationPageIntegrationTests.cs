@@ -322,8 +322,7 @@ public class WorkstationPageIntegrationTests
         Assert.That(mute.Template, Is.SameAs(page.FindResource("OHsWorkstationTrackToggleTemplate")));
         Assert.That(mute.IsChecked, Is.True); Assert.That(solo.IsChecked, Is.True);
         var remove = FindRemovalAction(page, a);
-        Assert.That(remove.Style, Is.SameAs(FindVisualChildren<OHsWorkstationTrackRow>(page).Single(row => ReferenceEquals(row.Track, a)).FindResource("OHsWorkstationTrackDeleteMenuItemStyle")));
-        Assert.That(remove.Style.BasedOn, Is.SameAs(page.FindResource("OHsDestructiveBalloonMenuOptionStyle")));
+        Assert.That(remove.Style, Is.SameAs(page.FindResource("OHsBalloonDestructiveActionStyle")));
         Assert.That(remove.CommandParameter, Is.SameAs(a));
         UiTestPump.Run(vm.FlushSavesAsync());
         var writes = saves.Writes;
@@ -549,8 +548,7 @@ public class WorkstationPageIntegrationTests
         view.UpdateLayout();
         var button = FindRemovalAction(page, track);
         Assert.That(button.CommandParameter, Is.SameAs(track));
-        Assert.That(button.Style, Is.SameAs(FindVisualChildren<OHsWorkstationTrackRow>(page).Single(row => ReferenceEquals(row.Track, track)).FindResource("OHsWorkstationTrackDeleteMenuItemStyle")));
-        Assert.That(button.Style.BasedOn, Is.SameAs(page.FindResource("OHsDestructiveBalloonMenuOptionStyle")));
+        Assert.That(button.Style, Is.SameAs(page.FindResource("OHsBalloonDestructiveActionStyle")));
         Assert.That(button.ButtonText, Is.EqualTo("Delete Track"));
         UiTestPump.Run(vm.RemoveTrackCommand.ExecuteAsync(button.CommandParameter));
         view.UpdateLayout();
@@ -604,8 +602,9 @@ public class WorkstationPageIntegrationTests
         UiTestPump.Run(vm.RemoveTrackCommand.ExecuteAsync(first));
         view.UpdateLayout();
         var next = page.FindRemovalFocusTarget(0);
-        Assert.That(next, Is.TypeOf<BalloonMenu>());
+        Assert.That(next, Is.TypeOf<OHsTrackIdentityButton>());
         Assert.That(((FrameworkElement)next).DataContext, Is.SameAs(second));
+        Assert.That(page.HandlePlaybackKey(Key.Space, ModifierKeys.None, false, (DependencyObject)next), Is.False);
         UiTestPump.Run(vm.RemoveTrackCommand.ExecuteAsync(second));
         view.UpdateLayout();
         Assert.That(page.FindRemovalFocusTarget(0),
@@ -1622,19 +1621,16 @@ public class WorkstationPageIntegrationTests
         UiTestPump.EnsureFontResources(app);
         foreach (var resource in new[] { $"Themes/{theme}.xaml", "Themes/Tokens.xaml", "Converters/Converters.xaml", "Icons.xaml",
                      "Styles/TextBlock.xaml", "Styles/ItemsControl.xaml", "Styles/StackPanel.xaml", "Styles/ColumnDefinition.xaml", "Styles/Grid.xaml", "Styles/Border.xaml", "Styles/ContentPresenter.xaml",
-                     "Styles/Button.xaml", "Styles/MenuItem.xaml", "Styles/ContextMenu.xaml", "Styles/BalloonComboBox.xaml", "Styles/SegmentedToggleGroup.xaml", "Styles/SegmentedToggleOption.xaml", "Styles/ToolTip.xaml", "Styles/ScrollViewer.xaml", "Styles/TextBox.xaml", "Styles/ComboBox.xaml", "Styles/ListBox.xaml", "Styles/Slider.xaml" })
+                     "Styles/Button.xaml", "Styles/MenuItem.xaml", "Styles/ContextMenu.xaml", "Styles/BalloonComboBox.xaml", "Styles/SegmentedToggleGroup.xaml", "Styles/SegmentedToggleOption.xaml", "Styles/ToolTip.xaml", "Styles/ScrollViewer.xaml", "Styles/TextBox.xaml", "Styles/ComboBox.xaml", "Styles/ListBox.xaml", "Styles/Slider.xaml", "Styles/OHsColorPicker.xaml" })
             app.Resources.MergedDictionaries.Add(new ResourceDictionary
             {
                 Source = new Uri($"/Hitbench;component/Resources/{resource}", UriKind.Relative)
             });
     }
 
-    private static BalloonMenuOption FindRemovalAction(DependencyObject root, Track track)
+    private static BalloonButton FindRemovalAction(DependencyObject root, Track track)
     {
-        var trigger = FindVisualChildren<BalloonMenu>(root).Single(control => ReferenceEquals(control.DataContext, track));
-        WorkstationActionMenus.Prepare(trigger);
-        return trigger.Options.Single(item => Equals(item.ButtonText, "Delete Track"));
+        var row = FindVisualChildren<OHsWorkstationTrackRow>(root).Single(control => ReferenceEquals(control.Track, track));
+        return (BalloonButton)row.FindName("TrackDeleteAction");
     }
-
 }
-

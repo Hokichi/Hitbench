@@ -67,4 +67,18 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
+
+    <Style x:Key="OHsTrackAppearanceSwatchStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
+        <Setter Property="Width" Value="{StaticResource Size.Control.Primary}" />
+        <Setter Property="Height" Value="{StaticResource Size.Control.Primary}" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 </ResourceDictionary>

@@ -17,7 +17,7 @@ public sealed class FocusVisualTests
         UiTestPump.EnsureFontResources(app);
         foreach (var resource in new[] { "Themes/Dark.xaml", "Themes/Tokens.xaml", "Converters/Converters.xaml", "Icons.xaml",
                      "Styles/TextBlock.xaml", "Styles/Border.xaml", "Styles/Button.xaml", "Styles/ScrollViewer.xaml",
-                     "Styles/TextBox.xaml", "Styles/ComboBox.xaml", "Styles/Slider.xaml" })
+                     "Styles/TextBox.xaml", "Styles/ComboBox.xaml", "Styles/Slider.xaml", "Styles/OHsColorPicker.xaml" })
             app.Resources.MergedDictionaries.Add(new ResourceDictionary
             {
                 Source = new Uri($"/Hitbench;component/Resources/{resource}", UriKind.Relative)

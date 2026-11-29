@@ -3,19 +3,6 @@
  xmlns:c="clr-namespace:Hitbench.Resources.CustomControls" xmlns:h="clr-namespace:Hitbench.Resources.Helpers"
  PopupTitle="Change Name and Color" ShowCloseButton="False" Width="420" MinWidth="320">
     <c:BasePopup.Resources>
-        <Style x:Key="OHsTrackAppearanceSwatchStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
-            <Setter Property="Width" Value="{StaticResource Size.Control.Primary}" />
-            <Setter Property="Height" Value="{StaticResource Size.Control.Primary}" />
-            <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="IsHitTestVisible" Value="False" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
-                    <Setter Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
         <Style x:Key="OHsTrackAppearanceScrollStyle" TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
             <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />

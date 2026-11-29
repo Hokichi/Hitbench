@@ -12,7 +12,7 @@ namespace Hitbench.Test.Presentation;
 public class WorkstationInstrumentalEditingTests
 {
     [Test]
-    public async Task ArrangementRequiresAMappingAndUpdatesAfterMappingChanges()
+    public async Task ArrangementRemainsAvailableBeforeAndAfterMapping()
     {
         var track = new InstrumentalTrack();
         var messenger = new WeakReferenceMessenger();
@@ -24,10 +24,10 @@ public class WorkstationInstrumentalEditingTests
         try
         {
             await owner.LoadAsync("project.json", default); owner.AcknowledgePresentationReady(owner.LoadGeneration);
-            Assert.That(owner.ViewArrangementCommand.CanExecute(track), Is.False);
+            Assert.That(owner.ViewArrangementCommand.CanExecute(track), Is.True);
             Assert.That(owner.KeysMappingCommand.CanExecute(track), Is.True);
             await owner.ViewArrangementCommand.ExecuteAsync(track);
-            Assert.That(opens, Is.Zero);
+            Assert.That(opens, Is.EqualTo(1));
             dialogs.Mapping = (snapshot, _) =>
             {
                 messenger.Send(new SetInstrumentalKeyMappingRequestedMessage(snapshot.Context, Guid.NewGuid(), "C4", "missing.wav"));
@@ -36,16 +36,16 @@ public class WorkstationInstrumentalEditingTests
             await owner.KeysMappingCommand.ExecuteAsync(track);
             Assert.That(owner.ViewArrangementCommand.CanExecute(track), Is.True);
             await owner.ViewArrangementCommand.ExecuteAsync(track);
-            Assert.That(opens, Is.EqualTo(1));
+            Assert.That(opens, Is.EqualTo(2));
             dialogs.Mapping = (snapshot, _) =>
             {
                 messenger.Send(new SetInstrumentalKeyMappingRequestedMessage(snapshot.Context, Guid.NewGuid(), "C4", null));
                 return Task.CompletedTask;
             };
             await owner.KeysMappingCommand.ExecuteAsync(track);
-            Assert.That(owner.ViewArrangementCommand.CanExecute(track), Is.False);
+            Assert.That(owner.ViewArrangementCommand.CanExecute(track), Is.True);
             await owner.ViewArrangementCommand.ExecuteAsync(track);
-            Assert.That(opens, Is.EqualTo(1));
+            Assert.That(opens, Is.EqualTo(3));
         }
         finally { await owner.DeactivateAsync(); }
     }

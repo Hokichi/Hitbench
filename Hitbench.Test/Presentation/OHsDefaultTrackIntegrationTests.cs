@@ -24,15 +24,18 @@ public class OHsDefaultTrackIntegrationTests
         {
             var row = new OHsWorkstationTrackRow { Track = track, ViewModel = vm, PresentSampleConfiguration = (_, _) => { } };
             UiTestPump.Layout(row, 900, 200);
-            Assert.That(Descendants<BalloonButton>(row).Single(button => button.Name == "ConfigSampleAction").IsEnabled, Is.True);
+            Assert.That(Descendants<BalloonButton>(row).Any(button => button.Name == "ConfigSampleAction"), Is.False);
             Assert.That(row.CanOperateTrack, Is.False);
             Assert.That(row.OpenSampleConfiguration(), Is.True);
+            var appearance = (FrameworkElement)row.FindName("TrackConfigurationAppearancePanel");
+            Assert.That(appearance.IsEnabled, Is.False);
             var selector = (ComboBox)row.FindName("TrackSampleFileSelector");
             Assert.That(((OHsTrackSampleChoice)selector.Items[0]).IsDefault, Is.True);
             Assert.That(selector.SelectedIndex, Is.Zero);
             Assert.That(row.IsDefaultUnavailable, Is.True);
             selector.SelectedItem = selector.Items.Cast<OHsTrackSampleChoice>().Single(c => c.FileName == "a.wav");
             Assert.That(track.UsesDefaultSample, Is.False);
+            Assert.That(appearance.IsEnabled, Is.True);
             row.CloseSampleConfiguration(false);
         }
         finally { UiTestPump.Run(vm.DeactivateAsync()); }

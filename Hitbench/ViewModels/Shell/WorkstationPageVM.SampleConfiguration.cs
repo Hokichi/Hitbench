@@ -12,9 +12,11 @@ public partial class WorkstationPageVM
     public bool CanSelectTrackSample => !folderRenamesActive && !instrumentBusy && !IsNodeEditBusy &&
         CanEditTracks && !importBusy && !removalBusy;
 
+    internal bool CanConfigureTrack(Track? track) => CanEditTracks && track is not null && tracks.Contains(track);
+
     public Guid? BeginSampleConfiguration(Track track)
     {
-        if (!CanEditTracks || track is InstrumentalTrack || !tracks.Contains(track)) return null;
+        if (!CanConfigureTrack(track)) return null;
         configuringSampleTrack = track;
         sampleConfigurationOwner = Guid.NewGuid();
         var owner = sampleConfigurationOwner;

@@ -40,18 +40,6 @@
                 </MultiDataTrigger>
             </Style.Triggers>
         </Style>
-        <Style
-            x:Key="OHsWorkstationConfigSamplesMenuStyle"
-            BasedOn="{StaticResource BaseBalloonMenuOptionStyle}"
-            TargetType="customControls:BalloonMenuOption">
-            <Setter Property="ButtonText" Value="Config Samples" />
-            <Setter Property="ButtonIcon" Value="{StaticResource Cog}" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsInstrumentalTrack, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" Value="True">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
 
         <Style
             x:Key="OHsWorkstationTrackVolumeTagBorderStyle"
@@ -151,70 +139,14 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style
-            x:Key="OHsWorkstationTrackActionsStyle"
-            BasedOn="{StaticResource BaseBalloonMenuStyle}"
-            TargetType="customControls:BalloonMenu">
-            <Setter Property="ButtonIcon" Value="{StaticResource DotsThreeOutlineVerticalFill}" />
-            <Setter Property="DefaultBackground" Value="{DynamicResource Brush.BalloonButton.Background.Neutral}" />
-            <Setter Property="HoveredBackground" Value="{DynamicResource Brush.BalloonButton.Background.Neutral.Hovered}" />
-            <Setter Property="PressedBackground" Value="{DynamicResource Brush.BalloonButton.Background.Neutral.Pressed}" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.BalloonButton.Foreground.Neutral}" />
-            <Setter Property="StrokeThickness" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Track, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" Value="{x:Null}">
-                    <Setter Property="IsEnabled" Value="False" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding ViewModel, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" Value="{x:Null}">
-                    <Setter Property="IsEnabled" Value="False" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding IsTrackDragPreview, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" Value="True">
-                    <Setter Property="IsEnabled" Value="False" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style
-            x:Key="OHsWorkstationTrackDeleteMenuItemStyle"
-            BasedOn="{StaticResource OHsDestructiveBalloonMenuOptionStyle}"
-            TargetType="customControls:BalloonMenuOption" />
-        <Style
-            x:Key="OHsWorkstationTrackCollapseMenuStyle"
-            BasedOn="{StaticResource BaseBalloonMenuOptionStyle}"
-            TargetType="customControls:BalloonMenuOption">
-            <Setter Property="ButtonText" Value="Collapse track" />
-            <Setter Property="ButtonIcon" Value="{StaticResource CompressAlt}" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsTrackCollapsed, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" Value="True">
-                    <Setter Property="ButtonText" Value="Expand track" />
-                    <Setter Property="ButtonIcon" Value="{StaticResource ExpandAlt}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style
-            x:Key="OHsWorkstationKeysMappingMenuItemStyle"
-            BasedOn="{StaticResource BaseBalloonMenuOptionStyle}"
-            TargetType="customControls:BalloonMenuOption">
-            <Setter Property="Visibility" Value="Collapsed" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsInstrumentalTrack, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" Value="True">
-                    <Setter Property="Visibility" Value="Visible" />
-                    <Setter Property="Command" Value="{Binding ViewModel.KeysMappingCommand, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
         <DataTemplate x:Key="OHsWorkstationSampleTrackNameTemplate">
             <Border Style="{StaticResource OHsWorkstationTrackIdentityContainerStyle}">
                 <Grid Style="{StaticResource BaseGridStyle}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
                     <customControls:OHsTrackIdentityButton
-                        AutomationProperties.HelpText="{Binding TrackNameDraft, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                        AutomationProperties.Name="Change track name and color"
+                        AutomationProperties.HelpText="Double-click to expand or collapse. Open Config Track with the context menu key."
+                        AutomationProperties.Name="{Binding TrackNameDraft, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                         Click="OnTrackIdentityClick"
-                        IsEnabled="{Binding CanOperateTrack, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
+                        IsEnabled="{Binding ViewModel.CanEditTracks, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                         PreviewMouseLeftButtonDown="OnTrackIdentityPointerDown"
                         Style="{StaticResource OHsWorkstationTrackIdentityActionStyle}"
                         ToolTip="{Binding TrackNameDraft, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}">
@@ -224,44 +156,6 @@
                             Style="{StaticResource OHsWorkstationSampleTrackNameStyle}"
                             Text="{Binding TrackNameDraft, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" />
                     </customControls:OHsTrackIdentityButton>
-                    <customControls:BalloonMenu
-                        Grid.Column="1"
-                        AutomationProperties.Name="Track actions"
-                        Style="{StaticResource OHsWorkstationTrackActionsStyle}"
-                        ToolTip="Track actions">
-                        <customControls:BalloonMenuOption
-                            AutomationProperties.Name="Config Samples"
-                            Click="OnConfigSampleClick"
-                            CommandParameter="{Binding Track, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            Style="{StaticResource OHsWorkstationConfigSamplesMenuStyle}" />
-                        <customControls:BalloonMenuOption
-                            Command="{Binding ViewModel.MoveTrackUpCommand, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            CommandParameter="{Binding Track, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            ButtonText="Move Up"
-                            ButtonIcon="{StaticResource AngleUp}" />
-                        <customControls:BalloonMenuOption
-                            Command="{Binding ViewModel.MoveTrackDownCommand, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            CommandParameter="{Binding Track, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            ButtonText="Move Down"
-                            ButtonIcon="{StaticResource AngleDown}" />
-                        <customControls:BalloonMenuOption
-                            Command="{Binding ViewModel.ToggleTrackCollapsedCommand, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            CommandParameter="{Binding Track, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            Style="{StaticResource OHsWorkstationTrackCollapseMenuStyle}" />
-                        <customControls:BalloonMenuOption
-                            Command="{Binding ViewModel.RemoveTrackCommand, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            CommandParameter="{Binding Track, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            ButtonText="Delete Track"
-                            ButtonIcon="{StaticResource Delete}"
-                            IsEnabled="{Binding CanOperateTrack, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            Style="{StaticResource OHsWorkstationTrackDeleteMenuItemStyle}" />
-                        <customControls:BalloonMenuOption
-                            AutomationProperties.Name="Keys Mapping"
-                            CommandParameter="{Binding Track, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                            ButtonText="Keys Mapping"
-                            ButtonIcon="{StaticResource KeyboardBoxFill}"
-                            Style="{StaticResource OHsWorkstationKeysMappingMenuItemStyle}" />
-                    </customControls:BalloonMenu>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -379,20 +273,6 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style
-            x:Key="OHsWorkstationConfigSampleActionStyle"
-            BasedOn="{StaticResource OHsBalloonSurfaceActionStyle}"
-            TargetType="customControls:BalloonButton">
-            <Setter Property="IsEnabled" Value="{Binding ViewModel.CanEditTracks, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsTrackCollapsed, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" Value="True">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding IsInstrumentalTrack, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" Value="True">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
         <DataTemplate x:Key="OHsWorkstationTrackLeftTemplate">
             <StackPanel
                 x:Name="TrackLeftControls"
@@ -467,17 +347,6 @@
                         Style="{StaticResource OHsWorkstationExpandedToggleStyle}"
                         ToolTip="Solo track"
                         Unchecked="OnTrackAuditionChanged" />
-                    <customControls:BalloonButton
-                        x:Name="ConfigSampleAction"
-                        Grid.Row="2"
-                        Grid.Column="0"
-                        HorizontalAlignment="Left"
-                        AutomationProperties.Name="Config Sample"
-                        ButtonIcon="{StaticResource Cog}"
-                        ButtonText="Config Samples"
-                        Click="OnConfigSampleClick"
-                        Style="{StaticResource OHsWorkstationConfigSampleActionStyle}"
-                        ToolTip="Config Sample" />
                 </Grid>
             </StackPanel>
         </DataTemplate>
@@ -519,7 +388,6 @@
                                 IsPlaybackMarkerStatic="{Binding ViewModel.IsStaticMarker, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                                 KeyboardNavigation.IsTabStop="True"
                                 MarkerBrush="{Binding TrackBrush, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                                UninheritedPoints="{Binding ViewModel.Project.UninheritedPoints, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                                 PlaybackMarkerBrush="{DynamicResource Brush.Playhead}"
                                 PlaybackMarkerOutlineBrush="{DynamicResource Brush.Background.Deepened}"
                                 Position="{Binding ViewModel.Position, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
@@ -533,6 +401,7 @@
                                 SelectionBrush="{DynamicResource Brush.Navy}"
                                 SelectionCueBrush="{DynamicResource Brush.Node.SelectedOutline}"
                                 Subdivision="{Binding ViewModel.Subdivision, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
+                                UninheritedPoints="{Binding ViewModel.Project.UninheritedPoints, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                                 ViewportWidth="{Binding TimelineViewportWidth, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                                 ZoomFactor="{Binding ViewModel.ZoomFactor, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                                 Duration="{Binding ViewModel.Waveform.Duration, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}" />
@@ -599,62 +468,197 @@
             StaysOpen="False">
             <Border
                 x:Name="SampleConfigurationContent"
+                helpers:KeyboardNavigationPolicy.SuppressTabNavigation="True"
+                AutomationProperties.Name="Config Track"
                 DataContext="{Binding Track, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
                 FlowDirection="{Binding FlowDirection, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                helpers:KeyboardNavigationPolicy.SuppressTabNavigation="True"
                 PreviewKeyDown="OnSampleConfigurationKeyDown"
                 Style="{StaticResource OHsWorkstationSampleConfigurationSurfaceStyle}">
-                <StackPanel Style="{StaticResource BaseStackPanelStyle}">
-                    <ComboBox
-                        x:Name="TrackSampleFileSelector"
+                <Grid Style="{StaticResource BaseGridStyle}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
                         Margin="0,0,0,8"
-                        AutomationProperties.Name="Track sample"
-                        AutomationProperties.AcceleratorKey="Alt+F"
-                        DataContextChanged="OnTrackControlDataContextChanged"
-                        DropDownOpened="OnSampleDropdownOpened"
-                        IsEnabled="{Binding ViewModel.CanSelectTrackSample, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                        ItemContainerStyle="{StaticResource OHsWorkstationSampleChoiceStyle}"
-                        ItemTemplate="{StaticResource OHsWorkstationSampleConfigurationFileTemplate}"
-                        ItemsPanel="{StaticResource OHsVirtualizedDrawerItemsPanel}"
-                        ItemsSource="{Binding ViewModel.TrackSampleChoices, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                        Loaded="OnSampleSelectorLoaded"
-                        ScrollViewer.CanContentScroll="True"
-                        SelectionChanged="OnSampleSelectionChanged"
-                        Style="{StaticResource OHsWorkstationTrackMetadataComboBoxStyle}"
-                        ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}, Mode=OneWay}"
-                        VirtualizingPanel.IsVirtualizing="True"
-                        VirtualizingPanel.ScrollUnit="Item"
-                        VirtualizingPanel.VirtualizationMode="Recycling" />
+                        FontFamily="{DynamicResource Bold}"
+                        FontSize="{StaticResource FontSize.Heading}"
+                        Foreground="{StaticResource Brush.Text.Primary}"
+                        Style="{StaticResource BaseTextBlockStyle}"
+                        Text="Config Track" />
                     <customControls:SegmentedToggleGroup
-                        x:Name="TrackAdditionSelector"
+                        x:Name="TrackConfigurationSections"
+                        Grid.Row="1"
                         Margin="0,0,0,8"
-                        AutomationProperties.Name="Sampleset"
-                        AutomationProperties.AcceleratorKey="Alt+A"
-                        DataContextChanged="OnTrackControlDataContextChanged"
-                        IsEnabled="{Binding ViewModel.CanEditTracks, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                        Loaded="OnTrackMetadataSelectorLoaded"
-                        OptionSelected="OnTrackMetadataSelectionChanged"
-                        ToolTip="Sampleset (Alt+A)">
-                        <customControls:SegmentedToggleOption Content="None" Value="None" />
-                        <customControls:SegmentedToggleOption Content="Normal" Value="Normal" />
-                        <customControls:SegmentedToggleOption Content="Soft" Value="Soft" />
-                        <customControls:SegmentedToggleOption Content="Drum" Value="Drum" />
+                        AutomationProperties.Name="Track configuration section"
+                        OptionSelected="OnTrackConfigurationSectionSelected">
+                        <customControls:SegmentedToggleOption
+                            x:Name="TrackConfigurationSampleOption"
+                            Content="Sample"
+                            Value="Sample" />
+                        <customControls:SegmentedToggleOption
+                            x:Name="TrackConfigurationAppearanceOption"
+                            Content="Appearance"
+                            Value="Appearance" />
                     </customControls:SegmentedToggleGroup>
-                    <customControls:SegmentedToggleGroup
-                        x:Name="TrackSampleTypeSelector"
-                        AutomationProperties.Name="Track sample type"
-                        AutomationProperties.AcceleratorKey="Alt+T"
-                        DataContextChanged="OnTrackControlDataContextChanged"
-                        IsEnabled="{Binding ViewModel.CanEditTracks, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
-                        Loaded="OnTrackMetadataSelectorLoaded"
-                        OptionSelected="OnTrackMetadataSelectionChanged"
-                        ToolTip="Track sample type (Alt+T)">
-                        <customControls:SegmentedToggleOption Content="Normal" Value="{x:Static enums:SampleType.Normal}" />
-                        <customControls:SegmentedToggleOption Content="Clap" Value="{x:Static enums:SampleType.Clap}" />
-                        <customControls:SegmentedToggleOption Content="Finish" Value="{x:Static enums:SampleType.Finish}" />
-                        <customControls:SegmentedToggleOption Content="Whistle" Value="{x:Static enums:SampleType.Whistle}" />
-                    </customControls:SegmentedToggleGroup>
-                </StackPanel>
+                    <ScrollViewer
+                        x:Name="TrackConfigurationViewport"
+                        Grid.Row="2"
+                        Focusable="False"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+                        <Grid Style="{StaticResource BaseGridStyle}">
+                            <StackPanel x:Name="TrackConfigurationSamplePanel" Style="{StaticResource BaseStackPanelStyle}">
+                                <TextBlock
+                                    Margin="0,0,0,8"
+                                    FontFamily="{DynamicResource Bold}"
+                                    FontSize="{StaticResource FontSize.Label}"
+                                    Foreground="{StaticResource Brush.Text.Primary}"
+                                    Style="{StaticResource BaseTextBlockStyle}"
+                                    Text="Sample" />
+                                <ComboBox
+                                    x:Name="TrackSampleFileSelector"
+                                    Margin="0,0,0,8"
+                                    AutomationProperties.AcceleratorKey="Alt+F"
+                                    AutomationProperties.Name="Track sample"
+                                    DataContextChanged="OnTrackControlDataContextChanged"
+                                    DropDownOpened="OnSampleDropdownOpened"
+                                    IsEnabled="{Binding ViewModel.CanSelectTrackSample, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
+                                    ItemContainerStyle="{StaticResource OHsWorkstationSampleChoiceStyle}"
+                                    ItemTemplate="{StaticResource OHsWorkstationSampleConfigurationFileTemplate}"
+                                    ItemsPanel="{StaticResource OHsVirtualizedDrawerItemsPanel}"
+                                    ItemsSource="{Binding ViewModel.TrackSampleChoices, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
+                                    Loaded="OnSampleSelectorLoaded"
+                                    ScrollViewer.CanContentScroll="True"
+                                    SelectionChanged="OnSampleSelectionChanged"
+                                    Style="{StaticResource OHsWorkstationTrackMetadataComboBoxStyle}"
+                                    ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}, Mode=OneWay}"
+                                    VirtualizingPanel.IsVirtualizing="True"
+                                    VirtualizingPanel.ScrollUnit="Item"
+                                    VirtualizingPanel.VirtualizationMode="Recycling" />
+                                <TextBlock
+                                    Margin="0,12,0,8"
+                                    FontFamily="{DynamicResource Bold}"
+                                    FontSize="{StaticResource FontSize.Label}"
+                                    Foreground="{StaticResource Brush.Text.Primary}"
+                                    Style="{StaticResource BaseTextBlockStyle}"
+                                    Text="Addition" />
+                                <customControls:SegmentedToggleGroup
+                                    x:Name="TrackAdditionSelector"
+                                    Margin="0,0,0,8"
+                                    AutomationProperties.AcceleratorKey="Alt+A"
+                                    AutomationProperties.Name="Sampleset"
+                                    DataContextChanged="OnTrackControlDataContextChanged"
+                                    IsEnabled="{Binding ViewModel.CanEditTracks, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
+                                    Loaded="OnTrackMetadataSelectorLoaded"
+                                    OptionSelected="OnTrackMetadataSelectionChanged"
+                                    ToolTip="Sampleset (Alt+A)">
+                                    <customControls:SegmentedToggleOption Content="None" Value="None" />
+                                    <customControls:SegmentedToggleOption Content="Normal" Value="Normal" />
+                                    <customControls:SegmentedToggleOption Content="Soft" Value="Soft" />
+                                    <customControls:SegmentedToggleOption Content="Drum" Value="Drum" />
+                                </customControls:SegmentedToggleGroup>
+                                <TextBlock
+                                    Margin="0,12,0,8"
+                                    FontFamily="{DynamicResource Bold}"
+                                    FontSize="{StaticResource FontSize.Label}"
+                                    Foreground="{StaticResource Brush.Text.Primary}"
+                                    Style="{StaticResource BaseTextBlockStyle}"
+                                    Text="Sample Type" />
+                                <customControls:SegmentedToggleGroup
+                                    x:Name="TrackSampleTypeSelector"
+                                    AutomationProperties.AcceleratorKey="Alt+T"
+                                    AutomationProperties.Name="Track sample type"
+                                    DataContextChanged="OnTrackControlDataContextChanged"
+                                    IsEnabled="{Binding ViewModel.CanEditTracks, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
+                                    Loaded="OnTrackMetadataSelectorLoaded"
+                                    OptionSelected="OnTrackMetadataSelectionChanged"
+                                    ToolTip="Track sample type (Alt+T)">
+                                    <customControls:SegmentedToggleOption Content="Normal" Value="{x:Static enums:SampleType.Normal}" />
+                                    <customControls:SegmentedToggleOption Content="Clap" Value="{x:Static enums:SampleType.Clap}" />
+                                    <customControls:SegmentedToggleOption Content="Finish" Value="{x:Static enums:SampleType.Finish}" />
+                                    <customControls:SegmentedToggleOption Content="Whistle" Value="{x:Static enums:SampleType.Whistle}" />
+                                </customControls:SegmentedToggleGroup>
+                            </StackPanel>
+                            <StackPanel
+                                x:Name="TrackConfigurationAppearancePanel"
+                                Style="{StaticResource BaseStackPanelStyle}"
+                                Visibility="Hidden">
+                                <Grid Margin="0,0,0,16" Style="{StaticResource BaseGridStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox
+                                        x:Name="TrackConfigurationNameInput"
+                                        AutomationProperties.Name="Track name"
+                                        Style="{StaticResource OHsTrackAppearanceNameInputStyle}"
+                                        Text="{Binding ConfiguredTrackName, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Border
+                                        Grid.Column="2"
+                                        Background="{Binding TrackBrush, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
+                                        Style="{StaticResource OHsTrackAppearanceSwatchStyle}" />
+                                </Grid>
+                                <customControls:OHsColorPicker
+                                    x:Name="TrackConfigurationColorPicker"
+                                    Height="180"
+                                    AutomationProperties.Name="Track color"
+                                    SelectedColor="{Binding ConfiguredTrackColor, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    Style="{StaticResource OHsTrackColorPickerStyle}" />
+                                <customControls:ValueSlider
+                                    x:Name="TrackConfigurationHue"
+                                    Margin="0,16,0,0"
+                                    AutomationProperties.Name="Hue"
+                                    LargeChange="15"
+                                    Maximum="360"
+                                    Minimum="0"
+                                    SmallChange="1"
+                                    Style="{StaticResource OHsTrackHueSliderStyle}"
+                                    Value="{Binding Hue, ElementName=TrackConfigurationColorPicker, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                    <customControls:SpacedUniformGrid
+                        x:Name="TrackConfigurationActions"
+                        Grid.Row="3"
+                        Margin="0,12,0,0"
+                        Columns="3"
+                        HorizontalGap="12">
+                        <customControls:BalloonButton
+                            x:Name="TrackMoveUpAction"
+                            AutomationProperties.Name="Move Up"
+                            ButtonIcon="{StaticResource AngleUp}"
+                            ButtonText="Move Up"
+                            Command="{Binding ViewModel.MoveTrackUpCommand, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
+                            CommandParameter="{Binding Mode=OneWay}"
+                            DefaultBackground="{StaticResource Brush.BalloonButton.Background.Neutral}"
+                            ShouldShowText="True"
+                            Style="{StaticResource OHsBalloonSurfaceActionStyle}" />
+                        <customControls:BalloonButton
+                            x:Name="TrackMoveDownAction"
+                            AutomationProperties.Name="Move Down"
+                            ButtonIcon="{StaticResource AngleDown}"
+                            ButtonText="Move Down"
+                            Command="{Binding ViewModel.MoveTrackDownCommand, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
+                            CommandParameter="{Binding Mode=OneWay}"
+                            DefaultBackground="{StaticResource Brush.BalloonButton.Background.Neutral}"
+                            ShouldShowText="True"
+                            Style="{StaticResource OHsBalloonSurfaceActionStyle}" />
+                        <customControls:BalloonButton
+                            x:Name="TrackDeleteAction"
+                            AutomationProperties.Name="Delete Track"
+                            ButtonIcon="{StaticResource Delete}"
+                            ButtonText="Delete Track"
+                            Command="{Binding ViewModel.RemoveTrackCommand, Source={StaticResource OHsWorkstationTrackRowSource}, Mode=OneWay}"
+                            CommandParameter="{Binding Mode=OneWay}"
+                            DefaultBackground="{StaticResource Brush.BalloonButton.Background.Neutral}"
+                            ShouldShowText="True"
+                            Style="{StaticResource OHsBalloonDestructiveActionStyle}" />
+                    </customControls:SpacedUniformGrid>
+                </Grid>
             </Border>
         </Popup>
     </Grid>

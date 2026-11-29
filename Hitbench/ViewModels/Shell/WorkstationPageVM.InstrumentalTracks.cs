@@ -97,7 +97,7 @@ public partial class WorkstationPageVM
         { if (ActiveInstrument(m.Context) is not null) { PublishInstrumentSnapshot(); PublishInstrumentSaveState(); PublishInstrumentTimeline(); } });
     }
     private bool CanViewArrangement(InstrumentalTrack? track) =>
-        CanOpenInstrumentalEditor && track is not null && tracks.Contains(track) && (track.KeyFiles.Count > 0 || track.Notes.Count > 0);
+        CanOpenInstrumentalEditor && track is not null && tracks.Contains(track);
     [RelayCommand(CanExecute = nameof(CanViewArrangement), AllowConcurrentExecutions = true)]
     private Task ViewArrangementAsync(InstrumentalTrack track) =>
         CanViewArrangement(track) ? OpenInstrumentAsync(track, true) : Task.CompletedTask;
@@ -169,7 +169,7 @@ public partial class WorkstationPageVM
             if (request != drawerRequestGeneration || session != sampleSession || !CanRequestDrawer) return;
             await SettleInstrumentalFoldersAsync();
             if (request != drawerRequestGeneration || session != sampleSession || !CanRequestDrawer || projectPath is null) return;
-            if (track is null || !tracks.Contains(track) || kind == OHsWorkstationDrawerKind.Arrangement && track.KeyFiles.Count == 0 && track.Notes.Count == 0) return;
+            if (track is null || !tracks.Contains(track)) return;
             instrumentBusy = true;
             instrumentCancellation = CancellationTokenSource.CreateLinkedTokenSource(loadCancellation?.Token ?? default);
             activeInstrumentContext = new(projectPath, Project!.BeatmapPath, sampleSession, Guid.NewGuid(), InstrumentId(track));
@@ -189,6 +189,7 @@ public partial class WorkstationPageVM
     }
     private async Task RunInstrumentWorkflowAsync(InstrumentalTrack track, bool arrangement, InstrumentalTrackContext context, long request, CancellationToken token)
     {
+        var arrangementHadContent = false;
         try
         {
             while (!token.IsCancellationRequested && ActiveInstrument(context) == track)
@@ -196,6 +197,7 @@ public partial class WorkstationPageVM
                 if (arrangement)
                 {
                     requestedDrawerKind = OHsWorkstationDrawerKind.Arrangement;
+                    arrangementHadContent = track.KeyFiles.Count > 0 || track.Notes.Count > 0;
                     await instrumentDialogs!.ShowArrangementAsync(new(InstrumentSnapshot(track, context), InstrumentTimeline(context)), token);
                     if (mappingReturnContext != context || !CanRequestDrawer) return;
                     await DrainProjectSaveQueueAsync();
@@ -213,7 +215,8 @@ public partial class WorkstationPageVM
                 await DrainProjectSaveQueueAsync();
                 if (mappingTransportOwner == context) mappingTransportOwner = null;
                 NotifyInstrumentState(); PublishInstrumentTimeline();
-                if (mappingReturnContext != context || token.IsCancellationRequested || !CanViewArrangement(track)) return;
+                if (mappingReturnContext != context || token.IsCancellationRequested || !CanViewArrangement(track) ||
+                    arrangementHadContent && track.KeyFiles.Count == 0 && track.Notes.Count == 0) return;
                 mappingReturnContext = null;
                 arrangement = true;
             }
