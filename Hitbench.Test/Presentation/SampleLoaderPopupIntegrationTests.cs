@@ -298,19 +298,46 @@ public sealed class SampleLoaderPopupIntegrationTests
     [Test]
     public void BreadcrumbClickListsDrivesWithoutImporting()
     {
-        var node = Descendants(view.Root).OfType<BalloonButton>().FirstOrDefault(button => button.DataContext is SampleBrowserBreadcrumb { FullPath: null });
-        var overflow = (BalloonMenu)popup.FindName("EarlierFolders");
+        var folder = Path.Combine(browser.RootPath, new string('a', 40), new string('b', 40), new string('c', 40));
+        browser.Entries[folder] = [];
+        UiTestPump.Run(vm.NavigateCommand.ExecuteAsync(folder));
+        view.UpdateLayout();
+
+        var trigger = popup.FindName("EarlierFolders");
+        Assert.That(trigger, Is.TypeOf<BalloonComboBox>());
+        var overflow = (BalloonComboBox)trigger;
         Assert.That(overflow.Style, Is.SameAs(popup.FindResource("OHsSampleLoaderEarlierFoldersStyle")));
-        WorkstationActionMenus.Prepare(overflow);
-        if (overflow.PresentationRoot is { } menuContent) UiTestPump.Layout(menuContent, 300, 240);
-        var earlier = overflow.PresentedOptions.FirstOrDefault(item => item.CommandParameter is null);
-        var command = node?.Command ?? earlier?.Command;
-        Assert.That(command, Is.SameAs(vm.NavigateCommand));
-        command!.Execute(node?.CommandParameter ?? earlier?.CommandParameter);
+        Assert.That(overflow.Style.BasedOn, Is.SameAs(popup.FindResource("BaseBalloonComboBoxStyle")));
+        Assert.That(overflow.Visibility, Is.EqualTo(Visibility.Visible));
+        var drives = overflow.ContextMenu.Items.OfType<MenuItem>().Single(item => item.CommandParameter is null);
+        Assert.That(drives.Command, Is.SameAs(vm.NavigateCommand));
+        drives.Command.Execute(drives.CommandParameter);
         UiTestPump.Run(vm.NavigateCommand.ExecutionTask!);
         view.UpdateLayout();
         Assert.That(vm.IsThisPc, Is.True);
         Assert.That(completion, Is.Null);
+    }
+
+    [Test]
+    public void FileRowsShowDurationWhenMetadataArrives()
+    {
+        var list = (ListBox)popup.FindName("DirectoryContents");
+        var folder = vm.VisibleEntries.Single(entry => entry.IsDirectory);
+        var fileRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(file);
+        var folderRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(folder);
+        file.Metadata = null;
+        view.UpdateLayout();
+
+        static TextBlock DurationCell(ListBoxItem row) => Descendants(row).OfType<TextBlock>().Single(text =>
+            BindingOperations.GetBinding(text, TextBlock.TextProperty)?.Path.Path == nameof(SampleBrowserEntry.DurationText));
+
+        var duration = DurationCell(fileRow);
+        Assert.That(duration.Text, Is.EqualTo("—"));
+        Assert.That(DurationCell(folderRow).Text, Is.Empty);
+        file.Metadata = new(file.FullPath, file.Name, "WAV", 1000, TimeSpan.FromSeconds(1.25), 44_100, 1);
+        view.UpdateLayout();
+
+        Assert.That(duration.Text, Is.EqualTo(1.25.ToString("0.000", System.Globalization.CultureInfo.CurrentCulture) + " s"));
     }
 
     [Test]

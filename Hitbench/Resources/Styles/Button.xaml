@@ -481,7 +481,6 @@
         x:Key="OHsBalloonDestructiveActionStyle"
         BasedOn="{StaticResource OHsBalloonActionStyle}"
         TargetType="{x:Type c:BalloonButton}">
-        <Setter Property="DefaultBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive}" />
         <Setter Property="HoveredBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive.Hovered}" />
         <Setter Property="PressedBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive.Pressed}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.BalloonButton.Foreground.Destructive}" />
@@ -510,10 +509,25 @@
         x:Key="OHsBalloonDestructiveSolidActionStyle"
         BasedOn="{StaticResource OHsBalloonActionStyle}"
         TargetType="c:BalloonButton">
-        <Setter Property="DefaultBackground" Value="{DynamicResource Brush.BalloonButton.Background.DestructiveSolid}" />
         <Setter Property="HoveredBackground" Value="{DynamicResource Brush.BalloonButton.Background.DestructiveSolid.Hovered}" />
         <Setter Property="PressedBackground" Value="{DynamicResource Brush.BalloonButton.Background.DestructiveSolid.Pressed}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.BalloonButton.Foreground.DestructiveSolid}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.BalloonButton.Foreground.Destructive}" />
+        <Style.Triggers>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsEnabled" Value="True" />
+                    <Condition Property="IsMouseOver" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Foreground" Value="{DynamicResource Brush.BalloonButton.Foreground.DestructiveSolid}" />
+            </MultiTrigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsEnabled" Value="True" />
+                    <Condition Property="IsPressed" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Foreground" Value="{DynamicResource Brush.BalloonButton.Foreground.DestructiveSolid}" />
+            </MultiTrigger>
+        </Style.Triggers>
     </Style>
     <Style
         x:Key="OHsBalloonStateItemStyle"
@@ -805,7 +819,6 @@
         x:Key="OHsDestructiveBalloonMenuOptionStyle"
         BasedOn="{StaticResource BaseBalloonMenuOptionStyle}"
         TargetType="c:BalloonMenuOption">
-        <Setter Property="DefaultBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive}" />
         <Setter Property="HoveredBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive.Hovered}" />
         <Setter Property="PressedBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive.Pressed}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.BalloonButton.Foreground.Destructive}" />

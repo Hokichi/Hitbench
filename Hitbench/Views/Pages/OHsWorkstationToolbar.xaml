@@ -110,7 +110,7 @@
                     <Setter Property="ButtonText" Value="Close samples" />
                     <Setter Property="ToolTip" Value="Close samples" />
                     <Setter Property="AutomationProperties.ItemStatus" Value="Open" />
-                    <Setter Property="DefaultBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive}" />
+                    <Setter Property="DefaultBackground" Value="{DynamicResource Brush.BalloonButton.Background.Neutral}" />
                     <Setter Property="HoveredBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive.Hovered}" />
                     <Setter Property="PressedBackground" Value="{DynamicResource Brush.BalloonButton.Background.Destructive.Pressed}" />
                     <Setter Property="Foreground" Value="{DynamicResource Brush.BalloonButton.Foreground.Destructive}" />

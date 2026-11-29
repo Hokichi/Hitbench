@@ -1,11 +1,11 @@
 <c:BasePopup
     x:Class="Hitbench.Views.Popups.SampleLoaderPopup"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:converters="clr-namespace:Hitbench.Resources.Converters"
-    xmlns:pane="clr-namespace:Hitbench.Resources.DataModels"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:c="clr-namespace:Hitbench.Resources.CustomControls"
+    xmlns:converters="clr-namespace:Hitbench.Resources.Converters"
     xmlns:h="clr-namespace:Hitbench.Resources.Helpers"
+    xmlns:pane="clr-namespace:Hitbench.Resources.DataModels"
     x:Name="PopupRoot"
     Width="1200"
     Height="640"
@@ -48,7 +48,9 @@
 
             <Setter Property="Width" Value="16" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding DataContext.IsFolderSelection, RelativeSource={RelativeSource AncestorType=c:BasePopup}, Mode=OneWay}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsFolderSelection, RelativeSource={RelativeSource AncestorType=c:BasePopup}, Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
 
                 <DataTrigger Binding="{Binding IsDirectory, Mode=OneWay}" Value="True">
                     <Setter Property="Visibility" Value="Collapsed" />
@@ -261,6 +263,7 @@
                     <ColumnDefinition Width="28" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="84" />
+                    <ColumnDefinition Width="84" />
                 </Grid.ColumnDefinitions>
                 <CheckBox
                     AutomationProperties.Name="{Binding Name, Mode=OneWay}"
@@ -281,19 +284,12 @@
                             Style="{StaticResource OHsSampleLoaderImportedBadgeStyle}"
                             Text="Already in project" />
                     </Border>
-                    <Border
+                    <TextBlock
                         Margin="4,0"
-                        BorderBrush="{DynamicResource Brush.Border.Control}"
-                        BorderThickness="1"
-                        CornerRadius="4"
+                        VerticalAlignment="Center"
                         DockPanel.Dock="Right"
-                        Visibility="{Binding IsPreviewing, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
-                        <TextBlock
-                            Margin="0"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource OHsSampleLoaderPreviewBadgeStyle}"
-                            Text="Previewing" />
-                    </Border>
+                        Style="{StaticResource OHsSampleLoaderPreviewBadgeStyle}"
+                        Text="Previewing" />
                     <c:Icon
                         Width="8"
                         Height="8"
@@ -318,6 +314,12 @@
                 </DockPanel>
                 <TextBlock
                     Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource OHsSampleLoaderRowMetadataStyle}"
+                    Text="{Binding DurationText, Mode=OneWay}"
+                    TextAlignment="Right" />
+                <TextBlock
+                    Grid.Column="3"
                     VerticalAlignment="Center"
                     Style="{StaticResource OHsSampleLoaderRowMetadataStyle}"
                     Text="{Binding SizeText, Mode=OneWay}"
@@ -349,10 +351,11 @@
         </Style>
         <Style
             x:Key="OHsSampleLoaderEarlierFoldersStyle"
-            BasedOn="{StaticResource BaseBalloonMenuStyle}"
-            TargetType="c:BalloonMenu">
+            BasedOn="{StaticResource BaseBalloonComboBoxStyle}"
+            TargetType="c:BalloonComboBox">
+            <Setter Property="DefaultBackground" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
             <Setter Property="Padding" Value="12,2" />
-            <Setter Property="ButtonIcon" Value="{x:Null}" />
             <Setter Property="IsTabStop" Value="False" />
             <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="False" />
         </Style>
@@ -362,7 +365,10 @@
             TargetType="c:BalloonButton">
             <Setter Property="Padding" Value="4" />
         </Style>
-        <Style x:Key="SampleLoaderPreviewStyle" BasedOn="{StaticResource OHsBalloonSurfaceActionStyle}" TargetType="c:BalloonButton">
+        <Style
+            x:Key="SampleLoaderPreviewStyle"
+            BasedOn="{StaticResource OHsBalloonSurfaceActionStyle}"
+            TargetType="c:BalloonButton">
             <Setter Property="Padding" Value="4" />
             <Setter Property="IsTabStop" Value="False" />
             <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="False" />
@@ -393,7 +399,10 @@
                 <PropertyGroupDescription PropertyName="Section" />
             </CollectionViewSource.GroupDescriptions>
         </CollectionViewSource>
-        <Style x:Key="OHsSampleLoaderLocationGroupHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource CardLabelTextStyle}">
+        <Style
+            x:Key="OHsSampleLoaderLocationGroupHeaderStyle"
+            BasedOn="{StaticResource CardLabelTextStyle}"
+            TargetType="TextBlock">
             <Setter Property="Margin" Value="8,12,8,4" />
             <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
             <Style.Triggers>
@@ -504,7 +513,7 @@
             BasedOn="{StaticResource RoundedTextInputStyle}"
             TargetType="TextBox">
             <Setter Property="FontSize" Value="{StaticResource FontSize.Label}" />
-            <Setter Property="Padding" Value="28,0,8,0" />
+            <Setter Property="Padding" Value="23,0,8,0" />
             <Setter Property="Height" Value="{StaticResource Size.Control.Primary}" />
             <Setter Property="MaxWidth" Value="200" />
         </Style>
@@ -537,12 +546,12 @@
         <DataTemplate x:Key="OHsSampleLoaderLocationOptionTemplate">
             <c:BalloonMenuOption
                 x:Name="LocationOption"
+                h:KeyboardNavigationPolicy.AllowTabNavigation="False"
                 ButtonIcon="{StaticResource Folder}"
                 ButtonText="{Binding Name, Mode=OneWay}"
                 Command="{Binding DataContext.NavigateLocationCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
                 CommandParameter="{Binding Mode=OneWay}"
                 IsEnabled="{Binding IsAvailable, Mode=OneWay}"
-                h:KeyboardNavigationPolicy.AllowTabNavigation="False"
                 IsTabStop="False" />
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Section, Mode=OneWay}" Value="Drives">
@@ -552,22 +561,16 @@
                     <DataTrigger.Binding>
                         <MultiBinding Converter="{StaticResource OHsActiveSampleLocationConverter}" Mode="OneWay">
                             <Binding Mode="OneWay" />
-                            <Binding Path="DataContext.ActiveLocation" RelativeSource="{RelativeSource AncestorType=ItemsControl}" Mode="OneWay" />
+                            <Binding
+                                Mode="OneWay"
+                                Path="DataContext.ActiveLocation"
+                                RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
                         </MultiBinding>
                     </DataTrigger.Binding>
                     <Setter TargetName="LocationOption" Property="ButtonIcon" Value="{StaticResource Check}" />
                     <Setter TargetName="LocationOption" Property="AutomationProperties.ItemStatus" Value="Current location" />
                 </DataTrigger>
             </DataTemplate.Triggers>
-        </DataTemplate>
-        <DataTemplate x:Key="OHsSampleLoaderBreadcrumbOptionTemplate">
-            <c:BalloonMenuOption
-                ButtonIcon="{StaticResource Folder}"
-                ButtonText="{Binding Name, Mode=OneWay}"
-                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
-                CommandParameter="{Binding FullPath, Mode=OneWay}"
-                h:KeyboardNavigationPolicy.AllowTabNavigation="False"
-                IsTabStop="False" />
         </DataTemplate>
         <Style
             x:Key="OHsSampleLoaderSearchPlaceholderStyle"
@@ -753,11 +756,60 @@
             <Setter Property="Padding" Value="0" />
         </Style>
 
-        <Style x:Key="OHsSampleLoaderShortHiddenGridStyle" TargetType="Grid" BasedOn="{StaticResource OHsSampleLoaderAudioRegionStyle}"><Style.Triggers><DataTrigger Binding="{Binding IsShortLayout, ElementName=PopupRoot, Mode=OneWay}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style>
-        <Style x:Key="OHsSampleLoaderAdaptiveBrowserStyle" TargetType="Grid" BasedOn="{StaticResource OHsSampleLoaderBrowserLayoutStyle}"><Setter Property="Margin" Value="16,16,16,0"/><Style.Triggers><DataTrigger Binding="{Binding IsShortLayout, ElementName=PopupRoot, Mode=OneWay}" Value="True"><Setter Property="Margin" Value="16,8,16,0"/></DataTrigger></Style.Triggers></Style>
-        <Style x:Key="OHsSampleLoaderAdaptivePreviewStyle" TargetType="Grid" BasedOn="{StaticResource SampleLoaderSelectedFileDetailsStyle}"><Setter Property="Margin" Value="0,12"/><Style.Triggers><DataTrigger Binding="{Binding IsShortLayout, ElementName=PopupRoot, Mode=OneWay}" Value="True"><Setter Property="Margin" Value="0"/></DataTrigger></Style.Triggers></Style>
-        <Style x:Key="OHsSampleLoaderAdaptiveAutoPlayStyle" TargetType="Grid" BasedOn="{StaticResource OHsSampleLoaderAudioRegionStyle}"><Setter Property="Margin" Value="16"/><Style.Triggers><DataTrigger Binding="{Binding IsShortLayout, ElementName=PopupRoot, Mode=OneWay}" Value="True"><Setter Property="Margin" Value="8"/></DataTrigger></Style.Triggers></Style>
-        <Style x:Key="OHsSampleLoaderAdaptiveFooterStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}"><Setter Property="Padding" Value="16"/><Style.Triggers><DataTrigger Binding="{Binding IsShortLayout, ElementName=PopupRoot, Mode=OneWay}" Value="True"><Setter Property="Padding" Value="8"/></DataTrigger></Style.Triggers></Style>
+        <Style
+            x:Key="OHsSampleLoaderShortHiddenGridStyle"
+            BasedOn="{StaticResource OHsSampleLoaderAudioRegionStyle}"
+            TargetType="Grid">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsShortLayout, ElementName=PopupRoot, Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="OHsSampleLoaderAdaptiveBrowserStyle"
+            BasedOn="{StaticResource OHsSampleLoaderBrowserLayoutStyle}"
+            TargetType="Grid">
+            <Setter Property="Margin" Value="16,16,16,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsShortLayout, ElementName=PopupRoot, Mode=OneWay}" Value="True">
+                    <Setter Property="Margin" Value="16,8,16,0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="OHsSampleLoaderAdaptivePreviewStyle"
+            BasedOn="{StaticResource SampleLoaderSelectedFileDetailsStyle}"
+            TargetType="Grid">
+            <Setter Property="Margin" Value="0,12" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsShortLayout, ElementName=PopupRoot, Mode=OneWay}" Value="True">
+                    <Setter Property="Margin" Value="0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="OHsSampleLoaderAdaptiveAutoPlayStyle"
+            BasedOn="{StaticResource OHsSampleLoaderAudioRegionStyle}"
+            TargetType="Grid">
+            <Setter Property="Margin" Value="16" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsShortLayout, ElementName=PopupRoot, Mode=OneWay}" Value="True">
+                    <Setter Property="Margin" Value="8" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="OHsSampleLoaderAdaptiveFooterStyle"
+            BasedOn="{StaticResource BaseBorderStyle}"
+            TargetType="Border">
+            <Setter Property="Padding" Value="16" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsShortLayout, ElementName=PopupRoot, Mode=OneWay}" Value="True">
+                    <Setter Property="Padding" Value="8" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </c:BasePopup.Resources>
     <Grid Margin="0" Style="{StaticResource BaseGridStyle}">
         <Grid.RowDefinitions>
@@ -767,27 +819,44 @@
         </Grid.RowDefinitions>
 
         <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="LocationColumn" Width="184" />
+            <ColumnDefinition x:Name="LocationColumn" Width="Auto" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition x:Name="BasketColumn" Width="280" />
+            <ColumnDefinition x:Name="BasketColumn" Width="Auto" />
         </Grid.ColumnDefinitions>
-        <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal"
-                    Visibility="{Binding Visibility, ElementName=PaneSelector, Mode=OneWay}">
-            <c:SegmentedToggleGroup x:Name="PaneSelector"
-                                   SelectedValue="{Binding ActivePane, ElementName=PopupRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                   Visibility="Collapsed"
-                                   AutomationProperties.Name="Sample browser pane" ToolTip="Switch browser pane (F6)">
-                <c:SegmentedToggleOption Content="Browse" IsTabStop="False" h:KeyboardNavigationPolicy.AllowTabNavigation="False"
-                                         Icon="{StaticResource Folder}" Value="{x:Static pane:OHsSampleBrowserPane.Browse}" />
-                <c:SegmentedToggleOption Content="Selected samples" IsTabStop="False" h:KeyboardNavigationPolicy.AllowTabNavigation="False"
-                                         Icon="{StaticResource Check}" Value="{x:Static pane:OHsSampleBrowserPane.SelectedSamples}" />
+        <StackPanel
+            Grid.Column="1"
+            Grid.ColumnSpan="2"
+            Orientation="Horizontal"
+            Visibility="{Binding Visibility, ElementName=PaneSelector, Mode=OneWay}">
+            <c:SegmentedToggleGroup
+                x:Name="PaneSelector"
+                AutomationProperties.Name="Sample browser pane"
+                SelectedValue="{Binding ActivePane, ElementName=PopupRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                ToolTip="Switch browser pane (F6)"
+                Visibility="Collapsed">
+                <c:SegmentedToggleOption
+                    h:KeyboardNavigationPolicy.AllowTabNavigation="False"
+                    Content="Browse"
+                    Icon="{StaticResource Folder}"
+                    IsTabStop="False"
+                    Value="{x:Static pane:OHsSampleBrowserPane.Browse}" />
+                <c:SegmentedToggleOption
+                    h:KeyboardNavigationPolicy.AllowTabNavigation="False"
+                    Content="Selected samples"
+                    Icon="{StaticResource Check}"
+                    IsTabStop="False"
+                    Value="{x:Static pane:OHsSampleBrowserPane.SelectedSamples}" />
             </c:SegmentedToggleGroup>
-            <TextBlock Margin="8,0" VerticalAlignment="Center" Style="{StaticResource BodyTextStyle}"
-                       Text="{Binding CheckedCount, Mode=OneWay}" AutomationProperties.Name="Selected sample count" />
+            <TextBlock
+                Margin="8,0"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="Selected sample count"
+                Style="{StaticResource BodyTextStyle}"
+                Text="{Binding CheckedCount, Mode=OneWay}" />
         </StackPanel>
         <Grid
             Grid.Row="1"
-            MaxWidth="184"
+            Width="240"
             Margin="0"
             Style="{StaticResource OHsSampleLoaderSidebarStyle}">
             <ListBox
@@ -813,9 +882,11 @@
                 </ListBox.GroupStyle>
             </ListBox>
         </Grid>
-        <Grid x:Name="BrowserPane"
+        <Grid
+            x:Name="BrowserPane"
             Grid.Row="1"
-            Grid.Column="1" Style="{StaticResource OHsSampleLoaderAdaptiveBrowserStyle}">
+            Grid.Column="1"
+            Style="{StaticResource OHsSampleLoaderAdaptiveBrowserStyle}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
@@ -843,9 +914,7 @@
                         OptionTemplate="{StaticResource OHsSampleLoaderLocationOptionTemplate}"
                         OptionsSource="{Binding Locations, Mode=OneWay}"
                         Style="{StaticResource OHsSampleLoaderCompactSelectorStyle}" />
-                    <Grid
-                        Grid.Column="2"
-                        Margin="0">
+                    <Grid Grid.Column="2" Margin="0">
                         <TextBox
                             x:Name="FolderSearch"
                             AutomationProperties.Name="Search this folder"
@@ -855,6 +924,8 @@
                         <TextBlock
                             Margin="28,0,8,0"
                             VerticalAlignment="Center"
+                            FontFamily="{Binding FontFamily, ElementName=FolderSearch, Mode=OneWay}"
+                            FontSize="{Binding FontSize, ElementName=FolderSearch, Mode=OneWay}"
                             Style="{StaticResource OHsSampleLoaderSearchPlaceholderStyle}"
                             Text="Search this folder" />
                         <c:Icon
@@ -868,7 +939,7 @@
                     </Grid>
                     <Grid Grid.Column="1" SizeChanged="OnBreadcrumbWidthChanged">
                         <DockPanel LastChildFill="True">
-                            <c:BalloonMenu
+                            <c:BalloonComboBox
                                 x:Name="EarlierFolders"
                                 Height="28"
                                 MinHeight="28"
@@ -878,9 +949,11 @@
                                 ShouldShowText="False"
                                 Style="{StaticResource OHsSampleLoaderEarlierFoldersStyle}"
                                 ToolTip="Earlier folders"
-                                ButtonSize="28"
-                                OptionTemplate="{StaticResource OHsSampleLoaderBreadcrumbOptionTemplate}"
-                                Visibility="Collapsed" />
+                                Visibility="Collapsed">
+                                <c:BalloonComboBox.ContextMenu>
+                                    <ContextMenu Style="{StaticResource OHsActionContextMenuStyle}" />
+                                </c:BalloonComboBox.ContextMenu>
+                            </c:BalloonComboBox>
                             <ItemsControl
                                 x:Name="DirectoryBreadcrumbs"
                                 AlternationCount="2147483647"
@@ -903,9 +976,11 @@
                         <Grid
                             Grid.Row="0"
                             Height="32"
-                            Margin="40,0,12,0" Style="{StaticResource OHsSampleLoaderShortHiddenGridStyle}">
+                            Margin="40,0,12,0"
+                            Style="{StaticResource OHsSampleLoaderShortHiddenGridStyle}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="84" />
                                 <ColumnDefinition Width="84" />
                                 <ColumnDefinition Width="12" />
                             </Grid.ColumnDefinitions>
@@ -919,6 +994,15 @@
 
                             <TextBlock
                                 Grid.Column="1"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                FontSize="{StaticResource FontSize.Caption}"
+                                FontWeight="Bold"
+                                Style="{StaticResource CardLabelTextStyle}"
+                                Text="Duration"
+                                TextAlignment="Right" />
+                            <TextBlock
+                                Grid.Column="2"
                                 Margin="0,0,8,0"
                                 VerticalAlignment="Center"
                                 FontSize="{StaticResource FontSize.Caption}"
@@ -953,8 +1037,7 @@
                 BorderBrush="{DynamicResource Brush.Border.Subtle}"
                 BorderThickness="0,1,0,0">
                 <Grid Margin="0" Style="{StaticResource OHsSampleLoaderAudioRegionStyle}">
-                    <Grid
-                        x:Name="SelectedFileDetails" Style="{StaticResource OHsSampleLoaderAdaptivePreviewStyle}">
+                    <Grid x:Name="SelectedFileDetails" Style="{StaticResource OHsSampleLoaderAdaptivePreviewStyle}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
@@ -1044,7 +1127,8 @@
         <Grid
             Grid.Row="2"
             Grid.Column="1"
-            VerticalAlignment="Top" Style="{StaticResource OHsSampleLoaderAdaptiveAutoPlayStyle}">
+            VerticalAlignment="Top"
+            Style="{StaticResource OHsSampleLoaderAdaptiveAutoPlayStyle}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -1057,12 +1141,13 @@
                 IsEnabled="{Binding CanNavigate, Mode=OneWay}"
                 Style="{StaticResource SampleLoaderAutoPlayStyle}" />
         </Grid>
-        <Border x:Name="BasketPane"
+        <Border
+            x:Name="BasketPane"
             Grid.Row="1"
             Grid.Column="2"
             Margin="0"
             Padding="16"
-            Background="{DynamicResource Brush.Background.Surface}"
+            Background="Transparent"
             BorderBrush="{DynamicResource Brush.Border.Subtle}"
             BorderThickness="1,0,0,0"
             Style="{StaticResource OHsSampleLoaderBasketPanelStyle}">
@@ -1077,15 +1162,21 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal">
+                    <Grid Style="{StaticResource BaseGridStyle}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
                         <TextBlock
                             VerticalAlignment="Center"
                             FontFamily="{DynamicResource Bold}"
                             FontSize="{StaticResource FontSize.Title}"
                             FontWeight="Bold"
                             Style="{StaticResource BodyTextStyle}"
-                            Text="Selected samples" />
+                            Text="Selected samples"
+                            TextWrapping="Wrap" />
                         <Border
+                            Grid.Column="1"
                             Height="20"
                             MinWidth="20"
                             Margin="8,0"
@@ -1105,25 +1196,25 @@
                                 Style="{StaticResource BodyTextStyle}"
                                 Text="{Binding CheckedCount, Mode=OneWay}" />
                         </Border>
-                    </StackPanel>
+                    </Grid>
                     <c:BalloonButton
                         x:Name="ClearSelectedButton"
                         Grid.Column="1"
-                        h:KeyboardNavigationPolicy.AllowTabNavigation="True"
-                        IsTabStop="True"
-                        ToolTip="Clear all selected samples"
-                        ToolTipService.ShowsToolTipOnKeyboardFocus="True"
                         VerticalAlignment="Center"
+                        h:KeyboardNavigationPolicy.AllowTabNavigation="True"
                         AutomationProperties.Name="Clear all selected samples"
                         ButtonIcon="{StaticResource Delete}"
                         ButtonText="Clear all"
                         Command="{Binding ClearSelectedCommand, Mode=OneWay}"
                         FontSize="{StaticResource FontSize.Label}"
+                        IsTabStop="True"
                         ShouldShowText="True"
-                        Style="{StaticResource OHsSampleLoaderSecondaryActionStyle}" />
+                        Style="{StaticResource OHsSampleLoaderSecondaryActionStyle}"
+                        ToolTip="Clear all selected samples"
+                        ToolTipService.ShowsToolTipOnKeyboardFocus="True" />
                 </Grid>
                 <ListBox
-                    x:Name="SelectedSamplesList" SelectedItem="{Binding SelectedFile, Mode=OneWay}"
+                    x:Name="SelectedSamplesList"
                     Grid.Row="1"
                     Margin="0,8,0,8"
                     AutomationProperties.Name="Selected samples"
@@ -1135,6 +1226,7 @@
                     ItemsSource="{Binding SelectedSamples, Mode=OneWay}"
                     PreviewKeyDown="OnBasketKeyDown"
                     ScrollViewer.CanContentScroll="True"
+                    SelectedItem="{Binding SelectedFile, Mode=OneWay}"
                     SelectionChanged="OnBasketSelectionChanged"
                     Style="{StaticResource BaseListBoxStyle}"
                     VirtualizingPanel.IsVirtualizing="True"
@@ -1145,7 +1237,8 @@
             <Border
                 Background="{DynamicResource Brush.Background.Surface}"
                 BorderBrush="{DynamicResource Brush.Border.Subtle}"
-                BorderThickness="1,1,0,0" Style="{StaticResource OHsSampleLoaderAdaptiveFooterStyle}">
+                BorderThickness="1,1,0,0"
+                Style="{StaticResource OHsSampleLoaderAdaptiveFooterStyle}">
                 <StackPanel Grid.Row="2" Margin="0">
                     <c:BalloonButton
                         x:Name="ImportButton"

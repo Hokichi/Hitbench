@@ -36,7 +36,7 @@ public partial class SampleLoaderPopup : BasePopup
         var shortLayout = Height < 480;
         SetValue(IsShortLayoutPropertyKey, shortLayout);
         SetValue(IsNarrowLayoutPropertyKey, narrow);
-        BasketColumn.Width = viewModel.IsFolderSelection ? new GridLength(0) : narrow ? GridLength.Auto : new GridLength(Math.Min(280, availableWidth * .3));
+        BasketColumn.Width = new GridLength(viewModel.IsFolderSelection ? 0 : Math.Min(280, availableWidth * .3));
         PaneSelector.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
         Grid.SetColumn(BasketPane, narrow ? 1 : 2);
         Grid.SetColumnSpan(BasketPane, narrow ? 2 : 1);
@@ -292,9 +292,23 @@ public partial class SampleLoaderPopup : BasePopup
         var start = GetFirstVisibleBreadcrumb(widths, width, 36, 16);
         DirectoryBreadcrumbs.ItemsSource = all.Skip(start).ToArray();
         EarlierFolders.Visibility = start > 0 ? Visibility.Visible : Visibility.Collapsed;
-        var hidden = all.Take(start).ToArray();
-        if (EarlierFolders.OptionsSource is not IEnumerable<SampleBrowserBreadcrumb> previous || !previous.SequenceEqual(hidden))
-            EarlierFolders.OptionsSource = hidden;
+        var menu = EarlierFolders.ContextMenu;
+        menu.Items.Clear();
+        var itemStyle = (Style)FindResource("OHsActionMenuItemStyle");
+        foreach (var breadcrumb in all.Take(start))
+        {
+            var action = new MenuItem
+            {
+                Header = breadcrumb.Name,
+                Command = viewModel.NavigateCommand,
+                CommandParameter = breadcrumb.FullPath,
+                Style = itemStyle,
+                IsTabStop = false
+            };
+            KeyboardNavigationPolicy.SetAllowTabNavigation(action, false);
+            System.Windows.Automation.AutomationProperties.SetName(action, breadcrumb.Name);
+            menu.Items.Add(action);
+        }
     }
 
     private async void OnContentsSelectionChanged(object sender, SelectionChangedEventArgs e)
