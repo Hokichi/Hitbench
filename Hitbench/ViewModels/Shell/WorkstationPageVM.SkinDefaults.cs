@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
+using Hitbench.Services.FileSystem;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
 
@@ -64,12 +65,29 @@ public partial class WorkstationPageVM
                 await sampleManagementDialog.PrepareSkinDefaultsRefreshAsync(new(path, project.BeatmapPath, sampleSession), token);
             async Task Refresh(CancellationToken cancellation)
             {
-                var snapshot = skinDefaults is null ? new OHsSkinDefaultsSnapshot(project.CurrentSkin, skinDefaultFiles, false)
-                    : await skinDefaults.RefreshAsync(path, project.CurrentSkin, value, value, cancellation);
+                using var transaction = CreateSampleTransaction();
+                var snapshot = skinDefaults switch
+                {
+                    OHsSkinDefaultsService service when transaction is not null =>
+                        await service.RefreshAsync(path, project.CurrentSkin, value, value, cancellation, transaction),
+                    not null => await skinDefaults.RefreshAsync(path, project.CurrentSkin, value, value, cancellation),
+                    _ => new OHsSkinDefaultsSnapshot(project.CurrentSkin, skinDefaultFiles, false)
+                };
+                if (!IsCurrentProject(path, project, generation)) return;
+                var before = (project.AllowDefaults, project.CurrentSkin, skinDefaultFiles);
+                var after = (value, snapshot.SkinName, snapshot.Files);
+                var change = ValueChange(() => (project.AllowDefaults, project.CurrentSkin, skinDefaultFiles),
+                    values => (project.AllowDefaults, project.CurrentSkin, skinDefaultFiles) = values, before, after);
+                if (transaction is not null)
+                {
+                    await CommitFileBackedProjectEditAsync(new([change], Files: transaction.GetChanges()), cancellation);
+                    return;
+                }
                 await CommitAsync(generation, cancellation, () =>
                 {
                     if (!IsCurrentProject(path, project, generation)) return;
                     project.AllowDefaults = value; project.CurrentSkin = snapshot.SkinName; skinDefaultFiles = snapshot.Files;
+                    history.Record(new([change]));
                     QueueSave();
                 });
                 if (IsCurrentProject(path, project, generation)) await UpdatePlaybackAsync(path, generation, cancellation, forceReload: snapshot.WasReplaced);

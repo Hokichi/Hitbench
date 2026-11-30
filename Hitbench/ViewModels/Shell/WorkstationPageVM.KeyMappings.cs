@@ -6,6 +6,7 @@ using Hitbench.Services.FileSystem;
 using Hitbench.Services.Ui;
 using Hitbench.Services.Dialogs;
 using Hitbench.Services.ProjectFiles;
+using Hitbench.Services.ProjectHistory;
 using Hitbench.Resources.Messages;
 using CommunityToolkit.Mvvm.Messaging;
 using System.Collections.ObjectModel;
@@ -25,6 +26,124 @@ public partial class WorkstationPageVM
         messenger.Register<SetInstrumentalKeyMappingRequestedMessage>(this, (_, m) => MapInstrumentKey(m));
         messenger.Register<SetInstrumentalKeyMappingsRequestedMessage>(this, (_, m) => MapInstrumentKeys(m));
         messenger.Register<InstrumentalSampleInUseRequestMessage>(this, (_, m) => CheckInstrumentalSampleReferences(m));
+        messenger.Register<InstrumentalMappingEditRequestedMessage>(this, (_, request) =>
+        {
+            if (ActiveInstrument(request.Context) is not { } track || CreateSampleTransaction() is not { } transaction) return;
+            if (request.Revision != instrumentRevision)
+            {
+                transaction.Dispose();
+                request.Reply(Task.FromResult(0));
+                return;
+            }
+            request.Reply(CommitInstrumentalMappingEditAsync(request, track, transaction));
+        });
+    }
+
+    private async Task<int> CommitInstrumentalMappingEditAsync(InstrumentalMappingEditRequestedMessage request,
+        InstrumentalTrack track, ProjectSampleTransaction transaction)
+    {
+        using (transaction)
+        {
+            var path = request.Context.ProjectPath;
+            var token = request.CancellationToken;
+            var oldFolder = track.FolderName;
+            var reserved = tracks.OfType<InstrumentalTrack>().Where(item => item != track)
+                .Select(item => item.FolderName).Append(OHsDefaultSamples.FolderName).ToArray();
+            var folder = oldFolder.Length > 0 ? oldFolder : SampleFileService.AllocateFolder(path, track.Name, "", reserved);
+            var before = new Dictionary<string, string>(track.KeyFiles, StringComparer.Ordinal);
+            var after = new Dictionary<string, string>(before, StringComparer.Ordinal);
+            var failures = new List<string>();
+            var accepted = new HashSet<string>();
+            foreach (var (key, source) in request.Sources)
+            {
+                if (token.IsCancellationRequested) break;
+                if (!InstrumentalKeys.TryGetIndex(key, out _)) continue;
+                try
+                {
+                    string next;
+                    if (request.Picked)
+                    {
+                        var destination = folder + "/" + (request.Bulk ? Path.GetFileName(source) : key + Path.GetExtension(source));
+                        var canReplace = !IsMappingSampleReferenced(destination, track, key, after) &&
+                            (!request.Bulk || string.Equals(before.GetValueOrDefault(key), destination, StringComparison.OrdinalIgnoreCase) &&
+                                Path.GetFileNameWithoutExtension(source).Equals(key, StringComparison.OrdinalIgnoreCase));
+                        next = canReplace ? await transaction.StageKeyFileAsync(destination, source, token) :
+                            await transaction.StageImportAsync(source, token, folder);
+                    }
+                    else
+                    {
+                        if (SamplePaths.GetRelativePathError(source) is { } error) throw new ArgumentException(error);
+                        next = folder + "/" + Path.GetFileName(source);
+                        var known = availableSamples.FirstOrDefault(name => string.Equals(name, next, StringComparison.OrdinalIgnoreCase)) ??
+                            availableSamples.FirstOrDefault(name => string.Equals(name, source, StringComparison.OrdinalIgnoreCase));
+                        if (known is not null)
+                            next = string.Equals(known, next, StringComparison.OrdinalIgnoreCase) ? known :
+                                await transaction.StageImportAsync(SamplePaths.Resolve(path, known), token, folder);
+                    }
+                    after[key] = next;
+                    accepted.Add(key);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
+                catch (Exception error) { failures.Add($"{key}: {error.Message}"); }
+            }
+            if (accepted.Count == 0)
+            {
+                if (failures.Count > 0) throw new IOException(string.Join(Environment.NewLine, failures));
+                return 0;
+            }
+            if (ActiveInstrument(request.Context) != track || request.Revision != instrumentRevision) return 0;
+            foreach (var key in accepted)
+                if (before.GetValueOrDefault(key) is { } replaced && !string.Equals(replaced, after[key], StringComparison.OrdinalIgnoreCase) &&
+                    oldFolder.Length > 0 && string.Equals(Path.GetDirectoryName(replaced), oldFolder, StringComparison.OrdinalIgnoreCase) &&
+                    !IsMappingSampleReferenced(replaced, track, key, after))
+                    await transaction.StageFileAsync(replaced, null, CancellationToken.None);
+
+            await transaction.StageFolderIfMissingAsync(folder, CancellationToken.None);
+            var changes = transaction.GetChanges();
+            if (!changes.HasChanges && oldFolder == folder && before.OrderBy(pair => pair.Key).SequenceEqual(after.OrderBy(pair => pair.Key)))
+            {
+                changes.Release();
+                return accepted.Count;
+            }
+
+            var entry = new ProjectHistoryEntry([MappingHistoryChange(track, oldFolder, before, folder, after)], Files: changes);
+            if (!await CommitFileBackedProjectEditAsync(entry, CancellationToken.None)) return 0;
+            await RefreshHistorySamplesAsync();
+            if (failures.Count > 0) ErrorMessage = string.Join(Environment.NewLine, failures);
+            return accepted.Count;
+        }
+    }
+
+    private bool IsMappingSampleReferenced(string name, InstrumentalTrack edited, string key,
+        IReadOnlyDictionary<string, string> pendingMappings)
+    {
+        bool Match(string? path) => string.Equals(path, name, StringComparison.OrdinalIgnoreCase);
+        return Project is { } project &&
+            (Match(project.NormalHitNormalPath) || Match(project.SoftHitNormalPath) || Match(project.DrumHitNormalPath) ||
+             tracks.Any(track => Match(track.SelectedSampleFileName) || track.Samples.Any(sample => Match(sample.FileName)) ||
+                track is InstrumentalTrack instrumental &&
+                (instrumental == edited ? pendingMappings.Where(pair => pair.Key != key) : instrumental.KeyFiles).Any(pair => Match(pair.Value))));
+    }
+
+    private ProjectHistoryChange MappingHistoryChange(InstrumentalTrack track,
+        string beforeFolder, IReadOnlyDictionary<string, string> before, string afterFolder, IReadOnlyDictionary<string, string> after) =>
+        new(undo =>
+        {
+            var expected = undo ? after : before;
+            if (!tracks.Contains(track) || track.FolderName != (undo ? afterFolder : beforeFolder) ||
+                track.KeyFiles.Count != expected.Count || expected.Any(pair => track.KeyFiles.GetValueOrDefault(pair.Key) != pair.Value)) return null;
+            return () =>
+            {
+                track.FolderName = undo ? beforeFolder : afterFolder;
+                track.KeyFiles.Clear();
+                foreach (var pair in undo ? before : after) track.KeyFiles.Add(pair.Key, pair.Value);
+            };
+        }, track);
+
+    private void RecordMappingHistory(InstrumentalTrack track, string beforeFolder, IReadOnlyDictionary<string, string> before)
+    {
+        history.Record(new([MappingHistoryChange(track, beforeFolder, before, track.FolderName,
+            new Dictionary<string, string>(track.KeyFiles, StringComparer.Ordinal))]));
     }
 
     private void CheckInstrumentalSampleReferences(InstrumentalSampleInUseRequestMessage request)
@@ -43,7 +162,9 @@ public partial class WorkstationPageVM
         if (request.ExpectedRevision != instrumentRevision)
         { InstrumentResult(request.Context, request.RequestId, false, null, "Mappings changed. Review them and try again."); return; }
         var changed = track.KeyFiles.Count > 0;
+        var before = new Dictionary<string, string>(track.KeyFiles, StringComparer.Ordinal);
         track.KeyFiles.Clear();
+        if (changed) RecordMappingHistory(track, track.FolderName, before);
         InstrumentResult(request.Context, request.RequestId, changed, null);
     }
     private void MapInstrumentKey(SetInstrumentalKeyMappingRequestedMessage m)
@@ -57,8 +178,14 @@ public partial class WorkstationPageVM
         if (file is not null) file = availableSamples.FirstOrDefault(n => string.Equals(n, file, StringComparison.OrdinalIgnoreCase)) ?? file;
         track.KeyFiles.TryGetValue(m.Key, out var old);
         var changed = old != file || m.FolderName is not null && track.FolderName != m.FolderName;
+        var oldFolder = track.FolderName;
+        var before = new Dictionary<string, string>(track.KeyFiles, StringComparer.Ordinal);
         if (m.FolderName is not null) track.FolderName = m.FolderName;
-        if (changed) { if (file is null) track.KeyFiles.Remove(m.Key); else track.KeyFiles[m.Key] = file; }
+        if (changed)
+        {
+            if (file is null) track.KeyFiles.Remove(m.Key); else track.KeyFiles[m.Key] = file;
+            RecordMappingHistory(track, oldFolder, before);
+        }
         InstrumentResult(m.Context, m.RequestId, changed, null);
     }
 
@@ -71,8 +198,11 @@ public partial class WorkstationPageVM
         if (error is not null) { InstrumentResult(m.Context, m.RequestId, false, null, error); return; }
         var mappings = m.Mappings.ToDictionary(pair => pair.Key, pair => pair.Value.Replace('\\', '/'));
         var changed = track.FolderName != m.FolderName || mappings.Any(pair => !track.KeyFiles.TryGetValue(pair.Key, out var old) || old != pair.Value);
+        var oldFolder = track.FolderName;
+        var before = new Dictionary<string, string>(track.KeyFiles, StringComparer.Ordinal);
         track.FolderName = m.FolderName;
         foreach (var pair in mappings) track.KeyFiles[pair.Key] = pair.Value;
+        if (changed) RecordMappingHistory(track, oldFolder, before);
         InstrumentResult(m.Context, m.RequestId, changed, null);
     }
 }

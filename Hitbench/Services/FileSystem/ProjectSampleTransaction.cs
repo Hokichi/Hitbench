@@ -51,6 +51,13 @@ internal sealed class ProjectSampleTransaction : IDisposable
         if (!detached) ProjectSampleRecovery.Release(storage);
     }
 
+    internal async Task<string> StageKeyFileAsync(string destination, string source, CancellationToken token)
+    {
+        if (SampleFileNames.GetFileNameError(Path.GetFileName(source)) is { } error) throw new InvalidDataException(error);
+        await StageFileAsync(destination, source, token);
+        return paths[destination].After!.Name;
+    }
+
     internal Task StageFolderIfMissingAsync(string folder, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

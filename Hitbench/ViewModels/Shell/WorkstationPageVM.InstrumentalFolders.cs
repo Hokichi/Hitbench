@@ -1,4 +1,5 @@
 using Hitbench.Core.Entities;
+using Hitbench.Services.FileSystem;
 
 namespace Hitbench.ViewModels.Shell;
 
@@ -59,6 +60,23 @@ public partial class WorkstationPageVM
         {
             var old = track.FolderName;
             var reserved = tracks.OfType<InstrumentalTrack>().Where(t => t != track).Select(t => t.FolderName).Append(Services.OHsDefaultSamples.FolderName).ToArray();
+            using var transaction = CreateSampleTransaction();
+            if (transaction is not null)
+            {
+                var destination = SampleFileService.AllocateFolder(path, name, old, reserved);
+                if (old != destination)
+                    await transaction.StageMoveAsync(old, destination, directory: true, CancellationToken.None);
+                if (cancelled?.Invoke() == true || !IsCurrentProject(path, project, generation)) return false;
+                string RewritePath(string file) => file.StartsWith(old + "/", StringComparison.OrdinalIgnoreCase)
+                    ? destination + file[old.Length..] : file;
+                var changes = SampleReferenceChanges(RewritePath).Append(ValueChange(
+                    () => (track.Name, track.FolderName, track.Color),
+                    value => (track.Name, track.FolderName, track.Color) = value,
+                    (track.Name, old, track.Color), (name, destination, appearance is null ? track.Color : appearance.Color))).ToArray();
+                var appliedTransaction = await CommitFileBackedProjectEditAsync(new(changes, Files: transaction.GetChanges()), CancellationToken.None);
+                if (appliedTransaction) await RefreshHistorySamplesAsync();
+                return appliedTransaction;
+            }
             var renamed = await sampleFiles!.RenameFolderAsync(path, old, name, reserved, CancellationToken.None);
             await uiScheduler.InvokeAsync(() =>
             {

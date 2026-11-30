@@ -105,6 +105,9 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
             await StopPreviewAsync();
             if (closed || closing && !allowClosing || cancellation.IsCancellationRequested) return false;
             if (name is null) return ApplyMapping(key, null, null);
+            var request = messenger.Send(new InstrumentalMappingEditRequestedMessage(snapshot.Context, snapshot.Revision,
+                new Dictionary<string, string> { [key] = name }, picked: false, bulk: false, cancellation.Token));
+            if (request.HasReceivedResponse) return await request.Response == 1;
             var previous = row.FileName;
             var ownedFolder = snapshot.FolderName;
             var folder = await files.EnsureFolderAsync(snapshot.Context.ProjectPath, snapshot.Name, snapshot.FolderName, snapshot.ReservedFolderNames, cancellation.Token);
@@ -152,6 +155,9 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
             finally { pickerActive = false; OnPropertyChanged(nameof(CanClose)); }
             cancel.Token.ThrowIfCancellationRequested(); if (selected.Count == 0) return;
             if (selected.Count != 1) throw new InvalidOperationException("Select one file for this key.");
+            var request = messenger.Send(new InstrumentalMappingEditRequestedMessage(context, snapshot.Revision,
+                new Dictionary<string, string> { [key] = selected[0] }, picked: true, bulk: false, cancel.Token));
+            if (request.HasReceivedResponse) { await request.Response; return; }
             var previous = snapshot.KeyFiles.GetValueOrDefault(key);
             var ownedFolder = snapshot.FolderName;
             var folder = await files.EnsureFolderAsync(snapshot.Context.ProjectPath, snapshot.Name, snapshot.FolderName, snapshot.ReservedFolderNames, cancel.Token);

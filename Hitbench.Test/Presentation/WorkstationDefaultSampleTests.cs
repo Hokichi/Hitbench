@@ -6,7 +6,7 @@ namespace Hitbench.Test.Presentation;
 public class WorkstationDefaultSampleTests
 {
     [Test]
-    public async Task DisabledDefaultCannotBeChangedByUndo()
+    public async Task UndoRestoresDefaultsBeforeUndoingSamplePlacement()
     {
         var track = new Track { UsesDefaultSample = true };
         var vm = WorkstationSkinDefaultsTests.Create(new ProjectData { AllowDefaults = true, Tracks = [track], UninheritedPoints = TimingTestData.Points([0], [120]) },
@@ -16,8 +16,12 @@ public class WorkstationDefaultSampleTests
             await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true;
             Assert.That(vm.PlaceSample(track, 125), Is.True);
             await vm.SetAllowDefaultsAsync(false);
-            Assert.That(vm.UndoCommand.CanExecute(null), Is.False);
-            vm.UndoCommand.Execute(null); Assert.That(track.Samples, Has.Count.EqualTo(1));
+            Assert.That(vm.UndoCommand.CanExecute(null), Is.True);
+            vm.UndoCommand.Execute(null);
+            Assert.That(vm.AllowDefaults, Is.True);
+            Assert.That(track.Samples, Has.Count.EqualTo(1));
+            vm.UndoCommand.Execute(null);
+            Assert.That(track.Samples, Is.Empty);
         }
         finally { await vm.DeactivateAsync(); }
     }

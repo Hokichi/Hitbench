@@ -68,6 +68,7 @@ public sealed class KeysMappingFolderImportTests
         source = Directory.CreateDirectory(Path.Combine(root, "Source")).FullName;
         project = Path.Combine(Directory.CreateDirectory(Path.Combine(root, "Project")).FullName, "project.json");
         Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(project)!, "Samples"));
+        File.WriteAllText(project, "{}");
         File.WriteAllBytes(Path.Combine(source, "C3.wav"), [3]); File.WriteAllBytes(Path.Combine(source, "c#4.ogg"), [4]);
         File.WriteAllBytes(Path.Combine(source, "unknown.wav"), [5]);
     }
@@ -145,14 +146,11 @@ public sealed class KeysMappingFolderImportTests
                 else finishSave.TrySetResult();
             }
             await replacing;
+            Assert.That(vm.ErrorMessage, Is.EqualTo(failSave ? "disk full" : null));
+            Assert.That(track.KeyFiles["C3"], Is.EqualTo(failSave ? "Piano/C3.ogg" : "Piano/C3.wav"));
         }, new(Path.Combine(source, "C3.wav")), new(), projectFiles: projectFiles);
 
-        if (failSave)
-        {
-            var error = Assert.ThrowsAsync<IOException>(RunReplacementAsync);
-            Assert.That(error!.InnerException?.Message, Is.EqualTo("disk full"));
-        }
-        else await RunReplacementAsync();
+        await RunReplacementAsync();
 
         Assert.That(keptOldFileWhileSaving, Is.True);
         Assert.That(waitedForSave, Is.True);

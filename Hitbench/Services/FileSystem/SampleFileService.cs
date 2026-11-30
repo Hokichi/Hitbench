@@ -114,7 +114,7 @@ public sealed partial class SampleFileService : ISampleFileService
             (IReadOnlyList<string>)Array.AsReadOnly(ignored.ToArray()));
     }, token);
 
-    private static string AllocateFolder(string projectPath, string trackName, string ownFolder, IReadOnlyCollection<string> reserved)
+    internal static string AllocateFolder(string projectPath, string trackName, string ownFolder, IReadOnlyCollection<string> reserved)
     {
         var root = SamplePaths.Root(projectPath); Directory.CreateDirectory(root); var stem = SamplePaths.NormalizeFolderName(trackName);
         for (var suffix = 1; ; suffix++)

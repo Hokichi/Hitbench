@@ -65,6 +65,15 @@ public sealed partial class KeysMappingDrawerVM
             }
             if (proposed.Count == 0) { ImportStatus = "Existing mappings retained; no files copied."; return; }
             cancel.Token.ThrowIfCancellationRequested();
+            var request = messenger.Send(new InstrumentalMappingEditRequestedMessage(snapshot.Context, snapshot.Revision,
+                proposed, picked: true, bulk: true, cancel.Token));
+            if (request.HasReceivedResponse)
+            {
+                var count = await request.Response;
+                ImportStatus = string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                    "{0:N0} mapped · {1:N0} ignored · {2:N0} failed", count, ignored, proposed.Count - count);
+                return;
+            }
             folder = await files.EnsureFolderAsync(snapshot.Context.ProjectPath, snapshot.Name, snapshot.FolderName, snapshot.ReservedFolderNames, cancel.Token);
             created = snapshot.FolderName.Length == 0;
             foreach (var pair in proposed)

@@ -14,7 +14,11 @@ public sealed class OHsSkinDefaultsService(IAppSettingsService settings, string?
     private static bool IsHitsound(string file) => Stems.Contains(Path.GetFileNameWithoutExtension(file)) &&
         new[] { ".wav", ".ogg", ".mp3" }.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);
 
-    public async Task<OHsSkinDefaultsSnapshot> RefreshAsync(string projectPath, string currentSkin, bool allowDefaults, bool force, CancellationToken token)
+    public Task<OHsSkinDefaultsSnapshot> RefreshAsync(string projectPath, string currentSkin, bool allowDefaults, bool force, CancellationToken token) =>
+        RefreshAsync(projectPath, currentSkin, allowDefaults, force, token, transaction: null);
+
+    internal async Task<OHsSkinDefaultsSnapshot> RefreshAsync(string projectPath, string currentSkin, bool allowDefaults, bool force,
+        CancellationToken token, ProjectSampleTransaction? transaction)
     {
         return await Task.Run(async () =>
         {
@@ -52,7 +56,8 @@ public sealed class OHsSkinDefaultsService(IAppSettingsService settings, string?
                 try { files = Directory.GetFiles(source); }
                 catch (DirectoryNotFoundException) { return Unchanged(); }
                 var root = SamplePaths.Root(projectPath); Directory.CreateDirectory(root);
-                var stage = Path.Combine(root, ".skin-stage-" + Guid.NewGuid().ToString("N"));
+                var stagingRoot = transaction is null ? root : ProjectSampleRecovery.Root(projectPath);
+                var stage = Path.Combine(stagingRoot, ".skin-stage-" + Guid.NewGuid().ToString("N"));
                 var backup = Path.Combine(root, ".skin-backup-" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(stage);
                 try
@@ -65,6 +70,13 @@ public sealed class OHsSkinDefaultsService(IAppSettingsService settings, string?
                         await (copyBytes is null ? input.CopyToAsync(output, token) : copyBytes(input, output, token)).ConfigureAwait(false);
                     }
                     token.ThrowIfCancellationRequested();
+                    if (transaction is not null)
+                    {
+                        await transaction.StageDirectoryAsync(OHsDefaultSamples.FolderName, stage, token).ConfigureAwait(false);
+                        return new OHsSkinDefaultsSnapshot(skin, Directory.GetFiles(stage).Where(IsHitsound)
+                            .Select(file => OHsDefaultSamples.FolderName + "/" + Path.GetFileName(file))
+                            .Order(StringComparer.OrdinalIgnoreCase).ToArray(), true);
+                    }
                     // No cancellation inside the directory exchange: either restore or publish one complete cache.
                     if (Directory.Exists(cache)) Directory.Move(cache, backup);
                     try { (moveDirectory ?? Directory.Move)(stage, cache); }
