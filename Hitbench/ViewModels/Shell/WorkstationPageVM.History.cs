@@ -67,6 +67,8 @@ public partial class WorkstationPageVM
             OnPropertyChanged(nameof(SkinDefaultFiles));
             PublishSkinDefaultsState();
         }
+        if (entry.Changes.Any(change => change.AffectsControlPoints))
+            FinishControlPointMutation(true, queueSave: false);
         PublishNodeChange();
     }
 
@@ -76,6 +78,12 @@ public partial class WorkstationPageVM
         if (!EqualityComparer<T>.Default.Equals(read(), undo ? after : before)) return null;
         return () => apply(undo ? before : after);
     }, AffectsControlPoints: controlPoint);
+
+    private void RecordControlPointChange(ProjectHistoryChange change)
+    {
+        history.Record(new([change]));
+        NotifyHistoryState();
+    }
 
     private bool CanRetainNodeHistory(int count) =>
         history.CanRetain(ProjectHistoryEntry.EstimateNodeBytes(count)) ||

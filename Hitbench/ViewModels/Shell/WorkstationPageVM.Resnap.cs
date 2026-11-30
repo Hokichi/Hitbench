@@ -117,6 +117,7 @@ public partial class WorkstationPageVM
             foreach (var change in changes) change.Release?.Invoke();
             return false;
         }
+        changes.AddRange(points.Select(item => ControlPointTimestampChange(item.Point, item.Point.Timestamp, item.Timestamp)));
         var historyEntry = new ProjectHistoryEntry(changes, entries);
         if (!history.CanRetain(historyEntry.EstimatedBytes))
         {
@@ -130,7 +131,7 @@ public partial class WorkstationPageVM
         }
         foreach (var entry in entries) entry.Sample.Timestamp = entry.NextTimestamp;
         foreach (var item in instruments) TryApplyInstrumentNotes(item.Track, item.After);
-        if (entries.Count > 0 || instruments.Count > 0) history.Record(historyEntry);
+        history.Record(historyEntry);
         if (instruments.Count > 0) { instrumentRevision++; PublishInstrumentSnapshot(); }
         foreach (var item in points) item.Point.Timestamp = item.Timestamp;
         var nodesChanged = entries.Count > 0 || instruments.Count > 0;

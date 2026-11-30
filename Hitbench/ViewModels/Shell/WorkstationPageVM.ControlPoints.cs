@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Core.Entities;
+using Hitbench.Services.ProjectHistory;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
@@ -201,7 +202,9 @@ public partial class WorkstationPageVM
         if (!CanPlaceControlPoint(request.Context, request.ExpectedRevision, request.PointId, request.Timestamp)) return;
         var point = new ControlPoint { Timestamp = request.Timestamp, Volume = request.Volume, Sampleset = request.Sampleset };
         controlPointIds[point] = request.PointId;
-        Project!.ControlPoints.Add(point);
+        var index = Project!.ControlPoints.Count;
+        Project.ControlPoints.Add(point);
+        RecordControlPointChange(ControlPointMembership(point, index, added: true));
         FinishControlPointMutation(true);
     }
 
@@ -215,7 +218,9 @@ public partial class WorkstationPageVM
         if (!CanMoveControlPoint(request) || FindControlPoint(request!.Context, request.PointId) is not { } point ||
             point.Timestamp == request.Timestamp ||
             !CanPlaceControlPoint(request.Context, request.ExpectedRevision, request.PointId, request.Timestamp)) return;
+        var before = point.Timestamp;
         point.Timestamp = request.Timestamp;
+        RecordControlPointChange(ControlPointTimestampChange(point, before, point.Timestamp));
         FinishControlPointMutation(true);
     }
 
@@ -226,8 +231,9 @@ public partial class WorkstationPageVM
     private void DeleteControlPoint(DeleteControlPointRequestedMessage? request)
     {
         if (!CanDeleteControlPoint(request) || FindControlPoint(request!.Context, request.PointId) is not { } point) return;
-        Project!.ControlPoints.Remove(point);
-        controlPointIds.Remove(point);
+        var index = Project!.ControlPoints.IndexOf(point);
+        Project.ControlPoints.RemoveAt(index);
+        RecordControlPointChange(ControlPointMembership(point, index, added: false));
         FinishControlPointMutation(true);
     }
 
@@ -253,11 +259,30 @@ public partial class WorkstationPageVM
         var samplesetChanged = request.Sampleset is { } nextSampleset && nextSampleset != point.Sampleset;
         var modeChanged = request.IsRamp is { } mode && mode != point.IsRamp;
         if (!volumeChanged && !samplesetChanged && !modeChanged) return;
+        var before = (point.Volume, point.Sampleset, point.IsRamp);
         if (volumeChanged) point.Volume = (int)request.Volume!.Value;
         if (samplesetChanged) point.Sampleset = request.Sampleset!;
         if (modeChanged) point.IsRamp = request.IsRamp!.Value;
+        RecordControlPointChange(ValueChange(() => (point.Volume, point.Sampleset, point.IsRamp),
+            values => (point.Volume, point.Sampleset, point.IsRamp) = values, before,
+            (point.Volume, point.Sampleset, point.IsRamp), controlPoint: true));
         FinishControlPointMutation(volumeChanged || modeChanged);
     }
+
+    private static ProjectHistoryChange ControlPointTimestampChange(ControlPoint point, int before, int after) =>
+        ValueChange(() => point.Timestamp, value => point.Timestamp = value, before, after, controlPoint: true);
+
+    private ProjectHistoryChange ControlPointMembership(ControlPoint point, int index, bool added) => new(undo =>
+    {
+        if (Project?.ControlPoints is not { } points) return null;
+        var insert = added != undo;
+        if (insert ? points.Contains(point) || index > points.Count : points.IndexOf(point) != index) return null;
+        return () =>
+        {
+            if (insert) points.Insert(index, point);
+            else points.RemoveAt(index);
+        };
+    }, AffectsControlPoints: true);
 
     private void NotifyControlPointCommands()
     {
@@ -276,7 +301,10 @@ public partial class WorkstationPageVM
     private void SetControlPointDisabled(SetControlPointDisabledRequestedMessage? request)
     {
         if (!CanSetControlPointDisabled(request) || FindControlPoint(request!.Context, request.PointId) is not { } point) return;
+        var before = point.IsDisabled;
         point.IsDisabled = request.IsDisabled;
+        RecordControlPointChange(ValueChange(() => point.IsDisabled, value => point.IsDisabled = value,
+            before, point.IsDisabled, controlPoint: true));
         FinishControlPointMutation(true);
     }
 
@@ -307,7 +335,9 @@ public partial class WorkstationPageVM
         var curve = new ControlPointVolumeTimeline(Project!.ControlPoints.Select(p => new ControlPointVolumeSnapshot(p.Timestamp, p.Volume, p.IsDisabled, p.IsRamp)).ToArray());
         var point = new ControlPoint { Timestamp = timestamp, Volume = source.IsDisabled ? source.Volume : (int)Math.Round(curve.GetVolumeAtTimestamp(timestamp), MidpointRounding.AwayFromZero), Sampleset = source.Sampleset, IsDisabled = source.IsDisabled, IsRamp = source.IsRamp };
         controlPointIds[point] = Guid.NewGuid();
-        Project!.ControlPoints.Add(point);
+        var index = Project!.ControlPoints.Count;
+        Project.ControlPoints.Add(point);
+        RecordControlPointChange(ControlPointMembership(point, index, added: true));
         FinishControlPointMutation(true);
     }
 
