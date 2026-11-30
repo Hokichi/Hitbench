@@ -31,6 +31,12 @@ public partial class WorkstationPageVM
         NotifyHistoryState();
         try
         {
+            if (activeInstrumentContext is { } context && ActiveInstrument(context) is { } instrument &&
+                entry.Changes.Any(change => ReferenceEquals(redo ? change.RemovesTrackOnRedo :
+                    change.RemovesTrackOnUndo, instrument) ||
+                    (redo ? change.RemovedTracksOnRedo : change.RemovedTracksOnUndo)?.Contains(instrument) == true))
+                await SettleInstrumentalEditorAsync();
+
             if (await entry.PrepareAsync(!redo, tracks) is not { } apply) return null;
             apply();
             history.Advance(entry, redo);

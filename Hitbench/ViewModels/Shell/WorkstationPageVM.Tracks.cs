@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Hitbench.Core.Entities;
+using Hitbench.Services.ProjectHistory;
 using Hitbench.Services;
 using Hitbench.Services.FileSystem;
 using Hitbench.Services.Ui;
@@ -39,8 +40,10 @@ public partial class WorkstationPageVM
 
     private void AddTrackAndPrompt(Track track)
     {
-        Project!.Tracks.Add(track);
-        tracks.Add(track);
+        var index = tracks.Count;
+        InsertHistoryTrack(index, track);
+        history.Record(new([TrackPositionChange(track, -1, index)]));
+        NotifyHistoryState();
         SelectedTrack = track;
         NotifyTrackPresentation();
         NotifyTrackAuditionState();
@@ -98,14 +101,9 @@ public partial class WorkstationPageVM
                 if (deactivated || generation != loadGeneration || !ReferenceEquals(Project, project) || !tracks.Contains(track)) return;
             }
             var removedIndex = tracks.IndexOf(track);
-            var wasSelected = ReferenceEquals(SelectedTrack, track);
-            CancelTrackRename(track); trackExtents.Remove(track);
-            if (ReferenceEquals(configuringSampleTrack, track)) ResetSampleConfiguration();
-            project.Tracks.Remove(track);
-            tracks.Remove(track);
+            DetachHistoryTrack(track, removedIndex);
+            history.Record(new([TrackPositionChange(track, removedIndex, -1)]));
             NotifyTrackPresentation(); NotifyTrackAuditionState();
-            if (wasSelected) SelectedTrack = tracks.Count == 0 ? null : tracks[Math.Min(removedIndex, tracks.Count - 1)];
-            history.PruneTrack(track);
             PruneNodeSelection();
             NotifyHistoryState();
             QueuePlaybackUpdate();
@@ -137,6 +135,12 @@ public partial class WorkstationPageVM
         RefreshDefaultTrackState();
         QueuePlaybackUpdate();
         QueueSave();
+    }
+
+    private void RecordTrackSetting<T>(Func<T> read, Action<T> write, T before, T after)
+    {
+        history.Record(new([ValueChange(read, write, before, after)]));
+        NotifyHistoryState();
     }
 
     public bool PlaceSample(Track track, double leftBoundaryMilliseconds)
@@ -179,7 +183,9 @@ public partial class WorkstationPageVM
         if (track is InstrumentalTrack instrument && instrument.FolderName.Length > 0 && sampleFiles is not null)
         { QueueInstrumentFolderRename(instrument, name); return; }
         if (string.Equals(track.Name, name, StringComparison.Ordinal)) return;
+        var before = track.Name;
         track.Name = name;
+        RecordTrackSetting(() => track.Name, value => track.Name = value, before, name);
         NotifyTrackPresentation();
         QueueSave();
         instrumentRevision++; PublishInstrumentSnapshot();
@@ -263,9 +269,67 @@ public partial class WorkstationPageVM
     {
         if (!CanMoveTrack(track) || finalIndex < 0 || finalIndex >= tracks.Count || Project is null || !Project.Tracks.SequenceEqual(tracks)) return false;
         var oldIndex = tracks.IndexOf(track); if (oldIndex == finalIndex) return false;
-        Project.Tracks.RemoveAt(oldIndex); Project.Tracks.Insert(finalIndex, track);
-        tracks.Move(oldIndex, finalIndex); PublishInstrumentSnapshot(); NotifyTrackPresentation(); NotifyTrackAuditionState(); QueueSave(); return true;
+        MoveHistoryTrack(track, oldIndex, finalIndex);
+        history.Record(new([TrackPositionChange(track, oldIndex, finalIndex)]));
+        NotifyTrackPresentation(); NotifyHistoryState(); QueueSave(); return true;
     }
+    private ProjectHistoryChange TrackPositionChange(Track track, int before, int after) => new(undo =>
+    {
+        var from = undo ? after : before;
+        var to = undo ? before : after;
+        if (Project is null || !Project.Tracks.SequenceEqual(tracks) || tracks.IndexOf(track) != from ||
+            to >= tracks.Count + (from < 0 ? 1 : 0)) return null;
+        return () =>
+        {
+            if (from < 0) InsertHistoryTrack(to, track);
+            else if (to < 0) DetachHistoryTrack(track, from);
+            else MoveHistoryTrack(track, from, to);
+        };
+    }, track, AffectsTrackCollection: true, RemovesTrackOnUndo: before < 0 ? track : null,
+        RemovesTrackOnRedo: after < 0 ? track : null);
+
+    private ProjectHistoryChange TrackInsertionBatch(Track[] batch, int index) => new(undo =>
+    {
+        if (Project is null || !Project.Tracks.SequenceEqual(tracks)) return null;
+        if (undo ? !tracks.Skip(index).Take(batch.Length).SequenceEqual(batch) :
+            index > tracks.Count || batch.Any(tracks.Contains)) return null;
+        return () =>
+        {
+            if (undo)
+            {
+                for (var i = batch.Length - 1; i >= 0; i--) DetachHistoryTrack(batch[i], index + i);
+            }
+            else
+            {
+                for (var i = 0; i < batch.Length; i++) InsertHistoryTrack(index + i, batch[i]);
+            }
+        };
+    }, AffectsTrackCollection: true, RemovedTracksOnUndo: batch);
+
+    private void InsertHistoryTrack(int index, Track track)
+    {
+        Project!.Tracks.Insert(index, track);
+        tracks.Insert(index, track);
+    }
+
+    private void DetachHistoryTrack(Track track, int index)
+    {
+        CancelTrackRename(track);
+        trackExtents.Remove(track);
+        if (ReferenceEquals(configuringSampleTrack, track)) ResetSampleConfiguration();
+        Project!.Tracks.RemoveAt(index);
+        tracks.RemoveAt(index);
+        if (ReferenceEquals(SelectedTrack, track))
+            SelectedTrack = tracks.Count == 0 ? null : tracks[Math.Min(index, tracks.Count - 1)];
+    }
+
+    private void MoveHistoryTrack(Track track, int from, int to)
+    {
+        Project!.Tracks.RemoveAt(from);
+        Project.Tracks.Insert(to, track);
+        tracks.Move(from, to);
+    }
+
     [ObservableProperty] private Track? renamingTrack;
     [ObservableProperty] private string trackNameDraft = string.Empty;
     [ObservableProperty] private bool isTrackRenamePending;
@@ -286,7 +350,7 @@ public partial class WorkstationPageVM
         if (!ReferenceEquals(RenamingTrack, track) || IsTrackRenamePending) return;
         var name = TrackNameDraft; RenamingTrack = null;
         if (!CanPlaceSamples || !tracks.Contains(track) || track.Name == name) { TrackNameDraft = track.Name; return; }
-        IsTrackRenamePending = true; NotifyTrackCommands();
+        IsTrackRenamePending = true; NotifyTrackCommands(); NotifyHistoryState();
         var project = Project; var generation = loadGeneration;
         try
         {
@@ -302,7 +366,13 @@ public partial class WorkstationPageVM
         }
         catch (OperationCanceledException) { }
         catch (Exception error) { ErrorMessage = error.Message; }
-        finally { TrackNameDraft = track.Name; IsTrackRenamePending = false; NotifyTrackCommands(); }
+        finally
+        {
+            TrackNameDraft = track.Name;
+            IsTrackRenamePending = false;
+            NotifyTrackCommands();
+            NotifyHistoryState();
+        }
     }
 
 }

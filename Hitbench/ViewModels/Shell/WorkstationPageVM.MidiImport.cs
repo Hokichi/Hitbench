@@ -85,6 +85,8 @@ public partial class WorkstationPageVM
                     SelectedTrack = oldSelection;
                     throw;
                 }
+                var firstIndex = tracks.Count - batch.Length;
+                history.Record(new([TrackInsertionBatch(batch, firstIndex)]));
                 NotifyTrackPresentation(); NotifyTrackAuditionState(); NotifyHistoryState();
                 QueuePlaybackUpdate(); QueueSave();
             }, token);

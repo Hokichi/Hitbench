@@ -48,32 +48,6 @@ internal sealed class ProjectEditHistory(long maximumBytes = 64L * 1024 * 1024)
         foreach (var change in entry.Changes) change.Release?.Invoke();
     }
 
-    internal void PruneTrack(Track track)
-    {
-        bool RefersToTrack(ProjectHistoryEntry entry) =>
-            entry.Changes.Any(change => ReferenceEquals(change.Track, track)) ||
-            entry.Nodes?.Any(node => ReferenceEquals(node.Track, track) || ReferenceEquals(node.DestinationTrack, track)) == true;
-
-        for (var node = undo.First; node is not null;)
-        {
-            var next = node.Next;
-            if (RefersToTrack(node.Value))
-            {
-                undo.Remove(node);
-                Release(node.Value);
-            }
-            node = next;
-        }
-
-        var retained = new List<ProjectHistoryEntry>();
-        while (redo.TryPop(out var entry))
-        {
-            if (RefersToTrack(entry)) Release(entry);
-            else retained.Add(entry);
-        }
-        for (var i = retained.Count - 1; i >= 0; i--) redo.Push(retained[i]);
-    }
-
     internal void RewriteSampleNames(Func<string, string> rewrite)
     {
         var rewritten = new HashSet<Sample>();

@@ -49,10 +49,14 @@ public partial class WorkstationPageVM
         track is InstrumentalTrack instrument && folderNamesPending.TryGetValue(instrument, out var pending) && pending.ShowPreview
             ? pending.Name : track.Name;
 
-    private void ApplyTrackAppearance(Track track, string name, string? color)
+    private void ApplyTrackAppearance(Track track, string name, string? color, bool recordHistory = true)
     {
+        var before = (track.Name, track.Color);
         track.Name = name;
         track.Color = color;
+        if (recordHistory && before != (name, color))
+            RecordTrackSetting(() => (track.Name, track.Color), value => (track.Name, track.Color) = value,
+                before, (name, color));
         if (track is InstrumentalTrack) { instrumentRevision++; PublishInstrumentSnapshot(); }
         NotifyTrackPresentation();
         QueueSave();
@@ -68,6 +72,7 @@ public partial class WorkstationPageVM
         ImportMidiCommand.NotifyCanExecuteChanged();
         BeginTrackRenameCommand.NotifyCanExecuteChanged();
         ChangeTrackColorCommand.NotifyCanExecuteChanged();
+        NotifyHistoryState();
     }
 
     private async Task ChangeTrackAppearanceCoreAsync(Track track, bool isNewTrack)
@@ -103,7 +108,7 @@ public partial class WorkstationPageVM
                 await RenameInstrumentFolderAsync(instrument, name, new(color) { Name = name }, () => cancellation.IsCancellationRequested);
                 return;
             }
-            ApplyTrackAppearance(track, name, color);
+            ApplyTrackAppearance(track, name, color, recordHistory: !isNewTrack);
         }
         catch(OperationCanceledException) when(cancellation.IsCancellationRequested) { }
         catch(Exception error){ if(!deactivated && generation==loadGeneration)ErrorMessage=error.Message; }

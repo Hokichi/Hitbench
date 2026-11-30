@@ -27,8 +27,15 @@ public sealed class WorkstationTrackReorderTests
             Assert.That(consistent, Is.True); Assert.That(vm.SelectedTrack, Is.SameAs(a));
             Assert.That(b.Notes.Single(), Is.SameAs(note)); Assert.That(b.IsCollapsed, Is.True);
             Assert.That(vm.SelectedSamples.Single(), Is.SameAs(sample));
-            vm.UndoCommand.Execute(null); Assert.That(a.Samples, Is.Empty);
-            vm.RedoCommand.Execute(null); Assert.That(a.Samples.Single(), Is.SameAs(sample));
+            vm.UndoCommand.Execute(null);
+            Assert.That(vm.Tracks, Is.EqualTo(new Track[] { a, b }));
+            Assert.That(a.Samples.Single(), Is.SameAs(sample));
+            vm.UndoCommand.Execute(null);
+            Assert.That(a.Samples, Is.Empty);
+            vm.RedoCommand.Execute(null);
+            vm.RedoCommand.Execute(null);
+            Assert.That(a.Samples.Single(), Is.SameAs(sample));
+            Assert.That(vm.Tracks, Is.EqualTo(new Track[] { b, a }));
             await vm.FlushSavesAsync(); var writes = saves.Writes;
             Assert.That(vm.MoveTrack(a, 1), Is.False); Assert.That(vm.MoveTrack(a, 2), Is.False);
             Assert.That(vm.MoveTrack(new Track(), 0), Is.False);
