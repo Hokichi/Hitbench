@@ -16,13 +16,15 @@ internal sealed partial class OHsExportLayoutSearch
     private const int CacheEntryLimit = 8192;
     private readonly int[][][] recipes;
     private readonly OHsExportAsset[] assets;
+    private readonly bool[] paid;
+    private readonly Action? visitProofNode;
     private readonly int capacity;
     private readonly OHsExportSearchRun run;
     private readonly bool reportCandidates;
     private readonly Dictionary<(int Slot, int Asset), int> copies;
     private readonly HashSet<int> flexible = [];
     private readonly int minimumBanks;
-    private readonly int conditionalMinimumFiles;
+    private int conditionalMinimumFiles;
     private (int Files, int[][] Banks)? best;
     private int target = int.MaxValue;
     private readonly object candidateGate = new();
@@ -54,10 +56,12 @@ internal sealed partial class OHsExportLayoutSearch
     }
 
     private OHsExportLayoutSearch(int[][][] recipes, OHsExportAsset[] assets, int capacity,
-        OHsExportSearchRun run, bool reportCandidates)
+        OHsExportSearchRun run, bool reportCandidates, bool[]? paid = null, Action? visitProofNode = null)
     {
         this.recipes = recipes;
         this.assets = assets;
+        this.paid = paid ?? [false, .. assets.Select(asset => !asset.IsNativeFallback)];
+        this.visitProofNode = visitProofNode;
         this.capacity = capacity;
         this.run = run;
         this.reportCandidates = reportCandidates;
@@ -77,6 +81,14 @@ internal sealed partial class OHsExportLayoutSearch
             flexible.UnionWith(required);
         }
         copies = BuildCopyRequirements(forced);
+        foreach (var (slot, asset) in copies.Keys.ToArray())
+        {
+            run.Check();
+            if (!IsFile(asset)) continue;
+            var domains = Enumerable.Range(0, recipes.Length)
+                .Where(index => forced[index][slot] == asset).Select(index => recipes[index]).ToArray();
+            copies[(slot, asset)] = Math.Max(copies[(slot, asset)], IncompatibleCopyBound(domains, run.Check));
+        }
         if (copies.Keys.GroupBy(p => p.Slot).Any(g => g.Count() > capacity)) throw new InvalidOperationException(IndexRangeError);
         conditionalMinimumFiles = ComputeConditionalMinimumFiles(forced, flexible);
         flexible.ExceptWith(copies.Keys.Select(p => p.Asset));
@@ -106,7 +118,8 @@ internal sealed partial class OHsExportLayoutSearch
     {
         var requirements = BuildCopyRequirements(forced);
         var fixedAssets = requirements.Keys.Select(p => p.Asset).ToHashSet();
-        return requirements.Where(p => IsFile(p.Key.Asset)).Sum(p => p.Value) +
+        return requirements.Where(p => IsFile(p.Key.Asset))
+            .Sum(p => Math.Max(p.Value, copies.GetValueOrDefault(p.Key))) +
             required.Count(id => IsFile(id) && !fixedAssets.Contains(id));
     }
 
@@ -169,12 +182,20 @@ internal sealed partial class OHsExportLayoutSearch
             if (candidate.Files == conditionalMinimumFiles) return candidate;
         }
 
-        if (splitComponents && recipes.Length >= ParallelRecipeThreshold && recipes.Length <= capacity &&
-            SolveIndependentComponents(workers) is { } independent)
+        if (splitComponents && recipes.Length >= ParallelRecipeThreshold && recipes.Length <= capacity)
         {
-            if (seed is { } original && original.Files == independent.Files) return original;
-            Save(independent);
-            return independent;
+            // A large component can exhaust the ordinary split before a repeated
+            // hitnormal's separate cost has had a chance to tighten the proof.
+            var groups = CompatibleReuseGroups();
+            if (groups[0].Length * 2 > recipes.Length && ImproveProofWithSharedHitnormal())
+                return best!.Value;
+            if (groups.Length > 1)
+            {
+                var independent = SolveIndependentComponents(workers, groups);
+                if (best is { } incumbent && incumbent.Files == independent.Files) return incumbent;
+                Save(independent);
+                return independent;
+            }
         }
 
         ProveMinimum(workers);
@@ -190,9 +211,9 @@ internal sealed partial class OHsExportLayoutSearch
     }
 
     private OHsExportSearchBranch CreateBranch(int[][] banks)
-        => new(banks, capacity, assets, copies, flexible);
+        => new(banks, capacity, paid, copies, flexible);
 
-    private bool IsFile(int id) => id != 0 && !assets[id - 1].IsNativeFallback;
+    private bool IsFile(int id) => paid[id];
     private int Count(int[] map) => map.Count(IsFile);
     private static string MapKey(int[] map) => string.Join(',', map);
 
@@ -207,23 +228,23 @@ internal sealed partial class OHsExportLayoutSearch
         if (reportCandidates) run.Improve(candidate.Files);
     }
 
-    private (int Files, int[][] Banks)? Seed(OHsExportSearchBranch branch)
+    private (int Files, int[][] Banks)? Seed(OHsExportSearchBranch branch, int[][][]? order = null)
     {
         while (true)
         {
-            var options = Options(branch, int.MaxValue, out var complete);
+            var options = Options(branch, int.MaxValue, out var complete, order);
             if (complete) return branch.Snapshot();
             if (options.Count == 0) return null;
             branch.Apply(options[0].Bank, options[0].Map);
         }
     }
 
-    private List<(int Bank, int[] Map, int Added)> Options(OHsExportSearchBranch branch, int limit, out bool complete)
+    private List<(int Bank, int[] Map, int Added)> Options(OHsExportSearchBranch branch, int limit, out bool complete, int[][][]? order = null)
     {
         complete = true;
         List<(int Bank, int[] Map, int Added)>? selected = null;
         var selectedSize = -1;
-        foreach (var recipe in recipes)
+        foreach (var recipe in order ?? recipes)
         {
             run.Check();
             if (branch.Covers(recipe)) continue;
@@ -283,6 +304,7 @@ internal sealed partial class OHsExportLayoutSearch
             run.Check();
             var currentLimit = limit();
             if (Math.Max(conditionalMinimumFiles, branch.MinimumFiles) > currentLimit) return false;
+            visitProofNode?.Invoke();
             var key = branch.Key();
             if (seen.Count == CacheEntryLimit || cachedCharacters + key.Length > CacheCharacterLimit)
             {

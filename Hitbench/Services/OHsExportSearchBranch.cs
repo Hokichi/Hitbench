@@ -1,5 +1,3 @@
-using Hitbench.Resources.DataModels;
-
 namespace Hitbench.Services;
 
 internal sealed class OHsExportSearchBranch
@@ -15,11 +13,11 @@ internal sealed class OHsExportSearchBranch
     private int missing;
     private int files;
 
-    internal OHsExportSearchBranch(int[][] initialBanks, int capacity, OHsExportAsset[] assets,
+    internal OHsExportSearchBranch(int[][] initialBanks, int capacity, bool[] paid,
         Dictionary<(int Slot, int Asset), int> copies, HashSet<int> flexible)
     {
         this.capacity = capacity;
-        paid = [false, .. assets.Select(asset => !asset.IsNativeFallback)];
+        this.paid = paid;
         requiredCopies = new int[SlotCount, paid.Length];
         slotCopies = new int[SlotCount, paid.Length];
         requiredAssets = new bool[paid.Length];

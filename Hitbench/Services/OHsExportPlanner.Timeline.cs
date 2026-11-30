@@ -16,15 +16,23 @@ public static partial class OHsExportPlanner
             token.ThrowIfCancellationRequested();
             if (groups[i].Choices.FirstOrDefault(c => c.IsNative) is { } native)
             { selected[i] = (-1, native); continue; }
-            var found = false;
+            OHsExportRepresentation? ChoiceFor(int bank) => groups[i].Choices.FirstOrDefault(choice =>
+                choice.Slots.All(slot => layout[bank].TryGetValue(slot.Key, out var asset) && asset.Id == slot.Value.Id));
+
+            var activeBank = i == 0 ? -1 : selected[i - 1].Bank;
+            if (activeBank >= 0 && ChoiceFor(activeBank) is { } activeChoice)
+            {
+                selected[i] = (activeBank, activeChoice);
+                continue;
+            }
             for (var bank = 0; bank < layout.Count; bank++)
             {
-                var choice = groups[i].Choices.FirstOrDefault(c => c.Slots.All(p =>
-                    layout[bank].TryGetValue(p.Key, out var asset) && asset.Id == p.Value.Id));
-                if (choice is null) continue;
-                selected[i] = (bank, choice); found = true; break;
+                if (bank == activeBank || ChoiceFor(bank) is not { } choice) continue;
+                selected[i] = (bank, choice);
+                break;
             }
-            if (!found) throw new InvalidOperationException("The sample layout cannot represent an export event.");
+            if (selected[i].Choice is null)
+                throw new InvalidOperationException("The sample layout cannot represent an export event.");
         }
         // Number the first played bank first, so native fallback uses the requested starting index.
         var order = Enumerable.Range(0, layout.Count).OrderBy(b => b == selected.FirstOrDefault(s => s.Bank >= 0).Bank ? -1 : b).ToArray();

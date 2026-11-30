@@ -2,33 +2,11 @@ namespace Hitbench.Services;
 
 internal sealed partial class OHsExportLayoutSearch
 {
-    private (int Files, int[][] Banks)? SolveIndependentComponents(int workers)
+    private (int Files, int[][] Banks) SolveIndependentComponents(int workers, int[][][][] groups)
     {
-        var parents = Enumerable.Range(0, recipes.Length).ToArray();
-        var owners = new Dictionary<(int Slot, int Asset), int>();
-        for (var recipe = 0; recipe < recipes.Length; recipe++)
-        {
-            run.Check();
-            foreach (var map in recipes[recipe])
-            {
-                for (var slot = 0; slot < SlotCount; slot++)
-                {
-                    var asset = map[slot];
-                    if (!IsFile(asset)) continue;
-                    if (owners.TryAdd((slot, asset), recipe)) continue;
-                    parents[Root(recipe)] = Root(owners[(slot, asset)]);
-                }
-            }
-        }
-
-        // Two components can share a bank but cannot share a paid slot. Splitting
-        // by component preserves cost. One bank per recipe fits in the index range,
-        // so the independent optima can always be combined within capacity.
-        var groups = Enumerable.Range(0, recipes.Length).GroupBy(Root)
-            .Select(group => group.Select(index => recipes[index]).ToArray())
-            .OrderByDescending(group => group.Length).ToArray();
-        if (groups.Length == 1) return null;
-
+        // If two recipes share a physical file, their selected alternatives are
+        // compatible. Separate components can therefore be minimized independently
+        // when the range has room for one bank per recipe.
         var layouts = new (int Files, int[][] Banks)[groups.Length];
         var next = -1;
         run.RunWorkers(Math.Min(workers, groups.Count(group => group.Length > 1) + 1), () =>
@@ -45,7 +23,7 @@ internal sealed partial class OHsExportLayoutSearch
                     layouts[index] = (Count(map), [map]);
                     continue;
                 }
-                layouts[index] = new OHsExportLayoutSearch(group, assets, group.Length, run, reportCandidates: false)
+                layouts[index] = new OHsExportLayoutSearch(group, assets, group.Length, run, reportCandidates: false, paid)
                     .Solve(1, splitComponents: false);
             }
         });
@@ -62,16 +40,6 @@ internal sealed partial class OHsExportLayoutSearch
             packed.Apply(index, map);
         }
         return packed.Snapshot();
-
-        int Root(int index)
-        {
-            while (parents[index] != index)
-            {
-                parents[index] = parents[parents[index]];
-                index = parents[index];
-            }
-            return index;
-        }
     }
 
     private void ProveMinimum(int workers)

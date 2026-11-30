@@ -19,6 +19,62 @@ public class OHsExportReusePerformanceTests
         AssertCovers(recipes, layout);
     }
 
+    [Test]
+    public void ConflictsAcrossDifferentSlotsProveThreeHitnormalCopies()
+    {
+        var hitnormal = Asset("drum-fallback");
+        var first = Choice((8, hitnormal), (1, Asset("a")), (2, Asset("b")));
+        var second = Choice((8, hitnormal), (1, Asset("c")), (3, Asset("d")));
+        var third = Choice((8, hitnormal), (2, Asset("e")), (3, Asset("f")));
+        IReadOnlyList<IReadOnlyList<OHsExportRepresentation>> recipes = [[first], [second], [third]];
+
+        AssertMinimum(recipes, 3);
+        AssertMinimum(recipes, 2);
+        var result = OHsExportLayoutSearch.Find(recipes, 3, default);
+        Assert.That(FileCount(result), Is.EqualTo(9));
+        Assert.That(result.Count(bank => bank.ContainsKey(new("Drum", SampleType.Normal))), Is.EqualTo(3));
+
+        int[][][] maps = [
+            [[0, 2, 3, 0, 0, 0, 0, 0, 1, 0, 0, 0]],
+            [[0, 4, 0, 5, 0, 0, 0, 0, 1, 0, 0, 0]],
+            [[0, 0, 6, 7, 0, 0, 0, 0, 1, 0, 0, 0]]
+        ];
+        Assert.That(OHsExportLayoutSearch.IncompatibleCopyBound(maps, default), Is.EqualTo(3));
+    }
+
+    [TestCase(0, false)]
+    [TestCase(1, true)]
+    [TestCase(2, false)]
+    public void ReuseEdgeRequiresACompatiblePairAndAPaidSlot(int mode, bool expected)
+    {
+        int[] left = [1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        int[] right = [1, mode == 0 ? 3 : 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        Assert.That(OHsExportLayoutSearch.CanSharePaidSlot(left, right, id => id > (mode == 2 ? 1 : 0)),
+            Is.EqualTo(expected));
+    }
+
+    [TestCase(1)]
+    [TestCase(4)]
+    public void ConfiguredHitnormalCopiesAndOtherFilesReachTheirCombinedMinimum(int workers)
+    {
+        var hitnormal = Asset("shared-soft");
+        var groups = Enumerable.Range(0, 5).SelectMany(group => FromMaps(CompetingMinimumMaps(), $"group{group}-"))
+            .Select(recipe => (IReadOnlyList<OHsExportRepresentation>)recipe.Select(choice =>
+                Choice(choice.Slots.Select(slot => ((int)slot.Key.Type, slot.Value)).Append((4, hitnormal)).ToArray()))
+                .ToArray());
+        var forced = Enumerable.Range(0, 18).Select(index => (IReadOnlyList<OHsExportRepresentation>)
+            new[] { Choice((4, hitnormal), (7, Asset($"whistle{index}"))) });
+        var recipes = groups.Concat(forced).ToArray();
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var layout = OHsExportLayoutSearch.Find(recipes, 999, cancellation.Token, null, workers);
+
+        // The 18 conflicting whistles force 18 hitnormals. Each other group
+        // needs four files and can fit into those same banks.
+        Assert.That(FileCount(layout), Is.EqualTo(56));
+        Assert.That(layout.Count(bank => bank.ContainsKey(new("Soft", SampleType.Normal))), Is.EqualTo(18));
+        AssertCovers(recipes, layout);
+    }
+
     [TestCase(1)]
     [TestCase(2)]
     [TestCase(4)]
