@@ -104,8 +104,11 @@ public partial class WorkstationPageVM
         managerCancellation?.Dispose(); managerCancellation = null;
         sampleManagerClosing = null;
     }
-    private void ReceiveSampleChange(ProjectSamplesChangedMessage change) =>
-        sampleChangeNotifications = ApplySampleChangeAsync(sampleChangeNotifications, change);
+    private void ReceiveSampleChange(ProjectSamplesChangedMessage change)
+    {
+        if (!change.HistoryReplay)
+            sampleChangeNotifications = ApplySampleChangeAsync(sampleChangeNotifications, change);
+    }
     private async Task ApplySampleChangeAsync(Task previous, ProjectSamplesChangedMessage change)
     {
         await previous;

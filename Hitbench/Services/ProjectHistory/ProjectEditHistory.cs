@@ -45,6 +45,7 @@ internal sealed class ProjectEditHistory(long maximumBytes = 64L * 1024 * 1024)
     private void Release(ProjectHistoryEntry entry)
     {
         RetainedBytes -= entry.EstimatedBytes;
+        entry.Files?.Release();
         foreach (var change in entry.Changes) change.Release?.Invoke();
     }
 

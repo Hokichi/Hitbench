@@ -1,10 +1,12 @@
 using Hitbench.Core.Entities;
+using Hitbench.Services.FileSystem;
 
 namespace Hitbench.Services.ProjectHistory;
 
 internal sealed record ProjectHistoryEntry(
     IReadOnlyList<ProjectHistoryChange> Changes,
-    IReadOnlyList<NodeHistoryEntry>? Nodes = null)
+    IReadOnlyList<NodeHistoryEntry>? Nodes = null,
+    ProjectFileChangeSet? Files = null)
 {
     internal static long EstimateNodeBytes(int count) => 128 + count * 160L;
 

@@ -37,9 +37,17 @@ public partial class WorkstationPageVM
                     (redo ? change.RemovedTracksOnRedo : change.RemovedTracksOnUndo)?.Contains(instrument) == true))
                 await SettleInstrumentalEditorAsync();
 
-            if (await entry.PrepareAsync(!redo, tracks) is not { } apply) return null;
-            apply();
+            if (entry.Files is not null)
+            {
+                if (!await ApplyFileBackedProjectEditAsync(entry, !redo, CancellationToken.None)) return null;
+            }
+            else
+            {
+                if (await entry.PrepareAsync(!redo, tracks) is not { } apply) return null;
+                apply();
+            }
             history.Advance(entry, redo);
+            if (entry.Files is not null) await RefreshHistorySamplesAsync();
         }
         catch (Exception error)
         {
@@ -54,22 +62,6 @@ public partial class WorkstationPageVM
 
         PublishProjectHistoryEdit(entry);
         return entry;
-    }
-
-    private void PublishProjectHistoryEdit(ProjectHistoryEntry entry)
-    {
-        instrumentRevision++;
-        if (entry.Changes.Count > 0)
-        {
-            NotifyTrackPresentation();
-            RefreshDefaultTrackState();
-            OnPropertyChanged(nameof(AllowDefaults));
-            OnPropertyChanged(nameof(SkinDefaultFiles));
-            PublishSkinDefaultsState();
-        }
-        if (entry.Changes.Any(change => change.AffectsControlPoints))
-            FinishControlPointMutation(true, queueSave: false);
-        PublishNodeChange();
     }
 
     private static ProjectHistoryChange ValueChange<T>(Func<T> read, Action<T> apply, T before, T after,

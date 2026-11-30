@@ -16,7 +16,10 @@ public partial class WorkstationPageVM
     internal long SaveSnapshotCount { get; private set; }
 
     [RelayCommand]
-    private void RetrySave() => QueueSave(false);
+    private void RetrySave()
+    {
+        if (!fileHistoryBusy && !unresolvedFileHistory) QueueSave(false);
+    }
 
     private DateTimeOffset GetEditTimestamp()
     {
@@ -26,7 +29,7 @@ public partial class WorkstationPageVM
 
     private void QueueSave(bool isChange = true)
     {
-        if (projectFiles is null || projectPath is null || Project is null) return;
+        if (fileHistoryBusy || unresolvedFileHistory || projectFiles is null || projectPath is null || Project is null) return;
         if (isChange) latestRequestedLastChanged = GetEditTimestamp();
         var project = Project;
         var timestamp = latestRequestedLastChanged;

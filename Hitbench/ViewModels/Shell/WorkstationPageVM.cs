@@ -85,7 +85,7 @@ public partial class WorkstationPageVM(
     [ObservableProperty] private ProjectLoadPhase loadPhase = ProjectLoadPhase.PreparingData;
     public int LoadGeneration => loadGeneration;
     public bool IsLoading => LoadPhase is ProjectLoadPhase.PreparingData or ProjectLoadPhase.AwaitingPresentation;
-    public bool IsInteractionReady => LoadPhase == ProjectLoadPhase.Ready && !deactivated && !IsReturning && !reloadingSamples && !IsExporting && !IsRefreshingSkinDefaults && !hitNormalBusy && !IsMidiImportBusy && !stagingNoteHistory && !replayingHistory;
+    public bool IsInteractionReady => LoadPhase == ProjectLoadPhase.Ready && !deactivated && !IsReturning && !reloadingSamples && !IsExporting && !IsRefreshingSkinDefaults && !hitNormalBusy && !IsMidiImportBusy && !fileHistoryBusy && !unresolvedFileHistory && !stagingNoteHistory && !replayingHistory;
     public bool CanGoBack => !deactivated && !IsReturning;
     public bool ShowStatusOverlay => IsLoading || IsSavingForReturn;
     public string StatusText => IsSavingForReturn ? "Saving..." : "Loading Project...";
@@ -134,6 +134,7 @@ public partial class WorkstationPageVM(
         await SettleInstrumentalFoldersAsync();
         await SettleHistoryReplayAsync();
         sampleSession = Guid.NewGuid();
+        unresolvedFileHistory = false;
         instrumentIds.Clear(); instrumentNoteIds.Clear(); detachedInstrumentNotes.Clear(); instrumentEventIds.Clear(); instrumentRevision=0;
         ResetNodeEditing();
         history.Clear();

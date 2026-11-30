@@ -9,6 +9,7 @@ public sealed class WorkstationSourceService(ISampleFileService? sampleFiles = n
     private readonly ISampleFileService sampleFiles = sampleFiles ?? new SampleFileService();
     public async Task<WorkstationSource> LoadAsync(string projectPath, CancellationToken token)
     {
+        await ProjectSampleRecovery.RecoverAsync(projectPath, token);
         var source = await Task.Run(() => Load(projectPath, token), token);
         await sampleFiles.TryMigrateSavedSamplesAsync(projectPath, token);
         return source;
