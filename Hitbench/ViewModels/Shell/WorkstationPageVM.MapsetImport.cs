@@ -44,7 +44,14 @@ public partial class WorkstationPageVM
                 }
                 token.ThrowIfCancellationRequested();
                 pendingPlayCancellation?.Cancel(); await playback.PauseAsync(token); RefreshPlayback();
-                var result = await mapsetImports!.ImportAsync(context.ProjectPath, project!.BeatmapPath, token);
+                using var transaction = CreateSampleTransaction();
+                var result = await mapsetImports!.ImportAsync(context.ProjectPath, project!.BeatmapPath, token, transaction);
+                if (transaction is not null && IsCurrentProject(context.ProjectPath, project, generation))
+                {
+                    await FinishStagedImportAsync(transaction);
+                    if (result.Failures.Count > 0) ErrorMessage = string.Join(Environment.NewLine, result.Failures);
+                    return result.ImportedFiles;
+                }
                 if (!IsCurrentProject(context.ProjectPath, project, generation) || token.IsCancellationRequested) return result.ImportedFiles;
                 if (result.ImportedFiles.Count == 0)
                 {

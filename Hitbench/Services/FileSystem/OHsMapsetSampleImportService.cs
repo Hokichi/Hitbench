@@ -4,7 +4,11 @@ namespace Hitbench.Services.FileSystem;
 
 public sealed class OHsMapsetSampleImportService(ISampleFileService files, IOHsMapsetSampleImportDialogService dialogs)
 {
-    public async Task<SampleImportResult> ImportAsync(string projectPath, string mapsetDirectory, CancellationToken token)
+    public Task<SampleImportResult> ImportAsync(string projectPath, string mapsetDirectory, CancellationToken token) =>
+        ImportAsync(projectPath, mapsetDirectory, token, null);
+
+    internal async Task<SampleImportResult> ImportAsync(string projectPath, string mapsetDirectory, CancellationToken token,
+        ProjectSampleTransaction? transaction)
     {
         var offered = await OHsMapsetSamples.FindAsync(mapsetDirectory, token);
         if (offered.Count == 0) return new([], [], false);
@@ -24,7 +28,9 @@ public sealed class OHsMapsetSampleImportService(ISampleFileService files, IOHsM
                 SamplePaths.RejectLinkedPath(source);
                 if (!File.Exists(source)) throw new FileNotFoundException("Sample no longer exists.", source);
                 var overwrite = duplicates.Contains(source, StringComparer.OrdinalIgnoreCase);
-                var name = await files.ImportAsync(projectPath, source, token, OHsMapsetSamples.FolderName, skipExisting: !overwrite, overwriteExisting: overwrite);
+                var name = transaction is null
+                    ? await files.ImportAsync(projectPath, source, token, OHsMapsetSamples.FolderName, skipExisting: !overwrite, overwriteExisting: overwrite)
+                    : await transaction.StageImportAsync(source, token, OHsMapsetSamples.FolderName, skipExisting: !overwrite, overwriteExisting: overwrite);
                 imported.Add(name);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }

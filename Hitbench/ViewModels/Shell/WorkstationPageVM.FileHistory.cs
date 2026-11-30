@@ -14,9 +14,97 @@ public partial class WorkstationPageVM
     private bool fileHistoryBusy;
     private bool unresolvedFileHistory;
 
+    private void RegisterProjectSampleEditRequests()
+    {
+        messenger?.Register<ProjectSampleEditRequestedMessage>(this, (_, request) =>
+        {
+            if (deactivated || request.Context.ProjectPath != projectPath || request.Context.SessionId != sampleSession ||
+                CreateSampleTransaction() is not { } transaction) return;
+            request.Reply(ApplyProjectSampleEditAsync(request, transaction));
+        });
+    }
+
+    private async Task<bool> ApplyProjectSampleEditAsync(ProjectSampleEditRequestedMessage request, ProjectSampleTransaction transaction)
+    {
+        using (transaction)
+        {
+            if (request.Sources is { } sources)
+            {
+                var result = await (sampleImports ?? new SampleImportBatch(sampleFiles!))
+                    .ImportAsync(request.Context.ProjectPath, sources, request.CancellationToken, transaction);
+                await FinishStagedImportAsync(transaction);
+                if (result.Failures.Count > 0) ErrorMessage = string.Join(Environment.NewLine, result.Failures);
+                return true;
+            }
+
+            if (request.FileName is not { } oldName) return false;
+            var changes = new List<ProjectHistoryChange>();
+            if (request.RenameTo is { } stem)
+            {
+                if (SampleFileNames.GetStemError(stem) is { } error) throw new ArgumentException(error);
+                var slash = oldName.LastIndexOf('/');
+                var renamed = oldName[..(slash + 1)] + stem + Path.GetExtension(oldName);
+                await transaction.StageMoveAsync(oldName, renamed, directory: false, request.CancellationToken);
+                changes.AddRange(SampleReferenceChanges(path =>
+                    string.Equals(path, oldName, StringComparison.OrdinalIgnoreCase) ? renamed : path));
+            }
+            else
+                await transaction.StageFileAsync(oldName, replacementPath: null, request.CancellationToken);
+
+            var files = transaction.GetChanges();
+            if (!files.HasChanges) { files.Release(); return true; }
+            var committed = await CommitFileBackedProjectEditAsync(new(changes, Files: files), request.CancellationToken);
+            if (committed) await RefreshHistorySamplesAsync();
+            return committed;
+        }
+    }
+
+    private IEnumerable<ProjectHistoryChange> SampleReferenceChanges(Func<string, string> rewrite)
+    {
+        foreach (var track in tracks)
+        {
+            if (track.SelectedSampleFileName is { } selected && rewrite(selected) is { } next && next != selected)
+                yield return ValueChange(() => track.SelectedSampleFileName, value => track.SelectedSampleFileName = value, selected, next);
+
+            foreach (var sample in track.Samples)
+            {
+                var before = sample.FileName;
+                var after = rewrite(before);
+                if (before != after)
+                    yield return ValueChange(() => sample.FileName, value => sample.FileName = value, before, after);
+            }
+
+            if (track is not InstrumentalTrack instrument) continue;
+            foreach (var (key, value) in instrument.KeyFiles)
+            {
+                var after = rewrite(value);
+                if (value != after)
+                    yield return ValueChange(() => instrument.KeyFiles.GetValueOrDefault(key),
+                        nextValue => instrument.KeyFiles[key] = nextValue!, value, after);
+            }
+        }
+
+        if (Project is { } project)
+        {
+            var before = OHsHitNormalConfiguration.FromProject(project);
+            var after = before.Rewrite(rewrite);
+            if (before != after)
+                yield return ValueChange(() => OHsHitNormalConfiguration.FromProject(project),
+                    value => value.ApplyTo(project), before, after);
+        }
+    }
+
     private ProjectSampleTransaction? CreateSampleTransaction() =>
         projectPath is { } path && projectFiles is not null && sampleFiles is SampleFileService
             ? new(path) : null;
+
+    private async Task FinishStagedImportAsync(ProjectSampleTransaction transaction)
+    {
+        var files = transaction.GetChanges();
+        if (!files.HasChanges) { files.Release(); return; }
+        if (await CommitFileBackedProjectEditAsync(new([], Files: files), CancellationToken.None))
+            await RefreshHistorySamplesAsync();
+    }
 
     private async Task<bool> CommitFileBackedProjectEditAsync(ProjectHistoryEntry entry, CancellationToken token)
     {

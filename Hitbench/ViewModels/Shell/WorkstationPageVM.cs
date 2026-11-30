@@ -264,7 +264,14 @@ public partial class WorkstationPageVM(
             if (!IsCurrentProject(path, project, generation)) return Array.Empty<string>();
             var sources = await sampleDialog!.SelectAsync(new SamplePickerContext(path, project?.BeatmapPath), token);
             if (sources.Count == 0 || !IsCurrentProject(path, project, generation)) return Array.Empty<string>();
-            var batch = await (sampleImports ?? new SampleImportBatch(sampleFiles!)).ImportAsync(path, sources, token);
+            using var transaction = CreateSampleTransaction();
+            var batch = await (sampleImports ?? new SampleImportBatch(sampleFiles!)).ImportAsync(path, sources, token, transaction);
+            if (transaction is not null && IsCurrentProject(path, project, generation))
+            {
+                await FinishStagedImportAsync(transaction);
+                if (batch.Failures.Count > 0) ErrorMessage = string.Join(Environment.NewLine, batch.Failures);
+                return batch.ImportedFiles;
+            }
             imported.AddRange(batch.ImportedFiles); failures.AddRange(batch.Failures);
             if (imported.Count > 0)
                 await uiScheduler.InvokeAsync(() =>
@@ -623,6 +630,7 @@ public partial class WorkstationPageVM(
                     messenger.Register<OHsExportResultMessage>(this, (_, result) => ReceiveExportResult(result));
                     RegisterInstrumentMessages();
                     RegisterKeyMappingMessages();
+                    RegisterProjectSampleEditRequests();
                     RegisterSkinDefaultsMessages();
 
                 }

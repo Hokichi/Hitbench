@@ -51,6 +51,49 @@ internal sealed class ProjectSampleTransaction : IDisposable
         if (!detached) ProjectSampleRecovery.Release(storage);
     }
 
+    internal Task StageFolderIfMissingAsync(string folder, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!paths.ContainsKey(folder) && ProjectSampleRecovery.Find(projectPath, folder) is null)
+            paths.Add(folder, new(folder, null, new(folder, true, "", "")));
+        return Task.CompletedTask;
+    }
+
+    internal async Task<string> StageImportAsync(string sourcePath, CancellationToken token,
+        string? folderName = null, bool skipExisting = false, bool overwriteExisting = false)
+    {
+        var name = Path.GetFileName(sourcePath);
+        if (SampleFileNames.GetFileNameError(name) is { } error) throw new InvalidDataException(error);
+        var folder = folderName is null ? SamplePaths.Root(projectPath) : SamplePaths.ResolveFolder(projectPath, folderName);
+        var source = Path.GetFullPath(sourcePath);
+        if (string.Equals(Path.GetDirectoryName(source), folder, StringComparison.OrdinalIgnoreCase) && File.Exists(source))
+            return SamplePaths.Relative(projectPath, source);
+
+        for (long suffix = 1; ; suffix = checked(suffix + 1))
+        {
+            token.ThrowIfCancellationRequested();
+            var unique = SampleFileNames.GetUniqueCopyName(name, suffix);
+            var relative = folderName is null ? unique : folderName + "/" + unique;
+            var existing = paths.TryGetValue(relative, out var staged) ? staged.After?.Name :
+                ProjectSampleRecovery.Find(projectPath, relative);
+            if (existing is not null)
+            {
+                if (!skipExisting && !overwriteExisting) continue;
+                if (Directory.Exists(Path.Combine(folder, unique)))
+                    throw new IOException("Sample destination is a directory.");
+                if (skipExisting) return relative;
+            }
+
+            var before = await CaptureBeforeAsync(relative, token);
+            var after = await ProjectSampleRecovery.CaptureAsync(before?.Name ?? relative, source, storage, token)
+                ?? throw new FileNotFoundException("Sample no longer exists.", source);
+            if (after.IsDirectory) throw new IOException("Sample source is a directory.");
+            paths[relative] = new(relative, before, after);
+            if (folderName is not null) await StageFolderIfMissingAsync(folderName, CancellationToken.None);
+            return after.Name;
+        }
+    }
+
     private async Task StageAsync(string name, string? replacement, bool directory, CancellationToken token)
     {
         name = name.Replace('\\', '/');

@@ -51,7 +51,14 @@ public partial class WorkstationPageVM
         async Task<IReadOnlyList<string>> CopyAsync(IReadOnlyList<string> sources)
         {
             pendingPlayCancellation?.Cancel(); await playback.PauseAsync(token); RefreshPlayback();
-            var result = await (sampleImports ?? new(sampleFiles!)).ImportAsync(context.ProjectPath, sources, token);
+            using var transaction = CreateSampleTransaction();
+            var result = await (sampleImports ?? new(sampleFiles!)).ImportAsync(context.ProjectPath, sources, token, transaction);
+            if (transaction is not null && IsCurrentProject(context.ProjectPath, project, generation))
+            {
+                await FinishStagedImportAsync(transaction);
+                if (result.Failures.Count > 0) ErrorMessage = string.Join(Environment.NewLine, result.Failures);
+                return result.ImportedFiles;
+            }
             if (!IsCurrentProject(context.ProjectPath, project, generation)) return result.ImportedFiles;
             var choices = await sampleFiles!.ListAsync(context.ProjectPath, CancellationToken.None, includeSubfolders: true);
             await uiScheduler.InvokeAsync(() =>

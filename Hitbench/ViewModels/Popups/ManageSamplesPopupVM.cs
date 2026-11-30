@@ -236,6 +236,13 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
         operation = MutateAsync(async () =>
         {
             var old = entry.FileName;
+            var request = messenger.Send(new ProjectSampleEditRequestedMessage(Context, lifetime.Token)
+                { FileName = old, RenameTo = stem });
+            if (request.HasReceivedResponse)
+            {
+                if (await request.Response) { entry.IsEditing = false; ActiveEdit = null; }
+                return;
+            }
             var renamed = await files.RenameAsync(Context.ProjectPath, old, stem, lifetime.Token);
             entry.FileName = renamed; entry.IsEditing = false; ActiveEdit = null;
             await PublishAsync(old, renamed); await RefreshAsync(entry);
@@ -269,6 +276,8 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
         {
             if (!await removal.ConfirmAsync(entry.FileName, lifetime.Token)) return;
             lifetime.Token.ThrowIfCancellationRequested();
+            var request = messenger.Send(new ProjectSampleEditRequestedMessage(Context, lifetime.Token) { FileName = entry.FileName });
+            if (request.HasReceivedResponse) { await request.Response; return; }
             await files.DeleteAsync(Context.ProjectPath, entry.FileName, lifetime.Token);
             Entries.Remove(entry); MapsetEntries.Remove(entry); OnPropertyChanged(nameof(IsEmpty));
             await PublishAsync(entry.FileName); await RefreshAsync();
@@ -282,6 +291,9 @@ public sealed partial class ManageSamplesPopupVM(SampleManagementContext context
         operation = MutateAsync(async () =>
         {
             var selected = await picker.SelectAsync(new SamplePickerContext(Context.ProjectPath, Context.InitialDirectory), lifetime.Token);
+            if (selected.Count == 0) return;
+            var request = messenger.Send(new ProjectSampleEditRequestedMessage(Context, lifetime.Token) { Sources = selected.ToArray() });
+            if (request.HasReceivedResponse) { await request.Response; return; }
             var result = await imports.ImportAsync(Context.ProjectPath, selected, lifetime.Token);
             foreach (var name in result.ImportedFiles)
                 if (!Entries.Any(e => string.Equals(e.FileName, name, StringComparison.OrdinalIgnoreCase))) Entries.Add(new(name));
