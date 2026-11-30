@@ -33,7 +33,11 @@ public partial class WorkstationPageVM
             if (new[] { result.NormalPath, result.SoftPath, result.DrumPath }.Any(p => OHsHitNormalSamples.GetPathError(p) is not null))
                 throw new InvalidOperationException("Invalid hitnormal sample path.");
             if (result == current) return;
-            result.ApplyTo(project); QueueSave();
+            result.ApplyTo(project);
+            history.Record(new([ValueChange(() => OHsHitNormalConfiguration.FromProject(project),
+                value => value.ApplyTo(project), current, result)]));
+            NotifyHistoryState();
+            QueueSave();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception error) { if (!token.IsCancellationRequested && IsCurrentProject(path, project, generation)) ErrorMessage = error.Message; }

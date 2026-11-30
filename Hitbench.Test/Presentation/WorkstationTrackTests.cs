@@ -113,14 +113,17 @@ public class WorkstationTrackTests
         Assert.That(other.Addition, Is.EqualTo("None"));
         Assert.That(track.SelectedSampleFileName, Is.EqualTo("kick.wav"));
         Assert.That(audio.SampleUpdates, Has.Count.EqualTo(updates));
-        Assert.That(vm.CanUndo, Is.False);
+        Assert.That(vm.CanUndo, Is.True);
+        vm.UndoCommand.Execute(null);
+        Assert.That(track.Addition, Is.EqualTo("Soft"));
+        vm.RedoCommand.Execute(null);
         await vm.DeactivateAsync();
         vm.SetTrackAddition(track, "Normal");
         Assert.That(track.Addition, Is.EqualTo("Drum"));
     }
 
     [Test]
-    public async Task RenamingPersistsOrderedSnapshotsWithoutChangingAudioOrNodeHistory()
+    public async Task RenamingPersistsOrderedSnapshotsAndCreatesHistory()
     {
         var track = new Track { SelectedSampleFileName = "kick.wav" };
         var source = new StubWorkstationSourceService
@@ -140,7 +143,7 @@ public class WorkstationTrackTests
         vm.SetTrackName(track, "Snare");
         vm.SetTrackName(track, "");
         Assert.That(audio.SampleUpdates, Has.Count.EqualTo(audioUpdates));
-        Assert.That(vm.CanUndo, Is.False);
+        Assert.That(vm.CanUndo, Is.True);
         vm.SelectSample(track, "snare.wav");
         vm.SetTrackVolume(track, 70);
         saves.Release();

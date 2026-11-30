@@ -128,13 +128,34 @@ public partial class WorkstationPageVM
         if (!CanSelectTrackSample || !tracks.Contains(track) || string.IsNullOrWhiteSpace(fileName) ||
             sampleFiles is not null && !sampleTrackFiles.Any(name => string.Equals(name, fileName, StringComparison.OrdinalIgnoreCase))) return;
         if (!track.UsesDefaultSample && string.Equals(track.SelectedSampleFileName, fileName, StringComparison.OrdinalIgnoreCase)) return;
-        track.UsesDefaultSample = false;
-        track.SelectedSampleFileName = sampleTrackFiles.FirstOrDefault(name =>
+        var selected = sampleTrackFiles.FirstOrDefault(name =>
             string.Equals(name, fileName, StringComparison.OrdinalIgnoreCase)) ?? fileName;
-        foreach (var sample in track.Samples) sample.FileName = track.SelectedSampleFileName;
+        if (!ChangeTrackSample(track, selected, useDefault: false)) return;
         RefreshDefaultTrackState();
         QueuePlaybackUpdate();
         QueueSave();
+    }
+
+    private bool ChangeTrackSample(Track track, string? selected, bool useDefault)
+    {
+        var settings = (track.SelectedSampleFileName, track.UsesDefaultSample);
+        var next = (selected, useDefault);
+        var replacement = selected ?? string.Empty;
+        var changes = new List<ProjectHistoryChange>
+        {
+            ValueChange(() => (track.SelectedSampleFileName, track.UsesDefaultSample),
+                value => (track.SelectedSampleFileName, track.UsesDefaultSample) = value, settings, next)
+        };
+        foreach (var node in track.Samples)
+            if (node.FileName != replacement)
+                changes.Add(ValueChange(() => node.FileName, value => node.FileName = value, node.FileName, replacement));
+        var entry = new ProjectHistoryEntry(changes);
+        if (!history.CanRetain(entry.EstimatedBytes))
+            return RejectPaste("There is too much sample history to record the edit.");
+        (track.SelectedSampleFileName, track.UsesDefaultSample) = next;
+        foreach (var node in track.Samples) node.FileName = replacement;
+        history.Record(entry);
+        return true;
     }
 
     private void RecordTrackSetting<T>(Func<T> read, Action<T> write, T before, T after)
@@ -195,7 +216,9 @@ public partial class WorkstationPageVM
     {
         if (track is InstrumentalTrack) return;
         if (!CanEditTracks || !tracks.Contains(track) || !Enum.IsDefined(value) || track.SampleType == value) return;
+        var before = track.SampleType;
         track.SampleType = value;
+        RecordTrackSetting(() => track.SampleType, next => track.SampleType = next, before, value);
         RefreshDefaultTrackState(); if (track.UsesDefaultSample) QueuePlaybackUpdate(); QueueSave();
     }
 
@@ -203,7 +226,9 @@ public partial class WorkstationPageVM
     {
         if (track is InstrumentalTrack) return;
         if (!CanEditTracks || !tracks.Contains(track) || !Track.AdditionOptions.Contains(value) || track.Addition == value) return;
+        var before = track.Addition;
         track.Addition = value;
+        RecordTrackSetting(() => track.Addition, next => track.Addition = next, before, value);
         RefreshDefaultTrackState(); if (track.UsesDefaultSample) QueuePlaybackUpdate(); QueueSave();
     }
 
@@ -212,10 +237,49 @@ public partial class WorkstationPageVM
         if (!CanEditTracks || !CanInteractWithTrack(track)) return;
         var next = Math.Clamp(volume, 5, 200);
         if (track.Volume == next) return;
+        var before = track.Volume;
         track.Volume = next;
         QueuePlaybackUpdate();
-        QueueSave();
+        if (!ReferenceEquals(volumeEditTrack, track))
+        {
+            RecordTrackSetting(() => track.Volume, value => track.Volume = value, before, next);
+            QueueSave();
+        }
         instrumentRevision++; PublishInstrumentSnapshot();
+    }
+
+    private Track? volumeEditTrack;
+    private int volumeEditStart;
+
+    internal bool BeginTrackVolumeEdit(Track track)
+    {
+        if (volumeEditTrack is not null || !CanEditTracks || !CanInteractWithTrack(track)) return false;
+        volumeEditTrack = track;
+        volumeEditStart = track.Volume;
+        NotifyHistoryState();
+        return true;
+    }
+
+    internal void EndTrackVolumeEdit(Track track, bool commit)
+    {
+        if (!ReferenceEquals(volumeEditTrack, track)) return;
+        volumeEditTrack = null;
+        if (track.Volume != volumeEditStart)
+        {
+            if (commit)
+            {
+                RecordTrackSetting(() => track.Volume, value => track.Volume = value, volumeEditStart, track.Volume);
+                QueueSave();
+            }
+            else
+            {
+                track.Volume = volumeEditStart;
+                instrumentRevision++;
+                NotifyTrackPresentation();
+                QueuePlaybackUpdate();
+            }
+        }
+        NotifyHistoryState();
     }
 
     private Track? selectedTrack;

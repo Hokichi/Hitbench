@@ -149,21 +149,27 @@ public class WorkstationNodePasteTests
         if (reason == "grid") { vm.Project!.UninheritedPoints = TimingTestData.Replace(vm.Project!.UninheritedPoints, [11000], true); vm.Project.UninheritedPoints = TimingTestData.Replace(vm.Project.UninheritedPoints, [120], false); }
         var selected = vm.SelectedSamples.ToArray(); var before = vm.Tracks.SelectMany(t => t.Samples).ToArray();
         var revision = vm.SamplesRevision;
+        var couldUndo = vm.CanUndo;
         Assert.That(await vm.PasteCopiedNodesAsync(), Is.False);
         Assert.That(vm.Tracks.SelectMany(t => t.Samples), Is.EqualTo(before));
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(selected));
-        Assert.That(vm.SamplesRevision, Is.EqualTo(revision)); Assert.That(vm.CanUndo, Is.False);
+        Assert.That(vm.SamplesRevision, Is.EqualTo(revision)); Assert.That(vm.CanUndo, Is.EqualTo(couldUndo));
     }
 
     [Test]
-    public async Task PasteAndRedoFollowCurrentTrackSample()
+    public async Task SampleSwitchAfterUndoDiscardsPastedNodeRedo()
     {
         vm.SelectNode(source, node, false); vm.CopySelectedNodes(); vm.SelectSample(source, "b.wav");
         await vm.SeekCommand.ExecuteAsync(TimeSpan.FromMilliseconds(3000));
         Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
         var copy = vm.SelectedSamples.Single(); Assert.That(copy.FileName, Is.EqualTo("b.wav"));
-        vm.UndoCommand.Execute(null); vm.SelectSample(source, "a.wav"); vm.RedoCommand.Execute(null);
-        Assert.That(copy.FileName, Is.EqualTo("a.wav"));
+        vm.UndoCommand.Execute(null);
+        Assert.That(vm.CanRedo, Is.True);
+        vm.SelectSample(source, "a.wav");
+        Assert.That(vm.CanRedo, Is.False);
+        vm.RedoCommand.Execute(null);
+        Assert.That(source.Samples, Does.Not.Contain(copy));
+        Assert.That(source.SelectedSampleFileName, Is.EqualTo("a.wav"));
     }
 
     [TestCase("none")]

@@ -48,6 +48,23 @@ public class WorkstationHistoryTests
     }
 
     [Test]
+    public async Task DeletedTrackRestoresItsEarlierEdit()
+    {
+        Assert.That(vm.PlaceSample(first, 125), Is.True);
+        var sample = first.Samples.Single();
+        await vm.RemoveTrackCommand.ExecuteAsync(first);
+        Assert.That(vm.Tracks, Is.EqualTo(new[] { second }));
+        vm.UndoCommand.Execute(null);
+        Assert.That(vm.Tracks, Is.EqualTo(new[] { first, second }));
+        Assert.That(first.Samples, Is.EqualTo(new[] { sample }));
+        vm.UndoCommand.Execute(null);
+        Assert.That(first.Samples, Is.Empty);
+        vm.RedoCommand.Execute(null);
+        vm.RedoCommand.Execute(null);
+        Assert.That(vm.Tracks, Is.EqualTo(new[] { second }));
+    }
+
+    [Test]
     public void GlobalChronologyIgnoresTrackFocus()
     {
         Assert.That(vm.CanUndo, Is.False);
@@ -132,43 +149,72 @@ public class WorkstationHistoryTests
     [Test]
     public async Task ExcludedEditsDoNotCreateHistoryOrClearRedo()
     {
-        vm.SetTrackVolume(first, 70);
-        vm.SelectSample(first, "b.wav");
-        vm.AddSampleTrackCommand.Execute(null);
         Assert.That(vm.CanUndo, Is.False);
         vm.PlaceSample(first, 125);
         vm.UndoCommand.Execute(null);
-        vm.SelectSample(first, "a.wav");
-        vm.SetTrackVolume(first, 40);
+        vm.SetTrackMuted(first, true);
+        vm.SetTrackCollapsed(first, true);
         vm.ZoomInCommand.Execute(null);
         vm.IncreaseSubdivisionCommand.Execute(null);
         await vm.SeekCommand.ExecuteAsync(TimeSpan.FromMilliseconds(250));
         await vm.PlayPauseCommand.ExecuteAsync(null);
         await vm.StopCommand.ExecuteAsync(null);
-        Assert.That(await vm.ImportSamplesAsync(), Is.EqualTo(new[] { "a.wav" }));
-        vm.AddSampleTrackCommand.Execute(null);
+        Assert.That(first.IsTrackMuted, Is.True);
+        Assert.That(first.IsCollapsed, Is.True);
         Assert.That(vm.CanUndo, Is.False);
         Assert.That(vm.CanRedo, Is.True);
         vm.RedoCommand.Execute(null);
         Assert.That(first.Samples.Single().Timestamp, Is.EqualTo(125));
-        Assert.That(first.Volume, Is.EqualTo(40));
+        Assert.That(first.IsTrackMuted, Is.True);
+        Assert.That(first.IsCollapsed, Is.True);
     }
 
     [Test]
-    public void RestorationUsesCurrentSampleSelection()
+    public void TrackSampleSwitchRestoresExactNodeReferences()
     {
         vm.PlaceSample(first, 125);
         var node = first.Samples.Single();
-        vm.RemoveSample(first, node);
         vm.SelectSample(first, "b.wav");
         vm.UndoCommand.Execute(null);
         Assert.That(first.Samples.Single(), Is.SameAs(node));
+        Assert.That(node.FileName, Is.EqualTo("a.wav"));
+        Assert.That(first.SelectedSampleFileName, Is.EqualTo("a.wav"));
+        vm.RedoCommand.Execute(null);
         Assert.That(node.FileName, Is.EqualTo("b.wav"));
-        Assert.That(node.Timestamp, Is.EqualTo(125));
     }
 
     [Test]
-    public async Task TrackRemovalPrunesOnlyItsEntries()
+    public void TrackVolumeCreatesOneEntryPerGesture()
+    {
+        Assert.That(vm.BeginTrackVolumeEdit(first), Is.True);
+        vm.SetTrackVolume(first, 90);
+        vm.SetTrackVolume(first, 60);
+        Assert.That(vm.CanUndo, Is.False);
+        vm.EndTrackVolumeEdit(first, commit: true);
+        vm.UndoCommand.Execute(null);
+        Assert.That(first.Volume, Is.EqualTo(100));
+        Assert.That(vm.CanUndo, Is.False);
+        Assert.That(vm.BeginTrackVolumeEdit(first), Is.True);
+        vm.SetTrackVolume(first, 40);
+        vm.EndTrackVolumeEdit(first, commit: false);
+        Assert.That(first.Volume, Is.EqualTo(100));
+        Assert.That(vm.CanRedo, Is.True);
+        vm.RedoCommand.Execute(null);
+        Assert.That(first.Volume, Is.EqualTo(60));
+    }
+
+    [Test]
+    public void TrackVolumeReplaysCommittedValues()
+    {
+        vm.SetTrackVolume(first, 70);
+        vm.UndoCommand.Execute(null);
+        Assert.That(first.Volume, Is.EqualTo(100));
+        vm.RedoCommand.Execute(null);
+        Assert.That(first.Volume, Is.EqualTo(70));
+    }
+
+    [Test]
+    public async Task NewTrackRemovalClearsRedoAndRetainsEarlierEntries()
     {
         vm.PlaceSample(first, 125);
         vm.PlaceSample(second, 250);
@@ -178,14 +224,17 @@ public class WorkstationHistoryTests
         vm.UndoCommand.Execute(null);
         await vm.RemoveTrackCommand.ExecuteAsync(first);
         Assert.That(vm.Tracks, Does.Not.Contain(first));
+        Assert.That(vm.CanRedo, Is.False);
+        vm.UndoCommand.Execute(null);
+        Assert.That(vm.Tracks, Does.Contain(first));
+        Assert.That(second.Samples.Single().Timestamp, Is.EqualTo(250));
         vm.UndoCommand.Execute(null);
         Assert.That(second.Samples, Is.Empty);
-        Assert.That(vm.CanUndo, Is.False);
+        Assert.That(first.Samples.Single().Timestamp, Is.EqualTo(125));
         vm.RedoCommand.Execute(null);
+        vm.RedoCommand.Execute(null);
+        Assert.That(vm.Tracks, Does.Not.Contain(first));
         Assert.That(second.Samples.Single().Timestamp, Is.EqualTo(250));
-        vm.RedoCommand.Execute(null);
-        Assert.That(second.Samples.Select(n => n.Timestamp), Is.EqualTo(new[] { 250, 500 }));
-        Assert.That(vm.CanRedo, Is.False);
     }
 
     [TestCase(false)]

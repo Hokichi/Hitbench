@@ -25,8 +25,7 @@ public partial class WorkstationPageVM
     {
         if (!CanSelectTrackSample || !tracks.Contains(track) || !IsDefaultSampleAvailable(track)) return false;
         if (track.UsesDefaultSample) return true;
-        track.UsesDefaultSample = true; track.SelectedSampleFileName = null;
-        foreach (var sample in track.Samples) sample.FileName = string.Empty;
+        if (!ChangeTrackSample(track, null, useDefault: true)) return false;
         RefreshDefaultTrackState(); QueuePlaybackUpdate(); QueueSave(); return true;
     }
     private void RefreshDefaultTrackState()

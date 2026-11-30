@@ -12,7 +12,7 @@ public partial class WorkstationPageVM
     private bool replayingHistory;
 
     private bool CanReplayHistory => CanEditTracks && !replayingHistory && !IsNodeDragActive && !IsNodeEditBusy &&
-        !folderRenamesActive && !IsInstrumentalTransportBlocked && !importBusy && !removalBusy && !trackAppearancePending && !IsTrackRenamePending;
+        !folderRenamesActive && !IsInstrumentalTransportBlocked && !importBusy && !removalBusy && !trackAppearancePending && !IsTrackRenamePending && volumeEditTrack is null;
 
     public bool CanUndo => CanReplayHistory && history.Peek(false) is not null;
     public bool CanRedo => CanReplayHistory && history.Peek(true) is not null;
@@ -169,6 +169,7 @@ public partial class WorkstationPageVM
         await instrumentHistoryReplay;
         await pendingNoteHistoryCommit;
         if (ResnapAllSamplesCommand.ExecutionTask is { } resnap) await resnap;
+        if (volumeEditTrack is { } edited) EndTrackVolumeEdit(edited, commit: false);
     }
 
     private void NotifyHistoryState()

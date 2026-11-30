@@ -135,6 +135,8 @@ public partial class OHsWorkstationTrackRow : UserControl
         RefreshConfiguredAppearance();
         RefreshTrackAuditionControls(this);
         RefreshTrackSamplePresentation();
+        if (trackVolumeSlider is { } slider && volumeGestureTrack is null)
+            OnVolumeSliderLoaded(slider, new RoutedEventArgs());
     }
     public IInputElement? GetRemovalFocusTarget() => FindVisualChild<OHsTrackIdentityButton>(this);
     public bool HasExpandedControlFocus(DependencyObject? origin)
@@ -233,14 +235,79 @@ public partial class OHsWorkstationTrackRow : UserControl
         e.Handled = true;
     }
 
+    private Slider? trackVolumeSlider;
+    private Track? volumeGestureTrack;
+    private WorkstationPageVM? volumeGestureOwner;
+
     private void OnVolumeSliderLoaded(object sender, RoutedEventArgs e)
     {
-        if (sender is Slider slider && slider.DataContext is Track track)
+        if (sender is not Slider slider || slider.DataContext is not Track track) return;
+        if (!ReferenceEquals(trackVolumeSlider, slider))
         {
-            slider.Tag = true;
-            slider.Value = track.Volume;
-            slider.Tag = false;
+            if (trackVolumeSlider is { } previous)
+            {
+                FinishVolumeGesture(commit: false);
+                previous.RemoveHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(OnVolumeDragStarted));
+                previous.RemoveHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(OnVolumeDragCompleted));
+                previous.PreviewKeyDown -= OnVolumeKeyDown;
+                previous.PreviewKeyUp -= OnVolumeKeyUp;
+                previous.LostKeyboardFocus -= OnVolumeFocusLost;
+                previous.Unloaded -= OnVolumeUnloaded;
+            }
+            trackVolumeSlider = slider;
+            slider.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(OnVolumeDragStarted), true);
+            slider.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(OnVolumeDragCompleted), true);
+            slider.PreviewKeyDown += OnVolumeKeyDown;
+            slider.PreviewKeyUp += OnVolumeKeyUp;
+            slider.LostKeyboardFocus += OnVolumeFocusLost;
+            slider.Unloaded += OnVolumeUnloaded;
         }
+        if (volumeGestureTrack is not null && !ReferenceEquals(volumeGestureTrack, track))
+            FinishVolumeGesture(commit: false);
+        slider.Tag = true;
+        slider.SetCurrentValue(Slider.ValueProperty, (double)track.Volume);
+        slider.Tag = false;
+    }
+
+    private void OnVolumeDragStarted(object sender, DragStartedEventArgs e) => StartVolumeGesture(sender);
+    private void OnVolumeDragCompleted(object sender, DragCompletedEventArgs e) => FinishVolumeGesture(!e.Canceled);
+    private void OnVolumeFocusLost(object sender, KeyboardFocusChangedEventArgs e) => FinishVolumeGesture(commit: true);
+    private void OnVolumeUnloaded(object sender, RoutedEventArgs e) => FinishVolumeGesture(commit: false);
+
+    private static bool IsVolumeKey(Key key) => key is Key.Left or Key.Right or Key.Up or Key.Down or
+        Key.PageUp or Key.PageDown or Key.Home or Key.End;
+
+    private void OnVolumeKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && volumeGestureTrack is not null)
+        {
+            FinishVolumeGesture(commit: false);
+            e.Handled = true;
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.None && IsVolumeKey(e.Key))
+            StartVolumeGesture(sender);
+    }
+
+    private void OnVolumeKeyUp(object sender, KeyEventArgs e)
+    {
+        if (IsVolumeKey(e.Key)) FinishVolumeGesture(commit: true);
+    }
+
+    private void StartVolumeGesture(object sender)
+    {
+        if (volumeGestureTrack is not null || sender is not Slider { DataContext: Track track } ||
+            ViewModel is not { } owner || !owner.BeginTrackVolumeEdit(track)) return;
+        volumeGestureTrack = track;
+        volumeGestureOwner = owner;
+    }
+
+    private void FinishVolumeGesture(bool commit)
+    {
+        if (volumeGestureTrack is not { } track) return;
+        var owner = volumeGestureOwner;
+        volumeGestureTrack = null;
+        volumeGestureOwner = null;
+        owner?.EndTrackVolumeEdit(track, commit);
     }
 
     private void OnVolumeValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -266,6 +333,8 @@ public partial class OHsWorkstationTrackRow : UserControl
     private void UpdateMissingSampleCue(ComboBox selector, Track track)
     {
         RefreshTrackSamplePresentation();
+        if (trackVolumeSlider is { } slider && volumeGestureTrack is null)
+            OnVolumeSliderLoaded(slider, new RoutedEventArgs());
     }
 
     private void OnTrackAuditionLoaded(object sender, RoutedEventArgs e)
