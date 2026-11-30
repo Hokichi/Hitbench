@@ -85,7 +85,7 @@ public partial class WorkstationPageVM(
     [ObservableProperty] private ProjectLoadPhase loadPhase = ProjectLoadPhase.PreparingData;
     public int LoadGeneration => loadGeneration;
     public bool IsLoading => LoadPhase is ProjectLoadPhase.PreparingData or ProjectLoadPhase.AwaitingPresentation;
-    public bool IsInteractionReady => LoadPhase == ProjectLoadPhase.Ready && !deactivated && !IsReturning && !reloadingSamples && !IsExporting && !IsRefreshingSkinDefaults && !hitNormalBusy && !IsMidiImportBusy;
+    public bool IsInteractionReady => LoadPhase == ProjectLoadPhase.Ready && !deactivated && !IsReturning && !reloadingSamples && !IsExporting && !IsRefreshingSkinDefaults && !hitNormalBusy && !IsMidiImportBusy && !stagingNoteHistory && !replayingHistory;
     public bool CanGoBack => !deactivated && !IsReturning;
     public bool ShowStatusOverlay => IsLoading || IsSavingForReturn;
     public string StatusText => IsSavingForReturn ? "Saving..." : "Loading Project...";
@@ -132,8 +132,9 @@ public partial class WorkstationPageVM(
         CommitPendingZoom();
         await DrainProjectSaveQueueAsync();
         await SettleInstrumentalFoldersAsync();
+        await SettleHistoryReplayAsync();
         sampleSession = Guid.NewGuid();
-        ClearInstrumentalHistories(); instrumentIds.Clear(); instrumentNoteIds.Clear(); instrumentEventIds.Clear(); instrumentRevision=0;
+        instrumentIds.Clear(); instrumentNoteIds.Clear(); detachedInstrumentNotes.Clear(); instrumentEventIds.Clear(); instrumentRevision=0;
         ResetNodeEditing();
         history.Clear();
         NotifyHistoryState();
@@ -170,7 +171,8 @@ public partial class WorkstationPageVM(
         await SettleControlPointsAsync();
         await SettleWorkstationDrawersAsync();
         await SettleInstrumentalFoldersAsync();
-        deactivated = true; ClearInstrumentalHistories();
+        await SettleHistoryReplayAsync();
+        deactivated = true;
         ResetNodeEditing();
         history.Clear();
         NotifyHistoryState();
@@ -377,6 +379,7 @@ public partial class WorkstationPageVM(
                 if (activeImport is not null) await WaitForReturnAsync(activeImport);
                 if (activeRemoval is not null) await WaitForReturnAsync(activeRemoval);
                 if (activeNodeEdit is not null) await WaitForReturnAsync(activeNodeEdit);
+                await WaitForReturnAsync(SettleHistoryReplayAsync());
                 await WaitForReturnAsync(playbackUpdates);
                 QueueSave(CommitPendingZoom(false));
                 await WaitForReturnAsync(AwaitProjectSavesAsync());
@@ -578,7 +581,7 @@ public partial class WorkstationPageVM(
             token.ThrowIfCancellationRequested();
 
             var addedOffsetControlPoint = false;
-            var resnapped = false;
+            Task<bool>? loadResnap = null;
             await CommitAsync(generation, token, () =>
             {
                 audioService.Open(source.AudioPath);
@@ -605,10 +608,9 @@ public partial class WorkstationPageVM(
                 InitializeLoadedTracks(source.Project);
                 if (resnapSampleChoices is not null)
                     RefreshAvailableSamples(resnapSampleChoices);
-                if (shouldResnap)
-                    resnapped = ResnapAllSampleNodesCore(duringLoad: true);
                 InitializeControlPoints();
-                PublishControlPointTimeline(queuePlayback: false);
+                if (shouldResnap)
+                    loadResnap = ResnapAllSampleNodesCoreAsync(duringLoad: true);
                 if (messenger is not null)
                 {
                     messenger.UnregisterAll(this);
@@ -625,6 +627,8 @@ public partial class WorkstationPageVM(
                 }
             });
             token.ThrowIfCancellationRequested();
+            var resnapped = loadResnap is not null && await loadResnap;
+            await CommitAsync(generation, token, () => PublishControlPointTimeline(queuePlayback: false));
             await playback.ConfigureAsync(markerClock, waveform.Duration, token);
             if (sampleFiles is not null && resnapSampleChoices is null)
             {

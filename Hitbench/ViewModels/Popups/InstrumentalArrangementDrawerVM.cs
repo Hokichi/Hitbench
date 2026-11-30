@@ -123,7 +123,7 @@ public sealed partial class InstrumentalArrangementDrawerVM : ObservableObject
             ErrorMessage = m.Error;
             var key = auditionKey; auditionKey = null;
             if (m.Changed && m.Error is null && key is not null && ShouldInstTracksAutoPlay) previewCompletion = PreviewKeyAsync(key, previewLifetime.Token);
-            if (m.Error is null) SetNoteSelection(m.SelectedNoteIds ?? (m.SelectedNoteId is {} id ? new[] { id } : Array.Empty<Guid>()), m.SelectedNoteId);
+            if (m.Error is null && !m.PreserveSelection) SetNoteSelection(m.SelectedNoteIds ?? (m.SelectedNoteId is {} id ? new[] { id } : Array.Empty<Guid>()), m.SelectedNoteId);
         }));
         messenger.Register<InstrumentalSaveStateChangedMessage>(this, (_, m) => Schedule(() =>
         {

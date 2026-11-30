@@ -105,9 +105,7 @@ public partial class WorkstationPageVM
             tracks.Remove(track);
             NotifyTrackPresentation(); NotifyTrackAuditionState();
             if (wasSelected) SelectedTrack = tracks.Count == 0 ? null : tracks[Math.Min(removedIndex, tracks.Count - 1)];
-            history.RemoveTrack(track);
-            if (track is InstrumentalTrack instrument && instrumentHistories.Remove(instrument, out var retainedHistory))
-            { retainedHistory.Changed -= PublishInstrumentSnapshot; retainedHistory.Clear(); }
+            history.PruneTrack(track);
             PruneNodeSelection();
             NotifyHistoryState();
             QueuePlaybackUpdate();
@@ -158,7 +156,7 @@ public partial class WorkstationPageVM
             Timestamp = (int)Math.Round(leftBoundaryMilliseconds, MidpointRounding.AwayFromZero)
         };
         track.Samples.Add(sample);
-        history.RecordPlacement(track, sample, track.Samples.Count - 1);
+        RecordNodeHistory([new(track, sample, track.Samples.Count - 1, NodeHistoryOperation.Placement)]);
         PublishNodeChange();
         SelectNode(track, sample, false);
         return true;
@@ -170,7 +168,7 @@ public partial class WorkstationPageVM
         var index = track.Samples.FindIndex(node => ReferenceEquals(node, sample));
         if (index < 0) return false;
         track.Samples.RemoveAt(index);
-        history.RecordRemoval(track, sample, index);
+        RecordNodeHistory([new(track, sample, index, NodeHistoryOperation.Removal)]);
         PublishNodeChange();
         return true;
     }

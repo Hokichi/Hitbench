@@ -6,31 +6,16 @@ using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.Services.FileSystem;
+using Hitbench.Services.ProjectHistory;
 using System.IO;
 
 namespace Hitbench.ViewModels.Shell;
 
 public partial class WorkstationPageVM
 {
-    private readonly Dictionary<InstrumentalTrack, InstrumentalNoteHistoryManager> instrumentHistories = [];
-    private readonly InstrumentalHistoryBudget instrumentalHistoryBudget = new();
-    private InstrumentalNoteHistoryManager InstrumentHistory(InstrumentalTrack track)
-    {
-        if (!instrumentHistories.TryGetValue(track, out var value))
-        {
-            instrumentHistories[track] = value = new(instrumentalHistoryBudget);
-            value.Changed += PublishInstrumentSnapshot;
-        }
-        return value;
-    }
-    private void ClearInstrumentalHistories()
-    {
-        foreach (var manager in instrumentHistories.Values)
-        { manager.Changed -= PublishInstrumentSnapshot; manager.Clear(); }
-        instrumentHistories.Clear();
-    }
     private readonly Dictionary<InstrumentalTrack, Guid> instrumentIds = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<InstrumentalNote, Guid> instrumentNoteIds = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Guid, WeakReference<InstrumentalNote>> detachedInstrumentNotes = new();
     private readonly Dictionary<Guid, long> instrumentEventIds = [];
     private long InstrumentEventId(Guid id)
     { if (!instrumentEventIds.TryGetValue(id, out var value)) instrumentEventIds[id] = value = nextSampleEventId++; return value; }
@@ -53,7 +38,7 @@ public partial class WorkstationPageVM
         track.Notes.Select(n => new InstrumentalNoteSnapshot(InstrumentNoteId(n), n.Key, n.Timestamp, n.IsReadOnly)).ToArray();
     private InstrumentalTrackSnapshot InstrumentSnapshot(InstrumentalTrack track, InstrumentalTrackContext context) =>
         new(context, track.Name, track.Volume, track.KeyFiles, NoteSnapshots(track), sampleFiles is null ? null : availableSamples.ToArray(), instrumentRevision, track.FolderName,
-            tracks.OfType<InstrumentalTrack>().Where(t => t != track && t.FolderName.Length > 0).Select(t => t.FolderName).ToArray(), InstrumentHistory(track).CanUndo, InstrumentHistory(track).CanRedo, tracks.IndexOf(track), track.Color);
+            tracks.OfType<InstrumentalTrack>().Where(t => t != track && t.FolderName.Length > 0).Select(t => t.FolderName).ToArray(), CanUndo, CanRedo, tracks.IndexOf(track), track.Color);
     private void PublishInstrumentSnapshot()
     {
         if (activeInstrumentContext is { } context && ActiveInstrument(context) is { } track)
@@ -82,13 +67,10 @@ public partial class WorkstationPageVM
             if (m.ExpectedRevision != instrumentRevision) { InstrumentResult(m.Context, m.RequestId, false, null, "Notes changed. Retry the edit."); return; }
             CommitInstrumentNotes(track, m.Context, m.RequestId, m.DesiredNotes, m.AffectedNoteIds);
         });
-        messenger.Register<ReplayInstrumentalNoteHistoryRequestedMessage>(this, (_, m) =>
+        messenger.Register<ReplayInstrumentalNoteHistoryRequestedMessage>(this, (_, message) =>
         {
-            if (ActiveInstrument(m.Context) is not { } track) return;
-            var history = InstrumentHistory(track); IReadOnlyList<Guid> selected;
-            var changed = m.Redo ? history.Redo(NoteSnapshots(track), notes => TryApplyInstrumentNotes(track, notes), out selected)
-                : history.Undo(NoteSnapshots(track), notes => TryApplyInstrumentNotes(track, notes), out selected);
-            PublishInstrumentTransaction(m.Context, m.RequestId, changed, selected, changed ? null : "No valid note history to replay.");
+            if (ActiveInstrument(message.Context) is { } track && !replayingHistory)
+                instrumentHistoryReplay = ReplayInstrumentHistoryAsync(message, track);
         });
         messenger.Register<PlaceInstrumentalNoteRequestedMessage>(this, (_, m) => PlaceInstrumentNote(m));
         messenger.Register<MoveInstrumentalNoteRequestedMessage>(this, (_, m) => MoveInstrumentNote(m));
@@ -96,6 +78,22 @@ public partial class WorkstationPageVM
         messenger.Register<InstrumentalEditorReadyMessage>(this, (_, m) =>
         { if (ActiveInstrument(m.Context) is not null) { PublishInstrumentSnapshot(); PublishInstrumentSaveState(); PublishInstrumentTimeline(); } });
     }
+    private Task instrumentHistoryReplay = Task.CompletedTask;
+
+    private async Task ReplayInstrumentHistoryAsync(ReplayInstrumentalNoteHistoryRequestedMessage message, InstrumentalTrack track)
+    {
+        var entry = await ReplayProjectEditAsync(message.Redo);
+        if (ActiveInstrument(message.Context) != track) return;
+        var noteIds = track.Notes.Select(InstrumentNoteId).ToHashSet();
+        var edits = entry?.Changes.Where(change => ReferenceEquals(change.Track, track) &&
+            change.AffectedNoteIds is not null).ToArray() ?? [];
+        var selected = edits.SelectMany(change => change.AffectedNoteIds!)
+            .Where(noteIds.Contains).Distinct().ToArray();
+        messenger?.Send(new InstrumentalEditResultMessage(message.Context, message.RequestId, entry is not null,
+            selected.Length > 0 ? selected[0] : null, entry is null ? "No project edit to replay." : null)
+        { SelectedNoteIds = Array.AsReadOnly(selected), PreserveSelection = edits.Length == 0 });
+    }
+
     private bool CanViewArrangement(InstrumentalTrack? track) =>
         CanOpenInstrumentalEditor && track is not null && tracks.Contains(track);
     [RelayCommand(CanExecute = nameof(CanViewArrangement), AllowConcurrentExecutions = true)]
@@ -299,10 +297,10 @@ public partial class WorkstationPageVM
     }
     private void InstrumentResult(InstrumentalTrackContext context, Guid request, bool changed, Guid? selected, string? error = null)
     {
-        if (changed) { instrumentRevision++; QueueSave(); QueuePlaybackUpdate(); PublishInstrumentSnapshot(); NotifyHistoryState(); }
+        if (changed) { instrumentRevision++; QueueSave(); QueuePlaybackUpdate(); NotifyHistoryState(); }
         messenger?.Send(new InstrumentalEditResultMessage(context, request, changed, selected, error));
     }
-    private bool TryApplyInstrumentNotes(InstrumentalTrack track, IReadOnlyList<InstrumentalNoteSnapshot> desired)
+    private bool CanApplyInstrumentNotes(InstrumentalTrack track, IReadOnlyList<InstrumentalNoteSnapshot> desired)
     {
         if (IsMidiImportBusy || Waveform is null || desired.Any(n => n.Id == Guid.Empty || !InstrumentalKeys.TryGetIndex(n.Key, out _)) || desired.Select(n => n.Id).Distinct().Count() != desired.Count) return false;
         var before = NoteSnapshots(track).ToDictionary(n => n.Id);
@@ -310,25 +308,99 @@ public partial class WorkstationPageVM
         if (protectedNotes.Any(n => !desired.Contains(n)) || desired.Any(n =>
             (n.IsReadOnly || n.Timestamp < 0 || n.Timestamp >= Waveform.Duration.TotalMilliseconds) &&
             (!before.TryGetValue(n.Id, out var oldNote) || n != oldNote))) return false;
-        var replacement = desired.Select(n => new InstrumentalNote { Key = n.Key, Timestamp = n.Timestamp, IsReadOnly = n.IsReadOnly }).ToArray();
-        var old = track.Notes.ToArray();
-        var desiredIds = desired.Select(n => n.Id).ToHashSet();
+        return !desired.Any(note => note.Timestamp < 0 && !note.IsReadOnly) &&
+            desired.Select(note => (note.Key, note.Timestamp)).Distinct().Count() == desired.Count;
+    }
+
+    private bool TryApplyInstrumentNotes(InstrumentalTrack track, IReadOnlyList<InstrumentalNoteSnapshot> desired)
+    {
+        if (!CanApplyInstrumentNotes(track, desired)) return false;
+        var old = track.Notes.ToDictionary(InstrumentNoteId);
+        var desiredIds = desired.Select(note => note.Id).ToHashSet();
+        var replacement = new InstrumentalNote[desired.Count];
+        for (var index = 0; index < desired.Count; index++)
+        {
+            var snapshot = desired[index];
+            if (!old.TryGetValue(snapshot.Id, out var note) &&
+                (!detachedInstrumentNotes.TryGetValue(snapshot.Id, out var retained) || !retained.TryGetTarget(out note)))
+                note = new InstrumentalNote();
+            note.Key = snapshot.Key;
+            note.Timestamp = snapshot.Timestamp;
+            note.IsReadOnly = snapshot.IsReadOnly;
+            replacement[index] = note;
+        }
         if (!track.TryReplaceNotes(replacement)) return false;
-        foreach (var note in old) { var id = InstrumentNoteId(note); instrumentNoteIds.Remove(note); if (!desiredIds.Contains(id)) instrumentEventIds.Remove(id); }
-        for (var i = 0; i < replacement.Length; i++) instrumentNoteIds[replacement[i]] = desired[i].Id;
+        foreach (var (id, note) in old)
+        {
+            if (desiredIds.Contains(id)) continue;
+            instrumentNoteIds.Remove(note);
+            instrumentEventIds.Remove(id);
+            detachedInstrumentNotes[id] = new(note);
+        }
+        if (detachedInstrumentNotes.Count > 4096)
+            foreach (var id in detachedInstrumentNotes.Where(pair => !pair.Value.TryGetTarget(out _)).Select(pair => pair.Key).ToArray())
+                detachedInstrumentNotes.Remove(id);
+        for (var index = 0; index < replacement.Length; index++)
+        {
+            instrumentNoteIds[replacement[index]] = desired[index].Id;
+            detachedInstrumentNotes.Remove(desired[index].Id);
+        }
         return true;
     }
-    private void CommitInstrumentNotes(InstrumentalTrack track, InstrumentalTrackContext context, Guid request, IReadOnlyList<InstrumentalNoteSnapshot> desired, IReadOnlyList<Guid> affected)
+    private Task pendingNoteHistoryCommit = Task.CompletedTask;
+    private bool stagingNoteHistory;
+
+    private void CommitInstrumentNotes(InstrumentalTrack track, InstrumentalTrackContext context, Guid request,
+        IReadOnlyList<InstrumentalNoteSnapshot> desired, IReadOnlyList<Guid> affected)
+    {
+        if (stagingNoteHistory || replayingHistory) return;
+        pendingNoteHistoryCommit = CommitInstrumentNotesAsync(track, context, request, desired, affected);
+    }
+
+    private async Task CommitInstrumentNotesAsync(InstrumentalTrack track, InstrumentalTrackContext context, Guid request,
+        IReadOnlyList<InstrumentalNoteSnapshot> desired, IReadOnlyList<Guid> affected)
     {
         var before = NoteSnapshots(track);
         if (before.SequenceEqual(desired)) { PublishInstrumentTransaction(context, request, false, affected, null); return; }
-        if (!TryApplyInstrumentNotes(track, desired)) { PublishInstrumentTransaction(context, request, false, [], "Choose valid notes inside the song without overlapping key/time pairs."); return; }
-        InstrumentHistory(track).Record(before, desired, affected);
-        PublishInstrumentTransaction(context, request, true, affected, null);
+        ProjectHistoryChange? change = null;
+        try
+        {
+            var preparation = PrepareNoteHistoryAsync(track, before, desired, affected);
+            stagingNoteHistory = !preparation.IsCompleted;
+            if (stagingNoteHistory) NotifyEditingState();
+            change = await preparation;
+            var entry = new ProjectHistoryEntry([change]);
+            if (!history.CanRetain(entry.EstimatedBytes))
+            {
+                PublishInstrumentTransaction(context, request, false, [], "There is too much note history to record the edit.");
+                return;
+            }
+            if (ActiveInstrument(context) != track || !NoteSnapshots(track).SequenceEqual(before) || !TryApplyInstrumentNotes(track, desired))
+            {
+                PublishInstrumentTransaction(context, request, false, [], "Choose valid notes inside the song without overlapping key/time pairs.");
+                return;
+            }
+            history.Record(entry);
+            change = null;
+            PublishInstrumentTransaction(context, request, true, affected, null);
+        }
+        catch (Exception error)
+        {
+            PublishInstrumentTransaction(context, request, false, [], error.Message);
+        }
+        finally
+        {
+            change?.Release?.Invoke();
+            if (stagingNoteHistory)
+            {
+                stagingNoteHistory = false;
+                NotifyEditingState();
+            }
+        }
     }
     private void PublishInstrumentTransaction(InstrumentalTrackContext context, Guid request, bool changed, IReadOnlyList<Guid> affected, string? error)
     {
-        if (changed) { instrumentRevision++; QueueSave(); QueuePlaybackUpdate(); PublishInstrumentSnapshot(); NotifyHistoryState(); }
+        if (changed) { instrumentRevision++; QueueSave(); QueuePlaybackUpdate(); NotifyHistoryState(); }
         var liveIds = ActiveInstrument(context) is { } track ? track.Notes.Select(InstrumentNoteId).ToHashSet() : [];
         var ids = affected.Where(liveIds.Contains).ToArray();
         messenger?.Send(new InstrumentalEditResultMessage(context, request, changed, ids.Length > 0 ? ids[0] : null, error) { SelectedNoteIds = Array.AsReadOnly(ids) });

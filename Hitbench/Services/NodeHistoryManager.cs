@@ -37,27 +37,37 @@ public sealed class NodeHistoryManager
         IReadOnlyCollection<Track> tracks, bool reverse)
     {
         if (!source.TryPeek(out var batch)) return false;
+        if (PrepareReplay(batch, tracks, reverse) is not { } apply) return false;
+        apply();
+        source.Pop();
+        destination.Push(batch);
+        return true;
+    }
+
+    internal static Action? PrepareReplay(IReadOnlyList<NodeHistoryEntry> batch, IReadOnlyCollection<Track> tracks, bool reverse)
+    {
         var entries = reverse ? batch.Reverse().ToArray() : batch.ToArray();
         var shadows = new Dictionary<Track, List<Sample>>();
         var timestamps = new Dictionary<Sample, int>();
         foreach (var entry in entries)
         {
-            if (!tracks.Any(track => ReferenceEquals(track, entry.Track))) return false;
+            if (!tracks.Any(track => ReferenceEquals(track, entry.Track))) return null;
             if (!shadows.TryGetValue(entry.Track, out var list)) shadows[entry.Track] = list = [.. entry.Track.Samples];
             if (entry.DestinationTrack is { } target)
             {
-                if (!tracks.Contains(target)) return false;
+                if (!tracks.Contains(target)) return null;
                 if (!shadows.TryGetValue(target, out var targetList)) shadows[target] = targetList = [.. target.Samples];
-                if (!ApplyTransfer(entry, list, targetList, reverse, timestamps)) return false;
+                if (!ApplyTransfer(entry, list, targetList, reverse, timestamps)) return null;
             }
-            else if (!Apply(entry, list, reverse, timestamps)) return false;
+            else if (!Apply(entry, list, reverse, timestamps)) return null;
         }
-        foreach (var entry in entries)
-            if (entry.DestinationTrack is { } target) ApplyTransfer(entry, entry.Track.Samples, target.Samples, reverse, null);
-            else Apply(entry, entry.Track.Samples, reverse, null);
-        source.Pop();
-        destination.Push(batch);
-        return true;
+
+        return () =>
+        {
+            foreach (var entry in entries)
+                if (entry.DestinationTrack is { } target) ApplyTransfer(entry, entry.Track.Samples, target.Samples, reverse, null);
+                else Apply(entry, entry.Track.Samples, reverse, null);
+        };
     }
 
     private static bool ApplyTransfer(NodeHistoryEntry entry, List<Sample> source, List<Sample> destination,

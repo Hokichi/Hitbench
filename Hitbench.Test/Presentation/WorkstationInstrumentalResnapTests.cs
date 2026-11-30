@@ -10,7 +10,7 @@ namespace Hitbench.Test.Presentation;
 public sealed class WorkstationInstrumentalResnapTests
 {
     [Test]
-    public async Task CombinedResnapPreservesIdentitiesAndIndependentHistoryAndNoOpWrites()
+    public async Task CombinedResnapPreservesIdentitiesAndUsesOneHistoryEntry()
     {
         var instrument = new InstrumentalTrack { KeyFiles = new() { ["C4"] = "piano.wav" }, Notes = [new() { Key = "C4", Timestamp = 1100 }] };
         var sample = new Sample { FileName = "hit.wav", Timestamp = 1300 };
@@ -38,9 +38,8 @@ public sealed class WorkstationInstrumentalResnapTests
             await owner.FlushPlaybackUpdatesAsync();
             Assert.That(audio.SampleUpdates.Count, Is.EqualTo(updates)); Assert.That(saves.Writes, Is.EqualTo(writes));
             messenger.Send(new ReplayInstrumentalNoteHistoryRequestedMessage(data.Track.Context, Guid.NewGuid(), false));
-            Assert.That(instrument.Notes.Single().Timestamp, Is.EqualTo(1100)); Assert.That(sample.Timestamp, Is.EqualTo(1500));
-            owner.UndoCommand.Execute(null);
             Assert.That(sample.Timestamp, Is.EqualTo(1300)); Assert.That(instrument.Notes.Single().Timestamp, Is.EqualTo(1100));
+            Assert.That(owner.CanUndo, Is.False);
             messenger.Send(new ReplayInstrumentalNoteHistoryRequestedMessage(data.Track.Context, Guid.NewGuid(), true));
             Assert.That(latest!.Notes.Single().Id, Is.EqualTo(id)); Assert.That(instrument.KeyFiles["C4"], Is.EqualTo("piano.wav"));
             await owner.SettleInstrumentalEditorAsync(); await showing; await owner.FlushSavesAsync();

@@ -101,9 +101,9 @@ public sealed class WorkstationOffsetResnapTests
                 var context = await arrangements.Task.WaitAsync(TimeoutAfter);
                 messenger.Send(new ReplayInstrumentalNoteHistoryRequestedMessage(context.Track.Context, Guid.NewGuid(), false));
                 Assert.That(instrument.Notes.Single(note => note.Key == "C4").Timestamp, Is.EqualTo(625));
-                Assert.That(sample.Timestamp, Is.EqualTo(475));
-                vm.UndoCommand.Execute(null);
                 Assert.That(sample.Timestamp, Is.EqualTo(500));
+                Assert.That(vm.Project.ControlPoints.Single(point => point.Volume == 68).Timestamp, Is.EqualTo(725));
+                Assert.That(vm.CanUndo, Is.False);
                 Assert.That(vm.Project.UninheritedPoints.Single().Offset, Is.EqualTo(100));
                 await vm.SettleInstrumentalEditorAsync();
                 await showing;

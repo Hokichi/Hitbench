@@ -125,7 +125,7 @@ public partial class WorkstationPageVM
                 }
                 if (Project is { } project)
                     OHsHitNormalConfiguration.FromProject(project).Rewrite(p => string.Equals(p, oldName, StringComparison.OrdinalIgnoreCase) ? newName : p).ApplyTo(project);
-                history.RenameSample(oldName, newName);
+                history.RewriteSampleNames(name => string.Equals(name, oldName, StringComparison.OrdinalIgnoreCase) ? newName : name);
             }
             RefreshAvailableSamples(change.Files, false, change.IncludesSubfolders); CancelNodeDrag(); PruneNodeSelection();
             samplesRevision++; OnPropertyChanged(nameof(SamplesRevision)); NotifyHistoryState(); QueuePlaybackUpdate(change.ReloadSamples); QueueSave();

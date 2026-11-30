@@ -156,11 +156,11 @@ public partial class WorkstationPageVM
             var sample = new Sample { FileName = fileName, Timestamp = (int)candidate };
             batch.Add(new(destination, sample, destination.Samples.Count + batch.Count, NodeHistoryOperation.Placement));
         }
-        if (batch.Count == 0) return false;
+        if (batch.Count == 0 || !CanRetainNodeHistory(batch.Count)) return false;
         CancelNodeDrag();
         if (HasNodeCollisions(batch.Select(entry => (entry.Track, entry.Sample, entry.Sample.Timestamp)), [])) return await CollisionAsync(token);
         foreach (var entry in batch) entry.Track.Samples.Add(entry.Sample);
-        history.RecordBatch(batch); SetNodeSelectionCore(batch.Select(entry => entry.Sample));
+        RecordNodeHistory(batch); SetNodeSelectionCore(batch.Select(entry => entry.Sample));
         PublishNodeChange(); ErrorMessage = null; return true;
     }
 
@@ -173,10 +173,10 @@ public partial class WorkstationPageVM
         if (!CanDeleteNodes) return false;
         var entries = SelectedNodeEntries(NodeHistoryOperation.Removal).GroupBy(entry => entry.Track)
             .SelectMany(group => group.OrderByDescending(entry => entry.Index)).ToArray();
-        if (entries.Length == 0) return false;
+        if (entries.Length == 0 || !CanRetainNodeHistory(entries.Length)) return false;
         CancelNodeDrag();
         foreach (var entry in entries) entry.Track.Samples.RemoveAt(entry.Index);
-        history.RecordBatch(entries);
+        RecordNodeHistory(entries);
         PublishNodeChange();
         return true;
     }
@@ -193,6 +193,7 @@ public partial class WorkstationPageVM
         dragAnchor = anchor;
         dragDelta = 0;
         OnPropertyChanged(nameof(IsNodeDragActive));
+        NotifyHistoryState();
         NotifySampleReloadAvailability();
         return true;
     }
@@ -272,7 +273,7 @@ public partial class WorkstationPageVM
         var completeOverlap = entries.Select((entry, i) => ReferenceEquals(entry.Track, destinations[i]) &&
             entry.NextTimestamp == entry.PreviousTimestamp).All(unchanged => unchanged);
         CancelNodeDrag();
-        if (!valid || (copy && completeOverlap)) return false;
+        if (!valid || (copy && completeOverlap) || !CanRetainNodeHistory(entries.Length)) return false;
         var destinationFiles = destinations.Select(NodeFileForTrack).ToArray();
         if (destinationFiles.Any(file => file is null))
             return RejectPaste("The destination sample file is unavailable.");
@@ -302,7 +303,7 @@ public partial class WorkstationPageVM
             entry.Sample.Timestamp = entry.NextTimestamp;
             entry.Sample.FileName = destinationFiles[i]!;
         }
-        history.RecordBatch(batch); if (destination is not null) SelectedTrack = destination;
+        RecordNodeHistory(batch); if (destination is not null) SelectedTrack = destination;
         if (copy) SetNodeSelectionCore(batch.Select(entry => entry.Sample));
         PublishNodeChange(); return true;
     }
@@ -326,6 +327,7 @@ public partial class WorkstationPageVM
         if (active)
         {
             OnPropertyChanged(nameof(IsNodeDragActive));
+            NotifyHistoryState();
             NotifySampleReloadAvailability();
         }
     }

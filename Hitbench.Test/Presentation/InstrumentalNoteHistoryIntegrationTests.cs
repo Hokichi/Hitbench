@@ -120,7 +120,7 @@ public class InstrumentalNoteHistoryIntegrationTests
                 Assert.That(latest!.Notes.Single().Id, Is.EqualTo(originalId));
                 Assert.That(latest.KeyFiles["C4"], Is.EqualTo("new.wav"));
                 Assert.That(latest.CanRedo, Is.True);
-                Assert.That(owner.CanUndo, Is.False);
+                Assert.That(owner.CanUndo, Is.True);
                 return Task.CompletedTask;
             };
             await owner.ViewArrangementCommand.ExecuteAsync(track);

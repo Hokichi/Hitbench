@@ -6,6 +6,7 @@ using Hitbench.Services.FileSystem;
 using Hitbench.Services.Ui;
 using Hitbench.Services.Dialogs;
 using Hitbench.Services.ProjectFiles;
+using Hitbench.Services.ProjectHistory;
 using Hitbench.Resources.Messages;
 using CommunityToolkit.Mvvm.Messaging;
 using System.Collections.ObjectModel;
@@ -27,10 +28,18 @@ public partial class WorkstationPageVM
     }
 
     // Legacy public name retained for callers; the workstation action includes instrumental notes.
-    public bool ResnapAllSampleNodes() => CanResnapAllSamples() && ResnapAllSampleNodesCore(duringLoad: false);
-
-    private bool ResnapAllSampleNodesCore(bool duringLoad)
+    public bool ResnapAllSampleNodes()
     {
+        if (!CanResnapAllSamples()) return false;
+        var operation = ResnapAllSampleNodesCoreAsync(duringLoad: false, allowDiskSpill: false);
+        return operation.IsCompletedSuccessfully && operation.Result;
+    }
+
+    private async Task<bool> ResnapAllSampleNodesCoreAsync(bool duringLoad, bool allowDiskSpill = true)
+    {
+        var generation = loadGeneration;
+        var session = sampleSession;
+        var operationToken = loadCancellation?.Token ?? CancellationToken.None;
         var timing = BeatGridCalculator.PrepareTiming(Project!.UninheritedPoints);
         if (timing is null) { ErrorMessage = "No usable grid beat for resnapping samples."; return false; }
         var entries = new List<NodeHistoryEntry>();
@@ -71,19 +80,63 @@ public partial class WorkstationPageVM
         CancelNodeDrag();
         ErrorMessage = null;
         if (entries.Count == 0 && instruments.Count == 0 && points.Count == 0) return false;
-        foreach (var entry in entries) entry.Sample.Timestamp = entry.NextTimestamp;
-        if (entries.Count > 0) history.RecordBatch(entries);
-        foreach (var item in instruments)
+        var changes = new List<ProjectHistoryChange>();
+        try
         {
-            TryApplyInstrumentNotes(item.Track, item.After);
-            InstrumentHistory(item.Track).Record(item.Before, item.After,
-                item.After.Where((note, index) => note.Timestamp != item.Before[index].Timestamp).Select(note => note.Id).ToArray());
+            foreach (var item in instruments)
+            {
+                var preparation = PrepareNoteHistoryAsync(item.Track, item.Before, item.After,
+                    item.After.Where((note, index) => note.Timestamp != item.Before[index].Timestamp)
+                        .Select(note => note.Id).ToArray(), allowDiskSpill);
+                if (!preparation.IsCompleted && !stagingNoteHistory)
+                {
+                    stagingNoteHistory = true;
+                    NotifyEditingState();
+                }
+                changes.Add(await preparation);
+            }
         }
+        catch (Exception error)
+        {
+            foreach (var change in changes) change.Release?.Invoke();
+            ErrorMessage = error.Message;
+            return false;
+        }
+        finally
+        {
+            if (stagingNoteHistory)
+            {
+                stagingNoteHistory = false;
+                NotifyEditingState();
+            }
+        }
+
+        if (generation != loadGeneration || session != sampleSession || operationToken.IsCancellationRequested ||
+            deactivated || IsReturning)
+        {
+            foreach (var change in changes) change.Release?.Invoke();
+            return false;
+        }
+        var historyEntry = new ProjectHistoryEntry(changes, entries);
+        if (!history.CanRetain(historyEntry.EstimatedBytes))
+        {
+            foreach (var change in changes) change.Release?.Invoke();
+            return RejectPaste("There is too much project history to record the resnap.");
+        }
+        if (instruments.Any(item => !CanApplyInstrumentNotes(item.Track, item.After)))
+        {
+            foreach (var change in changes) change.Release?.Invoke();
+            return RejectPaste("The resnap would produce invalid instrumental notes.");
+        }
+        foreach (var entry in entries) entry.Sample.Timestamp = entry.NextTimestamp;
+        foreach (var item in instruments) TryApplyInstrumentNotes(item.Track, item.After);
+        if (entries.Count > 0 || instruments.Count > 0) history.Record(historyEntry);
         if (instruments.Count > 0) { instrumentRevision++; PublishInstrumentSnapshot(); }
         foreach (var item in points) item.Point.Timestamp = item.Timestamp;
         var nodesChanged = entries.Count > 0 || instruments.Count > 0;
         if (points.Count > 0) FinishControlPointMutation(!duringLoad, !duringLoad && !nodesChanged);
         if (nodesChanged) PublishNodeChange(queueUpdates: !duringLoad);
+        else NotifyHistoryState();
         return true;
     }
 
@@ -107,6 +160,9 @@ public partial class WorkstationPageVM
     }
 
     [RelayCommand(CanExecute = nameof(CanResnapAllSamples))]
-    private void ResnapAllSamples() => ResnapAllSampleNodes();
+    private async Task ResnapAllSamplesAsync()
+    {
+        if (CanResnapAllSamples()) await ResnapAllSampleNodesCoreAsync(duringLoad: false);
+    }
 
 }

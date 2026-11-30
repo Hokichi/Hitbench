@@ -72,7 +72,7 @@ public partial class WorkstationPageVM
                     foreach (var sample in item.Samples) sample.FileName = Rewrite(sample.FileName);
                 }
                 Hitbench.Resources.DataModels.OHsHitNormalConfiguration.FromProject(project).Rewrite(Rewrite).ApplyTo(project);
-                history.RenameSampleFolder(old, renamed);
+                history.RewriteSampleNames(Rewrite);
                 track.Name = name; track.FolderName = renamed;
                 if (appearance is not null) track.Color = appearance.Color;
                 applied = true;

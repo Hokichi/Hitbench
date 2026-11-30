@@ -350,7 +350,6 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
         if (modifiers == ModifierKeys.Control && key is Key.Z or Key.Y)
         {
             if (IsTextInputOrigin(origin)) return false;
-            if (!viewModel.CanPlaceSamples) return false;
             if (isRepeat) return true;
             var historyCommand = key == Key.Z ? viewModel.UndoCommand : viewModel.RedoCommand;
             if (!historyCommand.CanExecute(null)) return false;
