@@ -37,6 +37,7 @@ public partial class SampleLoaderPopup : BasePopup
         SetValue(IsShortLayoutPropertyKey, shortLayout);
         SetValue(IsNarrowLayoutPropertyKey, narrow);
         BasketColumn.Width = new GridLength(viewModel.IsFolderSelection ? 0 : Math.Min(280, availableWidth * .3));
+        FooterActionColumn.Width = viewModel.ShowFolderAudioFiles ? GridLength.Auto : BasketColumn.Width;
         PaneSelector.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
         Grid.SetColumn(BasketPane, narrow ? 1 : 2);
         Grid.SetColumnSpan(BasketPane, narrow ? 2 : 1);
@@ -46,9 +47,24 @@ public partial class SampleLoaderPopup : BasePopup
     }
     internal bool HandlePaneShortcut(Key key, ModifierKeys modifiers)
     {
-        if (key != Key.F6 || modifiers != ModifierKeys.None || !IsNarrowLayout) return false;
+        if (key != Key.F6 || modifiers != ModifierKeys.None) return false;
+        if (GetNextFolderPreviewFocusTarget(Keyboard.FocusedElement as UIElement) is { } target)
+        {
+            target.Focus();
+            return true;
+        }
+        if (!IsNarrowLayout) return false;
         ActivePane = ActivePane == OHsSampleBrowserPane.Browse ? OHsSampleBrowserPane.SelectedSamples : OHsSampleBrowserPane.Browse;
         (ActivePane == OHsSampleBrowserPane.Browse ? DirectoryContents : SelectedSamplesList).Focus(); return true;
+    }
+    internal UIElement? GetNextFolderPreviewFocusTarget(UIElement? focused)
+    {
+        if (!viewModel.ShowFolderAudioFiles) return null;
+        UIElement[] targets = [DirectoryContents, PreviewWaveform, AutoPlayCheckBox, ImportButton];
+        var index = Array.FindIndex(targets, target => focused is not null &&
+            (ReferenceEquals(target, focused) || target.IsAncestorOf(focused)));
+        return targets.Skip(index + 1).Concat(targets.Take(index + 1))
+            .FirstOrDefault(target => target.IsVisible && target.IsEnabled && target.Focusable);
     }
     private DispatcherOperation? initialFocus;
     private bool navigationHadFocus;
@@ -329,6 +345,12 @@ public partial class SampleLoaderPopup : BasePopup
         if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None && DirectoryContents.SelectedItem is SampleBrowserEntry file && !file.IsDirectory)
         {
             e.Handled = true;
+            if (viewModel.ShowFolderAudioFiles)
+            {
+                if (!e.IsRepeat && ReferenceEquals(viewModel.SelectedFile, file) && viewModel.TogglePreviewCommand.CanExecute(null))
+                    await HandleInteractionAsync(() => viewModel.TogglePreviewCommand.ExecuteAsync(null));
+                return;
+            }
             viewModel.SetRangeAnchor(file);
             await HandleInteractionAsync(() => viewModel.SetCheckedAsync(file, !file.IsChecked));
             return;
@@ -362,6 +384,8 @@ public partial class SampleLoaderPopup : BasePopup
         }
         finally { isSelectingFileRow = false; }
         if (entry.IsDirectory) return HandleInteractionAsync(() => clickCount == 2 ? viewModel.NavigateCommand.ExecuteAsync(entry.FullPath) : viewModel.SelectAsync(entry));
+        if (viewModel.ShowFolderAudioFiles)
+            return HandleInteractionAsync(() => clickCount == 2 ? viewModel.SelectAsync(entry) : viewModel.ActivateFileAsync(entry));
         if (extendRange) return HandleInteractionAsync(() => viewModel.SetRangeCheckedAsync(entry, true));
         viewModel.SetRangeAnchor(entry);
         return HandleInteractionAsync(() => clickCount == 2

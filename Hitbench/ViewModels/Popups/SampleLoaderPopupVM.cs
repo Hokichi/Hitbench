@@ -75,14 +75,16 @@ public sealed partial class SampleLoaderPopupVM(ISampleBrowserService browser, I
     public void ConfigureSelectionMode(SampleSelectionMode mode) { SelectionMode = mode; OnPropertyChanged(nameof(SelectionMode)); NotifyState(); }
     public bool ShowFolderAudioFiles => IsFolderSelection && Context?.FolderPurpose == OHsFolderSelectionPurpose.SampleImport;
     public bool IsFolderSelection => SelectionMode == SampleSelectionMode.Folder;
+    public bool SupportsAudioPreview => !IsFolderSelection || ShowFolderAudioFiles;
     public string PopupTitle => Context?.FolderPurpose == OHsFolderSelectionPurpose.OsuInstallation ? "Locate osu! folder" : Context?.FolderPurpose == OHsFolderSelectionPurpose.Mapsets ? "Locate mapset folder" : IsFolderSelection ? "Select sample folder" : "Load samples";
     public string ConfirmActionText => IsFolderSelection ? "Select folder" : CheckedCount == 0 ? "Import samples" : string.Format(CultureInfo.CurrentCulture, CheckedCount == 1 ? "Import {0} sample" : "Import {0} samples", CheckedCount);
     public string ConfirmAutomationName => Context?.FolderPurpose is OHsFolderSelectionPurpose.OsuInstallation or OHsFolderSelectionPurpose.Mapsets ? PopupTitle : IsFolderSelection ? "Select sample folder" : "Import checked files";
     public string SelectionPrompt => IsFolderSelection ? "Choose a folder, then select it to map note-named audio files." : "Select a .wav, .ogg or .mp3";
     public string FolderEmptyPromptText => IsFolderSelection ? "No subfolders. Select this folder to import its audio files." : "No audio file to display";
-    public string ContentsAutomationName => IsFolderSelection ? "Folders" : "Folders and audio files";
+    public string ContentsAutomationName => SupportsAudioPreview ? "Folders and audio files" : "Folders";
     [ObservableProperty] private SampleBrowserEntry? selectedFolder;
     public string SelectedFolderPath => SelectedFolder?.FullPath ?? CurrentDirectory;
+    public string? FolderPreviewConfirmationTarget => ShowFolderAudioFiles && SelectedFolderPath.Length > 0 ? SelectedFolderPath : null;
     partial void OnSelectedFolderChanged(SampleBrowserEntry? value) => NotifyState();
     public ObservableCollection<SampleBrowserBreadcrumb> Breadcrumbs { get; } = [];
     public bool IsThisPc => CurrentDirectory.Length == 0;
@@ -113,7 +115,7 @@ public sealed partial class SampleLoaderPopupVM(ISampleBrowserService browser, I
     public bool CanNavigate => !deactivated && !IsConfirming;
     public bool CanConfirm => !deactivated && !IsNavigating && !IsConfirming && (IsFolderSelection ? SelectedFolderPath.Length > 0 && DirectoryError is null : CheckedCount > 0 && (SelectionMode!=SampleSelectionMode.Single || CheckedCount==1));
     public bool CanImport => CanConfirm;
-    public bool CanPreview => !IsFolderSelection && !deactivated && !IsNavigating && !IsConfirming && !IsMetadataLoading && !isStartingPreview && !IsSeeking && Metadata is not null;
+    public bool CanPreview => SupportsAudioPreview && !deactivated && !IsNavigating && !IsConfirming && !IsMetadataLoading && !isStartingPreview && !IsSeeking && Metadata is not null;
     public string BrowserStatusText => IsNavigating ? "Loading folder..." : CurrentDirectory.Length == 0 ? Entries.Count == 0 ? "No drives to display" : "Choose a drive." : "";
     public string PreviewActionText => IsPreviewPlaying ? "Stop" : "Play";
     public string MetadataStatusText => IsMetadataLoading ? "Reading metadata..." : SelectedFile is null ? "Select a file to inspect and preview." : "";
@@ -262,21 +264,37 @@ public sealed partial class SampleLoaderPopupVM(ISampleBrowserService browser, I
     private async Task SelectCoreAsync(SampleBrowserEntry entry)
     {
         if (deactivated || IsConfirming) return;
-        if (IsFolderSelection)
+        if (IsFolderSelection && entry.IsDirectory)
         {
-            if (!entry.IsDirectory) return;
+            var folder = Entries.FirstOrDefault(child => child.IsDirectory && SamePath(child.FullPath, entry.FullPath));
+            if (folder is null) return;
+            if (ShowFolderAudioFiles)
+            {
+                ++selectionGeneration;
+                metadataCancellation?.Cancel();
+            }
             await UpdateAsync(() =>
             {
-                var actual = Entries.FirstOrDefault(child => SamePath(child.FullPath, entry.FullPath));
-                if (actual is null || !actual.IsDirectory) return;
-                foreach (var item in Entries) item.IsSelected = ReferenceEquals(item, actual);
-                SelectedFolder = actual; NotifyState();
+                foreach (var item in Entries) item.IsSelected = ReferenceEquals(item, folder);
+                SelectedFolder = folder;
+                SelectedFile = null;
+                Waveform = null;
+                Metadata = null;
+                MetadataError = null;
+                IsMetadataLoading = false;
+                NotifyState();
             });
+            if (ShowFolderAudioFiles) await StopPreviewCoreAsync();
             return;
         }
+        if (!SupportsAudioPreview) return;
         if (entry.IsDirectory) { ++selectionGeneration; metadataCancellation?.Cancel(); await StopPreviewCoreAsync(); await UpdateAsync(() => { SelectedFile = null; Waveform = null; Metadata = null; MetadataError = null; IsMetadataLoading = false; NotifyState(); }); return; }
         var parent = Path.GetDirectoryName(entry.FullPath)!;
-        if (!SamePath(parent, CurrentDirectory)) await NavigateToAsync(parent);
+        if (!SamePath(parent, CurrentDirectory))
+        {
+            if (IsFolderSelection) return;
+            await NavigateToAsync(parent);
+        }
         if (deactivated || !SamePath(parent, CurrentDirectory)) return;
         var actual = Entries.FirstOrDefault(child => SamePath(child.FullPath, entry.FullPath));
         if (actual is null || actual.IsDirectory || SamePath(SelectedFile?.FullPath, actual.FullPath)) return;
@@ -363,7 +381,7 @@ public sealed partial class SampleLoaderPopupVM(ISampleBrowserService browser, I
         foreach (var entry in observed) entry.IsPreviewing = IsPreviewPlaying && SamePath(entry.FullPath, SelectedFile?.FullPath);
         PlayPreviewCommand.NotifyCanExecuteChanged(); StopPreviewCommand.NotifyCanExecuteChanged(); SeekPreviewCommand.NotifyCanExecuteChanged();
         foreach (var name in new[] { nameof(PlaybackPosition), nameof(CanPlayPreview), nameof(CanStopPreview), nameof(PreviewMetadataText), nameof(SelectionAnnouncement), nameof(SelectionSummary), nameof(SelectedDurationText), nameof(CheckedCount), nameof(CheckedCountText), nameof(CanConfirm), nameof(CanImport), nameof(CanPreview), nameof(BrowserStatusText),
-            nameof(IsFolderSelection), nameof(PopupTitle), nameof(ConfirmActionText), nameof(ConfirmAutomationName), nameof(SelectionPrompt), nameof(SelectedFolderPath), nameof(FolderEmptyPromptText), nameof(ContentsAutomationName),
+            nameof(IsFolderSelection), nameof(ShowFolderAudioFiles), nameof(SupportsAudioPreview), nameof(PopupTitle), nameof(ConfirmActionText), nameof(ConfirmAutomationName), nameof(SelectionPrompt), nameof(SelectedFolderPath), nameof(FolderPreviewConfirmationTarget), nameof(FolderEmptyPromptText), nameof(ContentsAutomationName),
             nameof(PreviewActionText), nameof(MetadataStatusText), nameof(SizeText), nameof(DurationText),
             nameof(PlaybackPositionSeconds), nameof(PlaybackDurationSeconds), nameof(PlaybackTimeText), nameof(CanSeek), nameof(IsSeeking), nameof(IsThisPc), nameof(IsFolderEmpty) }) OnPropertyChanged(name);
         TogglePreviewCommand.NotifyCanExecuteChanged();

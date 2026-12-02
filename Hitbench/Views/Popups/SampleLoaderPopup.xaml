@@ -385,7 +385,7 @@
             <Setter Property="Padding" Value="8,0" />
             <Setter Property="MinHeight" Value="40" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding IsFolderSelection, Mode=OneWay}" Value="True">
+                <DataTrigger Binding="{Binding SupportsAudioPreview, Mode=OneWay}" Value="False">
                     <Setter Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
 
@@ -705,12 +705,16 @@
             x:Key="OHsSampleLoaderImportLayoutStyle"
             BasedOn="{StaticResource BaseGridStyle}"
             TargetType="Grid">
-            <Setter Property="Grid.Column" Value="2" />
+            <Setter Property="Grid.Column" Value="1" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding IsFolderSelection, Mode=OneWay}" Value="True">
-                    <Setter Property="Grid.Column" Value="1" />
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsFolderSelection, Mode=OneWay}" Value="True" />
+                        <Condition Binding="{Binding SupportsAudioPreview, Mode=OneWay}" Value="False" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Grid.Column" Value="0" />
                     <Setter Property="Grid.ColumnSpan" Value="2" />
-                </DataTrigger>
+                </MultiDataTrigger>
             </Style.Triggers>
         </Style>
         <Style
@@ -718,7 +722,7 @@
             BasedOn="{StaticResource BaseGridStyle}"
             TargetType="Grid">
             <Style.Triggers>
-                <DataTrigger Binding="{Binding IsFolderSelection, Mode=OneWay}" Value="True">
+                <DataTrigger Binding="{Binding SupportsAudioPreview, Mode=OneWay}" Value="False">
                     <Setter Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
             </Style.Triggers>
@@ -1124,23 +1128,6 @@
                 </Grid>
             </Border>
         </Grid>
-        <Grid
-            Grid.Row="2"
-            Grid.Column="1"
-            VerticalAlignment="Top"
-            Style="{StaticResource OHsSampleLoaderAdaptiveAutoPlayStyle}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <CheckBox
-                x:Name="AutoPlayCheckBox"
-                AutomationProperties.Name="Auto-play on select"
-                Content="Auto-play on select"
-                IsChecked="{Binding AutoPlaySamples, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                IsEnabled="{Binding CanNavigate, Mode=OneWay}"
-                Style="{StaticResource SampleLoaderAutoPlayStyle}" />
-        </Grid>
         <Border
             x:Name="BasketPane"
             Grid.Row="1"
@@ -1233,32 +1220,56 @@
                     VirtualizingPanel.VirtualizationMode="Recycling" />
             </Grid>
         </Border>
-        <Grid Grid.Row="2" Style="{StaticResource OHsSampleLoaderImportLayoutStyle}">
-            <Border
-                Background="{DynamicResource Brush.Background.Surface}"
-                BorderBrush="{DynamicResource Brush.Border.Subtle}"
-                BorderThickness="1,1,0,0"
-                Style="{StaticResource OHsSampleLoaderAdaptiveFooterStyle}">
-                <StackPanel Grid.Row="2" Margin="0">
-                    <c:BalloonButton
-                        x:Name="ImportButton"
-                        Height="40"
-                        Margin="0"
-                        h:KeyboardNavigationPolicy.AllowTabNavigation="True"
-                        AutomationProperties.Name="{Binding ConfirmAutomationName, Mode=OneWay}"
-                        ButtonIcon="{StaticResource PlusSolid}"
-                        ButtonText="{Binding ConfirmActionText, Mode=OneWay}"
-                        Click="OnImportClick"
-                        FocusVisualStyle="{StaticResource OHsSampleManagerKeyboardFocusStyle}"
-                        FontSize="{StaticResource FontSize.Body}"
-                        FontWeight="Bold"
-                        IconSize="14"
-                        IsEnabled="{Binding CanConfirm, Mode=OneWay}"
-                        IsTabStop="True"
-                        ShouldShowText="True"
-                        Style="{StaticResource OHsBalloonConfirmActionStyle}" />
-                </StackPanel>
-            </Border>
+        <Grid Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource BaseGridStyle}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="FooterActionColumn" Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid
+                VerticalAlignment="Top"
+                Style="{StaticResource OHsSampleLoaderAdaptiveAutoPlayStyle}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <CheckBox
+                    x:Name="AutoPlayCheckBox"
+                    AutomationProperties.Name="Auto-play on select"
+                    Content="Auto-play on select"
+                    IsChecked="{Binding AutoPlaySamples, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    IsEnabled="{Binding CanNavigate, Mode=OneWay}"
+                    Style="{StaticResource SampleLoaderAutoPlayStyle}" />
+            </Grid>
+            <Grid Style="{StaticResource OHsSampleLoaderImportLayoutStyle}">
+                <Border
+                    Background="{DynamicResource Brush.Background.Surface}"
+                    BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                    BorderThickness="1,1,0,0"
+                    Style="{StaticResource OHsSampleLoaderAdaptiveFooterStyle}">
+                    <StackPanel Margin="0">
+                        <c:BalloonButton
+                            x:Name="ImportButton"
+                            Height="40"
+                            Margin="0"
+                            h:KeyboardNavigationPolicy.AllowTabNavigation="True"
+                            AutomationProperties.HelpText="{Binding FolderPreviewConfirmationTarget, Mode=OneWay}"
+                            AutomationProperties.Name="{Binding ConfirmAutomationName, Mode=OneWay}"
+                            ButtonIcon="{StaticResource PlusSolid}"
+                            ButtonText="{Binding ConfirmActionText, Mode=OneWay}"
+                            Click="OnImportClick"
+                            FocusVisualStyle="{StaticResource OHsSampleManagerKeyboardFocusStyle}"
+                            FontSize="{StaticResource FontSize.Body}"
+                            FontWeight="Bold"
+                            IconSize="14"
+                            IsEnabled="{Binding CanConfirm, Mode=OneWay}"
+                            IsTabStop="True"
+                            ShouldShowText="True"
+                            Style="{StaticResource OHsBalloonConfirmActionStyle}"
+                            ToolTip="{Binding FolderPreviewConfirmationTarget, Mode=OneWay}"
+                            ToolTipService.ShowsToolTipOnKeyboardFocus="True" />
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </c:BasePopup>

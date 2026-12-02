@@ -64,7 +64,7 @@ public sealed class SampleLoaderPopupVMTests
     }
 
     [Test]
-    public async Task MappingFolderShowsAudioWithoutSelectingFiles()
+    public async Task MappingFolderInspectsAudioWithoutCheckingFiles()
     {
         var model = new SampleLoaderPopupVM(browser, new StubSamplePreviewService(), new ImmediateUiScheduler(), new PlaybackVolumeSettings());
         try
@@ -73,7 +73,9 @@ public sealed class SampleLoaderPopupVMTests
             Assert.That(model.Entries.Any(e => !e.IsDirectory), Is.True);
             Assert.That(model.Entries.Where(e => !e.IsDirectory).All(e => !e.IsMetadataLoading && !e.IsChecked), Is.True);
             await model.SelectAsync(first);
-            Assert.That(model.SelectedFile, Is.Null);
+            Assert.That(model.SelectedFile, Is.SameAs(first));
+            Assert.That(first.IsChecked, Is.False);
+            Assert.That(model.SelectedSamples, Is.Empty);
         }
         finally { await model.DeactivateAsync(); }
     }
