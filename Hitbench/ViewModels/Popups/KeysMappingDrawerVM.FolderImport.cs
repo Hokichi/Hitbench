@@ -81,14 +81,12 @@ public sealed partial class KeysMappingDrawerVM
                 cancel.Token.ThrowIfCancellationRequested();
                 try
                 {
-                    var fileName = Path.GetFileName(pair.Value);
-                    var target = folder + "/" + fileName;
-                    var canOverwrite = SampleNamesEqual(previous.KeyFiles.GetValueOrDefault(pair.Key), target) &&
-                        string.Equals(Path.GetFileNameWithoutExtension(fileName), pair.Key, StringComparison.OrdinalIgnoreCase) &&
-                        !IsSampleInUse(target, pair.Key);
-                    var path = canOverwrite
-                        ? await files.ImportKeyAsync(snapshot.Context.ProjectPath, pair.Value, folder, pair.Key, cancel.Token)
-                        : await files.ImportAsync(snapshot.Context.ProjectPath, pair.Value, cancel.Token, folder);
+                    var target = folder + "/" + Path.GetFileName(pair.Value);
+                    var allowReplace = SampleNamesEqual(previous.KeyFiles.GetValueOrDefault(pair.Key), target) &&
+                        !previous.ReservedFolderNames.Contains(previous.FolderName, StringComparer.OrdinalIgnoreCase) &&
+                        SampleFileService.IsTrackOwnedAudioPath(target, previous.FolderName) && !IsSampleInUse(target, pair.Key) &&
+                        !SampleFileService.IsSelectedKeyImportSource(snapshot.Context.ProjectPath, target, proposed.Values);
+                    var path = await files.ImportNamedKeySampleAsync(snapshot.Context.ProjectPath, pair.Value, folder, allowReplace, cancel.Token);
                     mappings[pair.Key] = path;
                     cancel.Token.ThrowIfCancellationRequested();
                 }

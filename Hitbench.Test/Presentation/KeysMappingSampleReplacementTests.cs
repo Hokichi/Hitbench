@@ -12,12 +12,12 @@ public sealed class KeysMappingSampleReplacementTests
         var files = new StubSampleFileService(["Piano/C5.wav"]);
         var imports = 0;
         files.Import = (_, _, _) => throw new InvalidOperationException("Draft must not be committed");
-        files.ImportKey = (_, path, folder, key, _) =>
+        files.ImportNamedKey = (_, path, folder, allowReplace, _) =>
         {
             imports++;
             Assert.That(preview.Playing, Is.False);
-            Assert.That(path, Is.EqualTo("kick.wav")); Assert.That(folder, Is.EqualTo("Piano")); Assert.That(key, Is.EqualTo("C5"));
-            return Task.FromResult("Piano/C5.wav");
+            Assert.That(path, Is.EqualTo("kick.wav")); Assert.That(folder, Is.EqualTo("Piano")); Assert.That(allowReplace, Is.False);
+            return Task.FromResult("Piano/kick.wav");
         };
         await using var c = await OHsKeysMappingTestContext.CreateAsync(files: files, preview: preview, picker: picker);
         Assert.That(c.VM.LoadSelectedCommand.CanExecute(null), Is.False);
@@ -26,8 +26,8 @@ public sealed class KeysMappingSampleReplacementTests
         await c.VM.LoadSelectedCommand.ExecuteAsync(null);
         Assert.That(picker.Mode, Is.EqualTo(SampleSelectionMode.Single));
         Assert.That(picker.Context!.ProjectPath, Is.EqualTo(c.Snapshot.Context.ProjectPath));
-        Assert.That(c.Track.KeyFiles["C5"], Is.EqualTo("Piano/C5.wav"));
-        Assert.That(c.VM.SelectedEntry.DraftFileName, Is.EqualTo("Piano/C5.wav"));
+        Assert.That(c.Track.KeyFiles["C5"], Is.EqualTo("Piano/kick.wav"));
+        Assert.That(c.VM.SelectedEntry.DraftFileName, Is.EqualTo("Piano/kick.wav"));
         Assert.That(c.VM.SelectedEntry.Error, Is.Null); Assert.That(imports, Is.EqualTo(1));
     }
 
@@ -35,7 +35,7 @@ public sealed class KeysMappingSampleReplacementTests
     [TestCase(true)]
     public async Task CancelOrFailurePreservesMappingAndDraft(bool fail)
     {
-        var files = new StubSampleFileService(["Piano/C5.wav"]) { ImportKey = (_, _, _, _, _) => throw new IOException("copy failed") };
+        var files = new StubSampleFileService(["Piano/C5.wav"]) { ImportNamedKey = (_, _, _, _, _) => throw new IOException("copy failed") };
         var picker = new StubSampleFileDialogService(fail ? "kick.ogg" : null);
         await using var c = await OHsKeysMappingTestContext.CreateAsync(files: files, picker: picker);
         await c.VM.SelectKeyAsync("C5"); c.VM.SelectedEntry!.DraftFileName = "../invalid.wav";
@@ -52,7 +52,7 @@ public sealed class KeysMappingSampleReplacementTests
         var release = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var picker = new StubSampleFileDialogService((string?)null) { Selection = _ => release.Task };
         var imports = 0;
-        var files = new StubSampleFileService([]) { ImportKey = (_, _, _, _, _) => { imports++; return Task.FromResult("Piano/C5.wav"); } };
+        var files = new StubSampleFileService([]) { ImportNamedKey = (_, _, _, _, _) => { imports++; return Task.FromResult("Piano/C5.wav"); } };
         await using var c = await OHsKeysMappingTestContext.CreateAsync(files: files, picker: picker);
         await c.VM.SelectKeyAsync("C5");
         var operation = c.VM.LoadSelectedCommand.ExecuteAsync(null);
@@ -68,13 +68,13 @@ public sealed class KeysMappingSampleReplacementTests
     {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var files = new StubSampleFileService(["Piano/D5.ogg"]) { ImportKey = (_, _, _, _, _) => { entered.SetResult(); return release.Task; } };
+        var files = new StubSampleFileService(["Piano/kick.ogg"]) { ImportNamedKey = (_, _, _, _, _) => { entered.SetResult(); return release.Task; } };
         await using var c = await OHsKeysMappingTestContext.CreateAsync(files: files, picker: new StubSampleFileDialogService("kick.ogg"));
         await c.VM.SelectKeyAsync("D5");
         var loading = c.VM.LoadSelectedCommand.ExecuteAsync(null); await entered.Task;
         var closing = c.VM.DeactivateAsync();
-        release.SetResult("Piano/D5.ogg"); await Task.WhenAll(loading, closing);
-        Assert.That(c.Track.KeyFiles["D5"], Is.EqualTo("Piano/D5.ogg"));
+        release.SetResult("Piano/kick.ogg"); await Task.WhenAll(loading, closing);
+        Assert.That(c.Track.KeyFiles["D5"], Is.EqualTo("Piano/kick.ogg"));
     }
 
     [Test]

@@ -1,3 +1,4 @@
+using Hitbench.Services.FileSystem;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.DataModels;
@@ -9,7 +10,10 @@ public sealed partial class KeysMappingDrawerVM
     public bool HasSelection => SelectedEntry is not null;
     public bool CanEditSelectedMapping => CanEditMapping && HasSelection;
     public bool CanDeleteSelected => CanEditSelectedMapping && SelectedEntry!.FileName is not null;
-    public bool CanClearAllMappings => CanEditMapping && confirmClearMappings is not null && Rows.Any(r => r.FileName is not null);
+    public bool CanClearAllMappings => CanEditMapping && confirmClearMappings is not null &&
+        (Rows.Any(row => row.FileName is not null) ||
+         !snapshot.ReservedFolderNames.Contains(snapshot.FolderName, StringComparer.OrdinalIgnoreCase) &&
+         snapshot.AvailableFiles?.Any(path => SampleFileService.IsTrackOwnedAudioPath(path, snapshot.FolderName) && !IsSampleInUse(path)) == true);
     public string SelectionStatus => HasSelection ? "" : "Select a piano key to edit its sample mapping.";
     private bool selecting;
     public Task ActivateKeyAsync(string key, CancellationToken token = default) => OwnAsync(async () =>
@@ -68,8 +72,9 @@ public sealed partial class KeysMappingDrawerVM
             await StopPreviewAsync();
             if (cancel.IsCancellationRequested || closed || closing) return;
             pendingId = Guid.NewGuid(); pendingKey = null; accepted = false;
-            messenger.Send(new OHsClearInstrumentalKeyMappingsRequestedMessage(context, pendingId, revision));
-            if (accepted) foreach (var row in Rows) { row.DraftFileName = row.FileName ?? ""; row.Error = null; }
+            var request = messenger.Send(new OHsClearInstrumentalKeyMappingsRequestedMessage(context, pendingId, revision, cancel.Token));
+            if (request.HasReceivedResponse && await request.Response)
+                foreach (var row in Rows) { row.DraftFileName = row.FileName ?? ""; row.Error = null; }
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
         catch (Exception error) { ErrorMessage = error.Message; }

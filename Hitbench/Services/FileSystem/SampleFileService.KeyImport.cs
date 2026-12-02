@@ -8,8 +8,34 @@ public sealed partial class SampleFileService
     public async Task<string> ImportKeyAsync(string projectPath, string sourcePath, string folderName, string key, CancellationToken token)
     {
         if (!InstrumentalKeys.TryGetIndex(key, out _)) throw new ArgumentException("Choose C1–B9.", nameof(key));
+        _ = SamplePaths.ResolveFolder(projectPath, folderName);
+        return await WriteKeySampleAsync(projectPath, sourcePath, folderName + "/" + key + Path.GetExtension(sourcePath), token).ConfigureAwait(false);
+    }
+
+    public async Task<string> ImportNamedKeySampleAsync(string projectPath, string sourcePath, string folderName, bool allowReplace, CancellationToken token)
+    {
+        _ = SamplePaths.ResolveFolder(projectPath, folderName);
+        return await WriteKeySampleAsync(projectPath, sourcePath, folderName + "/" + Path.GetFileName(sourcePath), token, allowReplace).ConfigureAwait(false);
+    }
+
+    internal static bool IsTrackOwnedAudioPath(string? relativePath, string ownedFolder) =>
+        relativePath is not null && ownedFolder.Length > 0 &&
+        !string.Equals(ownedFolder, OHsDefaultSamples.FolderName, StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(ownedFolder, OHsMapsetSamples.FolderName, StringComparison.OrdinalIgnoreCase) &&
+        SamplePaths.GetRelativePathError(relativePath) is null &&
+        string.Equals(Path.GetDirectoryName(relativePath), ownedFolder, StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsSelectedKeyImportSource(string projectPath, string relativePath, IEnumerable<string> sources)
+    {
+        var destination = SamplePaths.Resolve(projectPath, relativePath);
+        return sources.Any(source => string.Equals(Path.GetFullPath(source), destination, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task<string> WriteKeySampleAsync(string projectPath, string sourcePath, string relativePath, CancellationToken token, bool allowReplace = true)
+    {
         if (SampleFileNames.GetFileNameError(Path.GetFileName(sourcePath)) is { } error) throw new InvalidDataException(error);
-        var folder = SamplePaths.ResolveFolder(projectPath, folderName);
+        var destination = SamplePaths.Resolve(projectPath, relativePath);
+        var folder = Path.GetDirectoryName(destination)!;
         var source = Path.GetFullPath(sourcePath);
         SamplePaths.RejectLinkedPath(source);
         await mutations.WaitAsync(token).ConfigureAwait(false);
@@ -18,13 +44,17 @@ public sealed partial class SampleFileService
         {
             token.ThrowIfCancellationRequested();
             Directory.CreateDirectory(folder);
-            var destination = SamplePaths.Resolve(projectPath, folderName + "/" + key + Path.GetExtension(source));
             var existing = Directory.EnumerateFileSystemEntries(folder).FirstOrDefault(path => string.Equals(path, destination, StringComparison.OrdinalIgnoreCase));
             if (existing is not null)
             {
                 SamplePaths.RejectLinkedPath(existing);
                 if (Directory.Exists(existing)) throw new IOException("The key sample destination is a folder.");
-                if (string.Equals(source, existing, StringComparison.OrdinalIgnoreCase)) return SamplePaths.Relative(projectPath, existing);
+                if (string.Equals(source, existing, StringComparison.OrdinalIgnoreCase)) return relativePath;
+                if ((!allowReplace || existing == destination) &&
+                    await ProjectSampleRecovery.DigestAsync(source, token).ConfigureAwait(false) ==
+                    await ProjectSampleRecovery.DigestAsync(existing, token).ConfigureAwait(false))
+                    return relativePath;
+                if (!allowReplace) throw new IOException($"A different sample already uses '{Path.GetFileName(destination)}'.");
             }
             staged = Path.Combine(folder, $".sample-{Guid.NewGuid():N}.tmp");
             await using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true))

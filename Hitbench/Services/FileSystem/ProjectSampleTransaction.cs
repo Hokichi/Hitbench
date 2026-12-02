@@ -51,11 +51,33 @@ internal sealed class ProjectSampleTransaction : IDisposable
         if (!detached) ProjectSampleRecovery.Release(storage);
     }
 
-    internal async Task<string> StageKeyFileAsync(string destination, string source, CancellationToken token)
+    internal async Task<string> StageNamedKeySampleAsync(string destination, string source, bool allowReplace, CancellationToken token)
     {
         if (SampleFileNames.GetFileNameError(Path.GetFileName(source)) is { } error) throw new InvalidDataException(error);
-        await StageFileAsync(destination, source, token);
-        return paths[destination].After!.Name;
+        var target = SamplePaths.Resolve(projectPath, destination);
+        source = Path.GetFullPath(source);
+        var path = ProjectSampleRecovery.Find(projectPath, destination);
+        var staged = paths.TryGetValue(destination, out var pending) ? pending.After : null;
+        if (staged is { IsDirectory: true } || path is not null && Directory.Exists(path))
+            throw new IOException("The key sample destination is a folder.");
+        if (staged is null && path is not null && string.Equals(source, target, StringComparison.OrdinalIgnoreCase))
+            return destination;
+
+        if (path is not null || staged is not null)
+        {
+            var currentDigest = staged?.Digest ?? await ProjectSampleRecovery.DigestAsync(path!, token);
+            var identical = currentDigest == await ProjectSampleRecovery.DigestAsync(source, token);
+            if (identical && (staged is not null || !allowReplace || path == target)) return destination;
+            if (!allowReplace || staged is not null)
+                throw new IOException($"A different sample already uses '{Path.GetFileName(destination)}'.");
+        }
+
+        var before = await CaptureBeforeAsync(destination, token);
+        var after = await ProjectSampleRecovery.CaptureAsync(destination, source, storage, token)
+            ?? throw new FileNotFoundException("Sample no longer exists.", source);
+        if (after.IsDirectory) throw new IOException("The replacement sample is a folder.");
+        paths[destination] = new(destination, before, after);
+        return destination;
     }
 
     internal Task StageFolderIfMissingAsync(string folder, CancellationToken token)

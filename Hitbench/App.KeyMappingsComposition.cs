@@ -18,7 +18,7 @@ public partial class App
         {
             if (token.IsCancellationRequested || Current.MainWindow is not { IsVisible: true } owner) return false;
             var popup = new Hitbench.Resources.CustomControls.OHsMessageBoxPopup(
-                string.Format(System.Globalization.CultureInfo.CurrentCulture,"Clear all key mappings for '{0}'? Sample files, sample folders, and instrumental notes will remain.",trackName),
+                string.Format(System.Globalization.CultureInfo.CurrentCulture,"Clear all key mappings for '{0}' and delete sample files from its folder? Files used elsewhere are kept. You can undo this action.",trackName),
                 "Clear all mappings?", System.Windows.MessageBoxButton.OKCancel,System.Windows.MessageBoxImage.Warning,true,"Clear All Mappings","Clear all key mappings","Delete") { Owner = owner, FlowDirection = owner.FlowDirection };
             using var registration = token.Register(() => Current.Dispatcher.BeginInvoke(new Action(() => { if (popup.IsVisible) popup.Close(); })));
             try { popup.ShowDialog(); return !token.IsCancellationRequested && owner.IsVisible && popup.Result == System.Windows.MessageBoxResult.OK; }

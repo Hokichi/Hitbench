@@ -22,7 +22,7 @@ public partial class WorkstationPageVM
     private void RegisterKeyMappingMessages()
     {
         if (messenger is null) return;
-        messenger.Register<OHsClearInstrumentalKeyMappingsRequestedMessage>(this, (_, m) => ClearInstrumentKeyMappings(m));
+        messenger.Register<OHsClearInstrumentalKeyMappingsRequestedMessage>(this, (_, m) => m.Reply(ClearInstrumentKeyMappingsAsync(m)));
         messenger.Register<SetInstrumentalKeyMappingRequestedMessage>(this, (_, m) => MapInstrumentKey(m));
         messenger.Register<SetInstrumentalKeyMappingsRequestedMessage>(this, (_, m) => MapInstrumentKeys(m));
         messenger.Register<InstrumentalSampleInUseRequestMessage>(this, (_, m) => CheckInstrumentalSampleReferences(m));
@@ -63,12 +63,14 @@ public partial class WorkstationPageVM
                     string next;
                     if (request.Picked)
                     {
-                        var destination = folder + "/" + (request.Bulk ? Path.GetFileName(source) : key + Path.GetExtension(source));
-                        var canReplace = !IsMappingSampleReferenced(destination, track, key, after) &&
-                            (!request.Bulk || string.Equals(before.GetValueOrDefault(key), destination, StringComparison.OrdinalIgnoreCase) &&
-                                Path.GetFileNameWithoutExtension(source).Equals(key, StringComparison.OrdinalIgnoreCase));
-                        next = canReplace ? await transaction.StageKeyFileAsync(destination, source, token) :
-                            await transaction.StageImportAsync(source, token, folder);
+                        var destination = folder + "/" + Path.GetFileName(source);
+                        var persisted = before.GetValueOrDefault(key)?.Replace('\\', '/');
+                        var allowReplace = string.Equals(persisted, destination, StringComparison.OrdinalIgnoreCase) &&
+                            !reserved.Contains(oldFolder, StringComparer.OrdinalIgnoreCase) &&
+                            SampleFileService.IsTrackOwnedAudioPath(destination, oldFolder) &&
+                            !IsMappingSampleReferenced(destination, track, key, after) &&
+                            (!request.Bulk || !SampleFileService.IsSelectedKeyImportSource(path, destination, request.Sources.Values));
+                        next = await transaction.StageNamedKeySampleAsync(destination, source, allowReplace, token);
                     }
                     else
                     {
@@ -94,7 +96,8 @@ public partial class WorkstationPageVM
             if (ActiveInstrument(request.Context) != track || request.Revision != instrumentRevision) return 0;
             foreach (var key in accepted)
                 if (before.GetValueOrDefault(key) is { } replaced && !string.Equals(replaced, after[key], StringComparison.OrdinalIgnoreCase) &&
-                    oldFolder.Length > 0 && string.Equals(Path.GetDirectoryName(replaced), oldFolder, StringComparison.OrdinalIgnoreCase) &&
+                    !reserved.Contains(oldFolder, StringComparer.OrdinalIgnoreCase) &&
+                    SampleFileService.IsTrackOwnedAudioPath(replaced, oldFolder) &&
                     !IsMappingSampleReferenced(replaced, track, key, after))
                     await transaction.StageFileAsync(replaced, null, CancellationToken.None);
 
@@ -108,7 +111,6 @@ public partial class WorkstationPageVM
 
             var entry = new ProjectHistoryEntry([MappingHistoryChange(track, oldFolder, before, folder, after)], Files: changes);
             if (!await CommitFileBackedProjectEditAsync(entry, CancellationToken.None)) return 0;
-            await RefreshHistorySamplesAsync();
             if (failures.Count > 0) ErrorMessage = string.Join(Environment.NewLine, failures);
             return accepted.Count;
         }
@@ -117,7 +119,7 @@ public partial class WorkstationPageVM
     private bool IsMappingSampleReferenced(string name, InstrumentalTrack edited, string key,
         IReadOnlyDictionary<string, string> pendingMappings)
     {
-        bool Match(string? path) => string.Equals(path, name, StringComparison.OrdinalIgnoreCase);
+        bool Match(string? path) => string.Equals(path?.Replace('\\', '/'), name, StringComparison.OrdinalIgnoreCase);
         return Project is { } project &&
             (Match(project.NormalHitNormalPath) || Match(project.SoftHitNormalPath) || Match(project.DrumHitNormalPath) ||
              tracks.Any(track => Match(track.SelectedSampleFileName) || track.Samples.Any(sample => Match(sample.FileName)) ||
@@ -156,16 +158,54 @@ public partial class WorkstationPageVM
                 track is InstrumentalTrack instrument && instrument.KeyFiles.Any(pair =>
                     (instrument != current || pair.Key != request.ReplacingKey) && Matches(pair.Value))));
     }
-    private void ClearInstrumentKeyMappings(OHsClearInstrumentalKeyMappingsRequestedMessage request)
+    private async Task<bool> ClearInstrumentKeyMappingsAsync(OHsClearInstrumentalKeyMappingsRequestedMessage request)
     {
-        if (ActiveInstrument(request.Context) is not { } track) return;
+        if (ActiveInstrument(request.Context) is not { } track || request.CancellationToken.IsCancellationRequested) return false;
         if (request.ExpectedRevision != instrumentRevision)
-        { InstrumentResult(request.Context, request.RequestId, false, null, "Mappings changed. Review them and try again."); return; }
-        var changed = track.KeyFiles.Count > 0;
+        {
+            InstrumentResult(request.Context, request.RequestId, false, null, "Mappings changed. Review them and try again.");
+            return false;
+        }
+
         var before = new Dictionary<string, string>(track.KeyFiles, StringComparer.Ordinal);
-        track.KeyFiles.Clear();
-        if (changed) RecordMappingHistory(track, track.FolderName, before);
-        InstrumentResult(request.Context, request.RequestId, changed, null);
+        var folder = track.FolderName;
+        using var transaction = CreateSampleTransaction();
+        if (transaction is null)
+        {
+            if (before.Count == 0) return false;
+            track.KeyFiles.Clear();
+            RecordMappingHistory(track, folder, before);
+            InstrumentResult(request.Context, request.RequestId, true, null);
+            return true;
+        }
+
+        var token = request.CancellationToken;
+        var empty = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (folder.Length > 0 && !tracks.OfType<InstrumentalTrack>().Any(other =>
+            other != track && string.Equals(other.FolderName, folder, StringComparison.OrdinalIgnoreCase)))
+        {
+            var files = await sampleFiles!.ListAsync(request.Context.ProjectPath, token);
+            foreach (var sample in files)
+            {
+                if (SampleFileService.IsTrackOwnedAudioPath(sample, folder) &&
+                    !IsMappingSampleReferenced(sample, track, "", empty))
+                    await transaction.StageFileAsync(sample, replacementPath: null, token);
+            }
+        }
+        token.ThrowIfCancellationRequested();
+        if (ActiveInstrument(request.Context) != track || request.ExpectedRevision != instrumentRevision)
+        {
+            InstrumentResult(request.Context, request.RequestId, false, null, "Mappings changed. Review them and try again.");
+            return false;
+        }
+        var changes = transaction.GetChanges();
+        if (!changes.HasChanges && before.Count == 0)
+        {
+            changes.Release();
+            return false;
+        }
+        var entry = new ProjectHistoryEntry([MappingHistoryChange(track, folder, before, folder, empty)], Files: changes);
+        return await CommitFileBackedProjectEditAsync(entry, token);
     }
     private void MapInstrumentKey(SetInstrumentalKeyMappingRequestedMessage m)
     {

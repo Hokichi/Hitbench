@@ -162,10 +162,11 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
             var ownedFolder = snapshot.FolderName;
             var folder = await files.EnsureFolderAsync(snapshot.Context.ProjectPath, snapshot.Name, snapshot.FolderName, snapshot.ReservedFolderNames, cancel.Token);
             if (snapshot.FolderName.Length == 0) created = folder;
-            var target = folder + "/" + key + Path.GetExtension(selected[0]);
-            var name = IsSampleInUse(target, key)
-                ? await files.ImportAsync(context.ProjectPath, selected[0], cancel.Token, folder)
-                : await files.ImportKeyAsync(context.ProjectPath, selected[0], folder, key, cancel.Token);
+            var target = folder + "/" + Path.GetFileName(selected[0]);
+            var allowReplace = SampleNamesEqual(previous, target) &&
+                !snapshot.ReservedFolderNames.Contains(ownedFolder, StringComparer.OrdinalIgnoreCase) &&
+                SampleFileService.IsTrackOwnedAudioPath(target, ownedFolder) && !IsSampleInUse(target, key);
+            var name = await files.ImportNamedKeySampleAsync(context.ProjectPath, selected[0], folder, allowReplace, cancel.Token);
             // A returned result is committed. Drain publication even if close requested cancellation.
             await RefreshFilesAsync([name], CancellationToken.None, reloadSamples: SampleNamesEqual(previous, name));
             var applied = await OnUiAsync(() =>
@@ -197,7 +198,8 @@ public sealed partial class KeysMappingDrawerVM : ObservableObject
 
     private async Task RemoveReplacedSamplesAsync(IEnumerable<string?> previous, string ownedFolder)
     {
-        if (ownedFolder.Length == 0 || string.Equals(ownedFolder, OHsMapsetSamples.FolderName, StringComparison.OrdinalIgnoreCase) ||
+        if (ownedFolder.Length == 0 || snapshot.ReservedFolderNames.Contains(ownedFolder, StringComparer.OrdinalIgnoreCase) ||
+            string.Equals(ownedFolder, OHsMapsetSamples.FolderName, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(ownedFolder, OHsDefaultSamples.FolderName, StringComparison.OrdinalIgnoreCase)) return;
 
         var candidates = previous.OfType<string>().Select(path => path.Replace('\\', '/'))

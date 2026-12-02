@@ -55,9 +55,11 @@ public sealed class InstrumentalKeySampleReplacementTests
         Assert.That(File.ReadAllBytes(source), Is.EqualTo(new byte[] { 2, 3 }));
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void InterruptedCopyRetainsOldDestination(bool cancel)
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public void InterruptedCopyRetainsOldDestination(bool cancel, bool useSavedPath)
     {
         using var cancellation = new CancellationTokenSource();
         var copied = false;
@@ -68,18 +70,30 @@ public sealed class InstrumentalKeySampleReplacementTests
             if (cancel) { cancellation.Cancel(); token.ThrowIfCancellationRequested(); }
             throw new IOException("copy failed");
         });
-        if (cancel) Assert.CatchAsync<OperationCanceledException>(() => service.ImportKeyAsync(project, source, "Piano", "C4", cancellation.Token));
-        else Assert.ThrowsAsync<IOException>(() => service.ImportKeyAsync(project, source, "Piano", "C4", cancellation.Token));
+        if (cancel) Assert.CatchAsync<OperationCanceledException>(() => ReplaceAsync(service, useSavedPath, cancellation.Token));
+        else Assert.ThrowsAsync<IOException>(() => ReplaceAsync(service, useSavedPath, cancellation.Token));
         Assert.That(copied, Is.True);
         Assert.That(File.ReadAllBytes(destination), Is.EqualTo(new byte[] { 1 }));
         Assert.That(Directory.GetFiles(folder, "*.tmp"), Is.Empty);
     }
 
-    [Test]
-    public void FailedFinalizationRestoresOldBytes()
+    private Task<string> ReplaceAsync(SampleFileService service, bool useSavedPath, CancellationToken token)
+    {
+        if (!useSavedPath) return service.ImportKeyAsync(project, source, "Piano", "C4", token);
+        var saved = Path.Combine(folder, "C4 (2).wav");
+        File.Move(destination, saved);
+        destination = saved;
+        var namedSource = Path.Combine(root, "C4 (2).wav");
+        File.Move(source, namedSource);
+        return service.ImportNamedKeySampleAsync(project, namedSource, "Piano", allowReplace: true, token);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FailedFinalizationRestoresOldBytes(bool useSavedPath)
     {
         var service = new SampleFileService(root, (input, output, token) => input.CopyToAsync(output, token), (_, _) => throw new IOException("rename failed"));
-        Assert.ThrowsAsync<IOException>(() => service.ImportKeyAsync(project, source, "Piano", "C4", default));
+        Assert.ThrowsAsync<IOException>(() => ReplaceAsync(service, useSavedPath, default));
         Assert.That(File.ReadAllBytes(destination), Is.EqualTo(new byte[] { 1 }));
         Assert.That(Directory.GetFiles(folder, "*.tmp"), Is.Empty);
     }

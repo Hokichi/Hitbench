@@ -15,7 +15,7 @@ namespace Hitbench.Test.Presentation;
 public sealed class MappingConflictsPopupIntegrationTests
 {
     [Test]
-    public void LargeConflictGroupKeepsVirtualizedChoices()
+    public void LargeConflictKeepsVirtualizedChoicesSelectable()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var files = Enumerable.Range(0, 2000).Select(i => $"samples/{i:0000}_A4.wav").ToArray();
@@ -24,9 +24,36 @@ public sealed class MappingConflictsPopupIntegrationTests
         using var view = new InMemoryView(popup);
         try
         {
-            Assert.That(Descendants(view.Root).OfType<BalloonRadioButton>().Count(), Is.InRange(1, files.Length - 1));
-            UiControlContract.AssertStyle<Expander>(Descendants(view.Root).OfType<Expander>().First(), typeof(Expander));
-            Assert.That(vm.Confirm()["A4"], Is.EqualTo(files[0]));
+            var radios = Descendants(view.Root).OfType<BalloonRadioButton>().ToArray();
+            Assert.That(radios.Length, Is.InRange(2, files.Length - 1));
+            var option = radios.First(radio => !((MappingConflictChoice)radio.DataContext).IsChecked);
+            Assert.That(option.Style, Is.SameAs(popup.FindResource("OHsMappingConflictChoiceStyle")));
+            option.SetCurrentValue(BalloonCheckBox.IsCheckedProperty, true);
+            view.UpdateLayout();
+            Assert.That(vm.Confirm()["A4"], Is.EqualTo(((MappingConflictChoice)option.DataContext).FilePath));
+        }
+        finally { popup.Close(); }
+    }
+
+    [Test]
+    public void BulkIncomingSelectionSurvivesRowRecycling()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var rows = Hitbench.Core.Constants.InstrumentalKeys.All.Take(88)
+            .Select(key => new MappingConflict(key, $"current/{key}.wav", [$"incoming/{key}.wav", $"incoming/{key} alt.wav"]))
+            .ToArray();
+        var vm = new MappingConflictsPopupVM(rows);
+        var popup = new OHsMappingConflictsPopup(vm, _ => { }, _ => new Size(640, 400));
+        using var view = new InMemoryView(popup);
+        try
+        {
+            GetBulkButton(view, popup, "Select all existing samples").InvokeAction();
+            GetBulkButton(view, popup, "Select all incoming samples").InvokeAction();
+            var scroll = Descendants(view.Root).OfType<ScrollViewer>().First();
+            scroll.ScrollToEnd();
+            view.UpdateLayout();
+            Assert.That(vm.Confirm(), Has.Count.EqualTo(rows.Length));
+            Assert.That(vm.Confirm().Values, Is.All.StartsWith("incoming/"));
         }
         finally { popup.Close(); }
     }
@@ -44,13 +71,15 @@ public sealed class MappingConflictsPopupIntegrationTests
         {
             Assert.That(popup.PopupTitle, Is.EqualTo("Mapping conflicts found"));
             var ok = (BalloonButton)popup.FindName("ConfirmButton");
-            Assert.That(ok.Style, Is.SameAs(popup.FindResource("OHsBalloonConfirmActionStyle")));
+            Assert.That(ok.Style, Is.SameAs(popup.FindResource("OHsMappingConflictConfirmActionStyle")));
+            Assert.That(ok.Style.BasedOn, Is.SameAs(popup.FindResource("OHsBalloonConfirmActionStyle")));
             Assert.That(ok.ButtonIcon, Is.SameAs(popup.FindResource("Check")));
             var existing = Descendants(view.Root).OfType<BalloonRadioButton>().Single(c => c.DataContext is MappingConflictChoice { IsExisting: true });
             var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(existing);
             Assert.That(peer.GetAutomationControlType(), Is.EqualTo(System.Windows.Automation.Peers.AutomationControlType.RadioButton));
             var selection = (System.Windows.Automation.Provider.ISelectionItemProvider)peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.SelectionItem);
             Assert.That(selection, Is.Not.Null);
+            Assert.That(existing, Is.TypeOf<OHsMappingConflictRadioButton>());
             Assert.That(existing.Style, Is.SameAs(popup.FindResource("OHsMappingConflictChoiceStyle")));
             Assert.That(System.Windows.Automation.AutomationProperties.GetName(existing), Does.Contain("C3").And.Contain("Existing"));
             existing.SetCurrentValue(BalloonCheckBox.IsCheckedProperty, true); view.UpdateLayout();
@@ -63,29 +92,28 @@ public sealed class MappingConflictsPopupIntegrationTests
     }
 
     [Test]
-    public void BulkButtonsUpdateRadioChoicesAndCollapsedGroupsWithoutCompleting()
+    public void BulkButtonsUpdateMultipleKeysWithoutCompleting()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var vm = new MappingConflictsPopupVM([
             new("C3", "old/C3.wav", ["new/C3.wav"]),
-            new("D3", "old/D3.wav", ["new/D3.wav"])
+            new("D3", "old/D3.wav", ["new/D3.wav"]),
+            new("E3", null, ["new/E3.ogg", "new/E3.wav"])
         ]);
+        vm.Rows.Single(row => row.Key == "E3").IncomingChoices[1].IsChecked = true;
         bool? completed = null;
         var popup = new OHsMappingConflictsPopup(vm, value => completed = value, _ => new Size(640, 400));
         using var view = new InMemoryView(popup);
         try
         {
-            var existingButton = GetBulkButton(view, "Select all existing samples");
-            var incomingButton = GetBulkButton(view, "Select all incoming samples");
-            var collapsedGroup = Descendants(view.Root).OfType<Expander>().Single(group => Equals(group.Header, "D3"));
-            collapsedGroup.IsExpanded = false;
-            view.UpdateLayout();
-
+            var existingButton = GetBulkButton(view, popup, "Select all existing samples");
+            var incomingButton = GetBulkButton(view, popup, "Select all incoming samples");
             var c3Existing = Descendants(view.Root).OfType<BalloonRadioButton>()
                 .Single(radio => radio.DataContext is MappingConflictChoice { Key: "C3", IsExisting: true });
             existingButton.InvokeAction();
             Assert.That(c3Existing.IsChecked, Is.True);
             Assert.That(vm.Confirm()["D3"], Is.EqualTo("old/D3.wav"));
+            Assert.That(vm.Confirm()["E3"], Is.EqualTo("new/E3.wav"));
 
             incomingButton.InvokeAction();
             Assert.That(c3Existing.IsChecked, Is.False);
@@ -111,8 +139,8 @@ public sealed class MappingConflictsPopupIntegrationTests
             popup.ApplyTabNavigationOwnerScope(scope);
             KeyboardNavigationPolicy.BindSuppressionScope(view.Root, popup);
 
-            var existingButton = GetBulkButton(view, "Select all existing samples");
-            var incomingButton = GetBulkButton(view, "Select all incoming samples");
+            var existingButton = GetBulkButton(view, popup, "Select all existing samples");
+            var incomingButton = GetBulkButton(view, popup, "Select all incoming samples");
             Assert.Multiple(() =>
             {
                 Assert.That(existingButton.IsTabStop, Is.False);
@@ -131,11 +159,13 @@ public sealed class MappingConflictsPopupIntegrationTests
         finally { popup.Close(); }
     }
 
-    private static BalloonButton GetBulkButton(InMemoryView view, string automationName)
+    private static BalloonButton GetBulkButton(InMemoryView view, OHsMappingConflictsPopup popup, string automationName)
     {
         var element = Descendants(view.Root).OfType<FrameworkElement>()
             .Single(element => AutomationProperties.GetName(element) == automationName);
-        UiControlContract.AssertStyle<BalloonButton>(element, "OHsBalloonNeutralActionStyle");
+        Assert.That(element, Is.TypeOf<BalloonButton>());
+        Assert.That(element.Style, Is.SameAs(popup.FindResource("OHsMappingConflictNeutralActionStyle")));
+        Assert.That(element.Style.BasedOn, Is.SameAs(element.FindResource("OHsBalloonNeutralActionStyle")));
         return (BalloonButton)element;
     }
 

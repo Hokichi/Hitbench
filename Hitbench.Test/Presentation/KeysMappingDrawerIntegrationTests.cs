@@ -203,7 +203,7 @@ public class KeysMappingDrawerIntegrationTests
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var files = new StubSampleFileService(["Piano/C5.wav", "Piano/C5.ogg"])
-        { Import = (_, _, _) => throw new InvalidOperationException("Must not commit focused draft") };
+        { ImportNamedKey = (_, _, _, _, _) => Task.FromResult("Piano/kick.ogg"), Import = (_, _, _) => throw new InvalidOperationException("Must not commit focused draft") };
         var picker = new StubSampleFileDialogService(chooseSample ? "kick.ogg" : null);
         var creation = OHsKeysMappingTestContext.CreateAsync(files: files, picker: picker); UiTestPump.Run(creation);
         var c = creation.GetAwaiter().GetResult();
@@ -230,8 +230,8 @@ public class KeysMappingDrawerIntegrationTests
             { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
             Assert.That(c.VM.SelectedEntry.Error, Is.Null);
             UiTestPump.Run(((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)action.Command).ExecuteAsync(null));
-            Assert.That(c.Track.KeyFiles["C5"], Is.EqualTo(chooseSample ? "Piano/C5.ogg" : "Piano/C5.wav"));
-            Assert.That(c.VM.SelectedEntry.DraftFileName, Is.EqualTo(chooseSample ? "Piano/C5.ogg" : "../invalid.wav"));
+            Assert.That(c.Track.KeyFiles["C5"], Is.EqualTo(chooseSample ? "Piano/kick.ogg" : "Piano/C5.wav"));
+            Assert.That(c.VM.SelectedEntry.DraftFileName, Is.EqualTo(chooseSample ? "Piano/kick.ogg" : "../invalid.wav"));
         }
         finally { UiTestPump.Run(c.DisposeAsync().AsTask()); host.Close(); }
     }

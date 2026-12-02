@@ -75,6 +75,202 @@ public sealed class KeysMappingFolderImportTests
 
     [TearDown] public void Cleanup() => Directory.Delete(root, true);
 
+    [TestCase(false, false, false)]
+    [TestCase(true, false, false)]
+    [TestCase(false, true, false)]
+    [TestCase(true, true, false)]
+    [TestCase(true, true, true)]
+    public async Task IncomingFilenameIsAvailableAfterImport(bool transactional, bool folderImport, bool missing)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(project)!, "Samples", "Piano"));
+        var old = Path.Combine(folder.FullName, "E4.wav");
+        var incoming = Path.Combine(source, "E4H.wav");
+        if (!missing) File.WriteAllBytes(old, [1]);
+        File.WriteAllBytes(incoming, [7]);
+        var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano",
+            KeyFiles = new() { ["E4"] = missing ? "Piano/E4H.wav" : "Piano/E4.wav" }, Notes = [new() { Key = "E4", Timestamp = 100 }] };
+        var chooser = new StubMappingConflictDialogService
+        {
+            Select = (rows, _) =>
+            {
+                var popup = new MappingConflictsPopupVM(rows);
+                popup.SelectAllIncomingCommand.Execute(null);
+                return Task.FromResult<IReadOnlyDictionary<string, string>?>(popup.Confirm());
+            }
+        };
+        var audio = new StubWorkstationAudioService();
+        await RunOwnerAsync(track, new SampleFileService(), async vm =>
+        {
+            if (folderImport) await vm.OpenFolderAsync(default);
+            else await vm.OpenKeyAsync("E4", default);
+            var row = vm.Rows.Single(row => row.Key == "E4");
+            Assert.That(row.FileName, Is.EqualTo("Piano/E4H.wav"));
+            Assert.That(row.IsMissing, Is.False);
+        }, new(folderImport ? source : incoming), chooser, projectFiles: transactional ? new ProjectFileService(root) : null,
+        afterClose: async owner =>
+        {
+            await owner.FlushPlaybackUpdatesAsync();
+            Assert.That(audio.SampleUpdates.Last().Select(sample => sample.FileName), Does.Contain("Piano/E4H.wav"));
+        }, audio: audio);
+        Assert.That(File.ReadAllBytes(Path.Combine(folder.FullName, "E4H.wav")), Is.EqualTo(new byte[] { 7 }));
+        Assert.That(File.ReadAllBytes(incoming), Is.EqualTo(new byte[] { 7 }));
+        Assert.That(File.Exists(old), Is.False);
+        if (transactional)
+            Assert.That(ProjectDataSerializer.Deserialize(File.ReadAllText(project)).Tracks.OfType<InstrumentalTrack>().Single().KeyFiles["E4"], Is.EqualTo("Piano/E4H.wav"));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task IdenticalOccupiedFilenameIsReusedWithoutRewrite(bool transactional)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(project)!, "Samples", "Piano"));
+        var existing = Path.Combine(folder.FullName, "C3.wav");
+        File.WriteAllBytes(existing, [3]);
+        File.SetLastWriteTimeUtc(existing, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        var modified = File.GetLastWriteTimeUtc(existing);
+        var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = "Piano/C3-old.wav" } };
+        var other = new Track { SelectedSampleFileName = "Piano/C3.wav" };
+        await RunOwnerAsync(track, new SampleFileService(), vm => vm.OpenFolderAsync(default), new(source),
+            SelectIncoming(Path.Combine(source, "C3.wav")), other, transactional ? new ProjectFileService(root) : null);
+        Assert.That(track.KeyFiles["C3"], Is.EqualTo("Piano/C3.wav"));
+        Assert.That(File.GetLastWriteTimeUtc(existing), Is.EqualTo(modified));
+        Assert.That(folder.GetFiles("*.wav").Select(file => file.Name), Is.EqualTo(new[] { "C3.wav" }));
+    }
+
+    [TestCase(false, "Piano C3.wav", "Piano C3.wav")]
+    [TestCase(true, "Piano C3.wav", "Piano C3.wav")]
+    [TestCase(false, "C3.wav", "C3 (2).wav")]
+    [TestCase(true, "C3.wav", "C3 (2).wav")]
+    public async Task FolderConflictPreservesExactNameAndProtectsOccupiedFiles(bool transactional, string incomingName, string savedName)
+    {
+        var trackFolder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(project)!, "Samples", "Piano"));
+        var destination = Path.Combine(trackFolder.FullName, savedName);
+        var savedPath = "Piano/" + savedName;
+        var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = savedPath } };
+        File.WriteAllBytes(destination, [1]);
+        var incoming = Path.Combine(source, incomingName);
+        File.WriteAllBytes(incoming, [3]);
+        var occupied = Path.Combine(trackFolder.FullName, "C3.wav");
+        if (incomingName != savedName) File.WriteAllBytes(occupied, [7]);
+        var chooser = SelectIncoming(incoming);
+
+        await RunOwnerAsync(track, new SampleFileService(), vm => vm.OpenFolderAsync(default), new(source), chooser,
+            projectFiles: transactional ? new ProjectFileService(root) : null);
+
+        Assert.That(track.KeyFiles["C3"], Is.EqualTo(savedPath));
+        Assert.That(File.ReadAllBytes(destination), Is.EqualTo(new byte[] { incomingName == savedName ? (byte)3 : (byte)1 }));
+        if (incomingName != savedName)
+            Assert.That(File.ReadAllBytes(occupied), Is.EqualTo(new byte[] { 7 }));
+        Assert.That(trackFolder.GetFiles("*.wav"), Has.Length.EqualTo(incomingName == savedName ? 1 : 2));
+        if (transactional)
+        {
+            var saved = ProjectDataSerializer.Deserialize(File.ReadAllText(project));
+            Assert.That(((InstrumentalTrack)saved.Tracks.Single()).KeyFiles["C3"], Is.EqualTo(savedPath));
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ReplacingNumberedMappingSupportsReplayAndFailedSave(bool failSave)
+    {
+        const string path = "Piano/C3 (2).wav";
+        var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = path } };
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(project)!, "Samples", "Piano"));
+        var destination = Path.Combine(folder.FullName, "C3 (2).wav");
+        File.WriteAllBytes(destination, [1]);
+        var named = Path.Combine(folder.FullName, "C3.wav");
+        var incoming = Path.Combine(source, "C3.wav");
+        var projects = new StubProjectFileService((_, _, _) => Task.FromResult(project))
+        {
+            Save = (file, json, token) => failSave && File.Exists(named)
+                ? Task.FromException(new IOException("save failed"))
+                : File.WriteAllTextAsync(file, json, token)
+        };
+
+        await RunOwnerAsync(track, new SampleFileService(), async vm =>
+        {
+            await vm.OpenFolderAsync(default);
+            if (failSave) Assert.That(vm.ErrorMessage, Does.Contain("save failed"));
+        }, new(source), SelectIncoming(incoming), projectFiles: projects, afterClose: async owner =>
+        {
+            Assert.That(track.KeyFiles["C3"], Is.EqualTo(failSave ? path : "Piano/C3.wav"));
+            Assert.That(File.Exists(destination), Is.EqualTo(failSave));
+            Assert.That(File.Exists(named), Is.EqualTo(!failSave));
+            if (failSave)
+            {
+                Assert.That(owner.UndoCommand.CanExecute(null), Is.False);
+                return;
+            }
+            await owner.UndoCommand.ExecuteAsync(null);
+            Assert.That(track.KeyFiles["C3"], Is.EqualTo(path));
+            Assert.That(File.ReadAllBytes(destination), Is.EqualTo(new byte[] { 1 }));
+            await owner.RedoCommand.ExecuteAsync(null);
+            Assert.That(track.KeyFiles["C3"], Is.EqualTo("Piano/C3.wav"));
+            Assert.That(File.ReadAllBytes(named), Is.EqualTo(new byte[] { 3 }));
+            Assert.That(File.Exists(destination), Is.False);
+        });
+    }
+
+    private static StubMappingConflictDialogService SelectIncoming(string incoming) => new()
+    {
+        Select = (_, _) => Task.FromResult<IReadOnlyDictionary<string, string>?>(new Dictionary<string, string> { ["C3"] = incoming })
+    };
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ReplacementDoesNotOverwriteAnotherIncomingKeySource(bool transactional)
+    {
+        var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = "Piano/D3.wav" } };
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(project)!, "Samples", "Piano"));
+        var c3 = Path.Combine(folder.FullName, "C3.wav");
+        var d3 = Path.Combine(folder.FullName, "D3.wav");
+        File.WriteAllBytes(c3, [3]);
+        File.WriteAllBytes(d3, [4]);
+
+        await RunOwnerAsync(track, new SampleFileService(), vm => vm.OpenFolderAsync(default), new(folder.FullName),
+            SelectIncoming(c3), projectFiles: transactional ? new ProjectFileService(root) : null);
+
+        Assert.That(track.KeyFiles["C3"], Is.EqualTo("Piano/C3.wav"));
+        Assert.That(track.KeyFiles["D3"], Is.EqualTo("Piano/D3.wav"));
+        Assert.That(File.ReadAllBytes(d3), Is.EqualTo(new byte[] { 4 }));
+    }
+
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task SharedSavedPathKeepsOtherReferenceAndBytes(bool transactional, bool sameTrack)
+    {
+        const string path = "Piano/C3.wav";
+        var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = path } };
+        var otherTrack = sameTrack ? null : new Track { SelectedSampleFileName = path };
+        if (sameTrack) track.KeyFiles["D3"] = path;
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(project)!, "Samples", "Piano"));
+        var destination = Path.Combine(folder.FullName, "C3.wav");
+        File.WriteAllBytes(destination, [1]);
+        await RunOwnerAsync(track, new SampleFileService(), vm => vm.OpenFolderAsync(default), new(source),
+            SelectIncoming(Path.Combine(source, "C3.wav")), otherTrack, transactional ? new ProjectFileService(root) : null);
+        Assert.That(track.KeyFiles["C3"], Is.EqualTo(path));
+        Assert.That(sameTrack ? track.KeyFiles["D3"] : otherTrack!.SelectedSampleFileName, Is.EqualTo(path));
+        Assert.That(File.ReadAllBytes(destination), Is.EqualTo(new byte[] { 1 }));
+        Assert.That(File.Exists(Path.Combine(folder.FullName, "C3 (2).wav")), Is.False);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FolderConflictWithDifferentFormatKeepsIncomingExtension(bool transactional)
+    {
+        var track = new InstrumentalTrack { Name = "Piano", FolderName = "Piano", KeyFiles = new() { ["C3"] = "Piano/C3.ogg" } };
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(project)!, "Samples", "Piano"));
+        var old = Path.Combine(folder.FullName, "C3.ogg");
+        File.WriteAllBytes(old, [1]);
+        await RunOwnerAsync(track, new SampleFileService(), vm => vm.OpenFolderAsync(default), new(source),
+            SelectIncoming(Path.Combine(source, "C3.wav")), projectFiles: transactional ? new ProjectFileService(root) : null);
+        Assert.That(track.KeyFiles["C3"], Is.EqualTo("Piano/C3.wav"));
+        Assert.That(File.ReadAllBytes(Path.Combine(folder.FullName, "C3.wav")), Is.EqualTo(new byte[] { 3 }));
+        Assert.That(File.Exists(old), Is.False);
+    }
+
     [TestCase(false, false, ".ogg")]
     [TestCase(false, true, ".ogg")]
     [TestCase(true, false, ".ogg")]
@@ -100,11 +296,11 @@ public sealed class KeysMappingFolderImportTests
             if (folderImport) await vm.OpenFolderAsync(default);
             else await vm.OpenKeyAsync("C3", default);
 
-            var replacement = shared && oldExtension == ".wav" ? "C3 (2).wav" : "C3.wav";
+            const string replacement = "C3.wav";
             Assert.That(track.KeyFiles["C3"], Is.EqualTo("Piano/" + replacement));
-            Assert.That(File.ReadAllBytes(Path.Combine(trackFolder, replacement)), Is.EqualTo(new byte[] { 3 }));
+            Assert.That(File.ReadAllBytes(Path.Combine(trackFolder, replacement)), Is.EqualTo(new byte[] { shared && oldExtension == ".wav" ? (byte)1 : (byte)3 }));
             Assert.That(File.Exists(oldPath), Is.EqualTo(shared || oldExtension == ".wav"));
-            Assert.That(Directory.GetFiles(trackFolder, "C3*"), Has.Length.EqualTo(shared ? 2 : 1));
+            Assert.That(Directory.GetFiles(trackFolder, "C3*"), Has.Length.EqualTo(shared && oldExtension != ".wav" ? 2 : 1));
             if (shared) Assert.That(File.ReadAllBytes(oldPath), Is.EqualTo(new byte[] { 1 }));
         }, new(folderImport ? source : incoming), chooser, otherTrack);
     }
@@ -157,10 +353,13 @@ public sealed class KeysMappingFolderImportTests
         Assert.That(File.Exists(oldPath), Is.EqualTo(failSave));
     }
 
-    [TestCase("incoming")]
-    [TestCase("existing")]
-    [TestCase("cancel")]
-    public async Task ConflictChoiceControlsCopiedFilesAndPreservesOtherKeys(string choice)
+    [TestCase("incoming", false)]
+    [TestCase("existing", false)]
+    [TestCase("cancel", false)]
+    [TestCase("incoming", true)]
+    [TestCase("existing", true)]
+    [TestCase("cancel", true)]
+    public async Task ConflictChoiceControlsCopiedFilesAndPreservesOtherKeys(string choice, bool transactional)
     {
         var track = new InstrumentalTrack { Name = "R&B", KeyFiles = new() { ["C3"] = "old.wav", ["B9"] = "unrelated.wav" } };
         var conflicts = new StubMappingConflictDialogService { Select = (rows, _) => Task.FromResult<IReadOnlyDictionary<string, string>?>(choice == "cancel" ? null : new Dictionary<string, string> { ["C3"] = choice == "existing" ? rows[0].ExistingPath! : rows[0].IncomingPaths.Single() }) };
@@ -180,7 +379,7 @@ public sealed class KeysMappingFolderImportTests
                 Assert.That(File.Exists(Path.Combine(Path.GetDirectoryName(project)!, "Samples", "RB", "C3.wav")), Is.EqualTo(choice != "existing"));
                 Assert.That(vm.ImportStatus, Does.Contain("ignored"));
             }
-        }, picker, conflicts);
+        }, picker, conflicts, projectFiles: transactional ? new ProjectFileService(root) : null);
     }
 
     [Test]
@@ -317,17 +516,23 @@ public sealed class KeysMappingFolderImportTests
         }, new(source), new());
     }
 
-    private async Task RunOwnerAsync(InstrumentalTrack track, ISampleFileService files, Func<KeysMappingDrawerVM, Task> work, StubSampleFileDialogService picker, StubMappingConflictDialogService conflicts, Track? otherTrack = null, IProjectFileService? projectFiles = null)
+    private async Task RunOwnerAsync(InstrumentalTrack track, ISampleFileService files, Func<KeysMappingDrawerVM, Task> work, StubSampleFileDialogService picker, StubMappingConflictDialogService conflicts, Track? otherTrack = null, IProjectFileService? projectFiles = null, Func<WorkstationPageVM, Task>? afterClose = null, StubWorkstationAudioService? audio = null)
     {
         var messenger = new WeakReferenceMessenger(); var dialogs = new StubInstrumentalTrackDialogService();
         var owner = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", new ProjectData { Tracks = otherTrack is null ? [track] : [track, otherTrack], UninheritedPoints = TimingTestData.Points([0], [120]) })) },
-            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), sampleFiles: files, messenger: messenger, instrumentDialogs: dialogs, projectFiles: projectFiles);
+            new MarkerPlaybackCoordinator(audio ?? new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), sampleFiles: files, messenger: messenger, instrumentDialogs: dialogs, projectFiles: projectFiles);
         dialogs.Mapping = async (snapshot, _) =>
         {
             var vm = new KeysMappingDrawerVM(snapshot, messenger, new ImmediateUiScheduler(), files, picker, conflicts);
             try { await work(vm); } finally { await vm.DeactivateAsync(); }
         };
-        try { await owner.LoadAsync(project, default); owner.AcknowledgePresentationReady(owner.LoadGeneration); await owner.KeysMappingCommand.ExecuteAsync(track); }
+        try
+        {
+            await owner.LoadAsync(project, default);
+            owner.AcknowledgePresentationReady(owner.LoadGeneration);
+            await owner.KeysMappingCommand.ExecuteAsync(track);
+            if (afterClose is not null) await afterClose(owner);
+        }
         finally { await owner.DeactivateAsync(); }
     }
 }

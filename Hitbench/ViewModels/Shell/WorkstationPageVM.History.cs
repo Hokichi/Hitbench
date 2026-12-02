@@ -47,7 +47,6 @@ public partial class WorkstationPageVM
                 apply();
             }
             history.Advance(entry, redo);
-            if (entry.Files is not null) await RefreshHistorySamplesAsync();
         }
         catch (Exception error)
         {

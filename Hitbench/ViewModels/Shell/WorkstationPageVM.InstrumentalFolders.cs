@@ -74,7 +74,6 @@ public partial class WorkstationPageVM
                     value => (track.Name, track.FolderName, track.Color) = value,
                     (track.Name, old, track.Color), (name, destination, appearance is null ? track.Color : appearance.Color))).ToArray();
                 var appliedTransaction = await CommitFileBackedProjectEditAsync(new(changes, Files: transaction.GetChanges()), CancellationToken.None);
-                if (appliedTransaction) await RefreshHistorySamplesAsync();
                 return appliedTransaction;
             }
             var renamed = await sampleFiles!.RenameFolderAsync(path, old, name, reserved, CancellationToken.None);

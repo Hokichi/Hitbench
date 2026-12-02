@@ -66,10 +66,10 @@ public class KeysMappingWorkflowTests
         c.Messenger.Register<InstrumentalTrackChangedMessage>(this, (_, _) => snapshots++);
         try
         {
-            c.Messenger.Send(new OHsClearInstrumentalKeyMappingsRequestedMessage(c.Snapshot.Context, Guid.NewGuid(), revision));
+            await c.Messenger.Send(new OHsClearInstrumentalKeyMappingsRequestedMessage(c.Snapshot.Context, Guid.NewGuid(), revision));
             Assert.That(c.Snapshot.Revision, Is.EqualTo(revision + 1));
             Assert.That(snapshots, Is.EqualTo(1));
-            c.Messenger.Send(new OHsClearInstrumentalKeyMappingsRequestedMessage(c.Snapshot.Context, Guid.NewGuid(), c.Snapshot.Revision));
+            await c.Messenger.Send(new OHsClearInstrumentalKeyMappingsRequestedMessage(c.Snapshot.Context, Guid.NewGuid(), c.Snapshot.Revision));
             Assert.That(snapshots, Is.EqualTo(1));
         }
         finally { c.Messenger.UnregisterAll(this); }
@@ -80,7 +80,7 @@ public class KeysMappingWorkflowTests
     {
         await using var c = await OHsKeysMappingTestContext.CreateAsync();
         var old = c.Snapshot.Context with { ProjectSessionId = Guid.NewGuid() };
-        c.Messenger.Send(new OHsClearInstrumentalKeyMappingsRequestedMessage(old, Guid.NewGuid(), c.Snapshot.Revision));
+        await c.Messenger.Send(new OHsClearInstrumentalKeyMappingsRequestedMessage(old, Guid.NewGuid(), c.Snapshot.Revision));
         Assert.That(c.Track.KeyFiles.Count, Is.EqualTo(1));
     }
 

@@ -26,6 +26,12 @@ public sealed class StubSampleFileService(IReadOnlyList<string> files) : ISample
     public Task<string> ImportKeyAsync(string projectPath, string sourcePath, string folderName, string key, CancellationToken token) =>
         ImportKey?.Invoke(projectPath, sourcePath, folderName, key, token) ?? Task.FromResult(folderName + "/" + key + Path.GetExtension(sourcePath));
 
+    public Func<string, string, string, bool, CancellationToken, Task<string>>? ImportNamedKey { get; set; }
+
+    public Task<string> ImportNamedKeySampleAsync(string projectPath, string sourcePath, string folderName, bool allowReplace, CancellationToken token) =>
+        ImportNamedKey?.Invoke(projectPath, sourcePath, folderName, allowReplace, token) ??
+        Import?.Invoke(projectPath, sourcePath, token) ?? Task.FromResult(folderName + "/" + Path.GetFileName(sourcePath));
+
     public Func<string, CancellationToken, Task<IReadOnlyList<string>>>? List { get; set; }
 
     public async Task<IReadOnlyList<string>> ListAsync(string projectPath, CancellationToken token, bool includeSubfolders = true)

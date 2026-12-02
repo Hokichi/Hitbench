@@ -48,6 +48,6 @@ public sealed partial class MappingConflictsPopupVM
         var existing = entry.ExistingChoices.FirstOrDefault();
         var slots = Math.Max(existing is null ? 0 : 1, entry.IncomingChoices.Count);
         for (var index = 0; index < slots; index++)
-            yield return new MappingConflictOptionRow(entry.Key, index == 0 ? existing : null, entry.IncomingChoices.ElementAtOrDefault(index));
+            yield return new MappingConflictOptionRow(entry.Key, index == 0 ? existing : null, entry.IncomingChoices.ElementAtOrDefault(index), index == 0);
     }
 }

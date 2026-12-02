@@ -54,7 +54,6 @@ public partial class WorkstationPageVM
             var files = transaction.GetChanges();
             if (!files.HasChanges) { files.Release(); return true; }
             var committed = await CommitFileBackedProjectEditAsync(new(changes, Files: files), request.CancellationToken);
-            if (committed) await RefreshHistorySamplesAsync();
             return committed;
         }
     }
@@ -102,8 +101,7 @@ public partial class WorkstationPageVM
     {
         var files = transaction.GetChanges();
         if (!files.HasChanges) { files.Release(); return; }
-        if (await CommitFileBackedProjectEditAsync(new([], Files: files), CancellationToken.None))
-            await RefreshHistorySamplesAsync();
+        await CommitFileBackedProjectEditAsync(new([], Files: files), CancellationToken.None);
     }
 
     private async Task<bool> CommitFileBackedProjectEditAsync(ProjectHistoryEntry entry, CancellationToken token)
@@ -162,6 +160,7 @@ public partial class WorkstationPageVM
             project.LastChanged = latestRequestedLastChanged = timestamp;
             lastSaveError = null;
             SaveError = null;
+            await RefreshHistorySamplesAsync();
             return true;
         }
         finally
