@@ -66,8 +66,11 @@ public partial class App : Application
         registrations.AddSingleton<OHsExportPublisher>();
         registrations.AddSingleton<IOHsExportService, OHsExportService>();
         registrations.AddSingleton<IOHsExportDirectoryLauncher, OHsExportDirectoryLauncher>();
+        registrations.AddSingleton<OHsExportSessionSettings>();
         registrations.AddSingleton<Func<Hitbench.Resources.DataModels.OHsExportRequest, OHsExportPopupVM>>(provider =>
-            request => new OHsExportPopupVM(request, provider.GetRequiredService<IOHsExportService>(), provider.GetRequiredService<IOHsExportDirectoryLauncher>(), provider.GetRequiredService<IMessenger>()));
+            request => new OHsExportPopupVM(request, provider.GetRequiredService<IOHsExportService>(),
+                provider.GetRequiredService<IOHsExportDirectoryLauncher>(), provider.GetRequiredService<IMessenger>(),
+                provider.GetRequiredService<OHsExportSessionSettings>()));
         registrations.AddSingleton<IOHsExportDialogService>(provider => new OHsExportDialogService(() => Current.MainWindow, Current.Dispatcher,
             provider.GetRequiredService<Func<Hitbench.Resources.DataModels.OHsExportRequest, OHsExportPopupVM>>()));
         registrations.AddSingleton<INodePasteDialogService>(_ => new NodePasteDialogService(

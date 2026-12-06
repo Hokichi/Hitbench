@@ -14,16 +14,21 @@ public sealed partial class OHsExportPopupVM : ObservableValidator
     private readonly IOHsExportService exporter;
     private readonly IOHsExportDirectoryLauncher launcher;
     private readonly IMessenger messenger;
+    private readonly OHsExportSessionSettings settings;
     private CancellationTokenSource? cancellation;
     private Task active = Task.CompletedTask;
     private bool indexInputError, closeRequested, completed, cancelRequested, published;
     private long progressAttempt;
-    public OHsExportPopupVM(OHsExportRequest request, IOHsExportService exporter, IOHsExportDirectoryLauncher directoryLauncher, IMessenger messenger)
+    public OHsExportPopupVM(OHsExportRequest request, IOHsExportService exporter,
+        IOHsExportDirectoryLauncher directoryLauncher, IMessenger messenger, OHsExportSessionSettings settings)
     {
         this.request = request; this.exporter = exporter; launcher = directoryLauncher; this.messenger = messenger;
-        destination = request.Options.Destination; overwriteEverything = request.Options.OverwriteEverything;
+        this.settings = settings;
+        destination = request.Options.Destination;
+        overwriteEverything = settings.DoesExportOverwrite;
+        showFilesAfterExport = settings.DoesExportShowFolder;
         diffName = request.Options.DiffName; startingIndex = request.Options.StartingIndex;
-        singleFormat = request.Options.SingleFormat; mixedFormat = request.Options.MixedFormat; showFilesAfterExport = request.Options.ShowFilesAfterExport;
+        singleFormat = request.Options.SingleFormat; mixedFormat = request.Options.MixedFormat;
         ExportCommand = new AsyncRelayCommand(RunAsync, () => CanExport);
         CancelCommand = new RelayCommand(CancelOrClose, () => !closeRequested && !completed && (!IsBusy || CanCancelExport));
     }
@@ -36,6 +41,8 @@ public sealed partial class OHsExportPopupVM : ObservableValidator
     [ObservableProperty] private bool showFilesAfterExport;
     [ObservableProperty] private OHsExportDestination destination;
     [ObservableProperty] private bool overwriteEverything;
+    partial void OnOverwriteEverythingChanged(bool value) => settings.DoesExportOverwrite = value;
+    partial void OnShowFilesAfterExportChanged(bool value) => settings.DoesExportShowFolder = value;
     public bool CanOverwriteEverything => CanEditOptions && Destination == OHsExportDestination.Project;
     partial void OnDestinationChanged(OHsExportDestination value) => NotifyState();
     [ObservableProperty] private bool isBusy;

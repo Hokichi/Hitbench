@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.DataModels;
+using Hitbench.Services;
 using Hitbench.ViewModels.Popups;
 
 namespace Hitbench.Test.Presentation;
@@ -7,10 +8,58 @@ namespace Hitbench.Test.Presentation;
 public class OHsExportPopupVMTests
 {
     [Test]
+    public void ChangesUpdateSessionImmediately()
+    {
+        var settings = new OHsExportSessionSettings();
+        var vm = new OHsExportPopupVM(Request(), new StubOHsExportService(),
+            new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger(), settings);
+
+        Assert.That((vm.OverwriteEverything, vm.ShowFilesAfterExport), Is.EqualTo((false, false)));
+        vm.OverwriteEverything = true;
+        Assert.That((settings.DoesExportOverwrite, settings.DoesExportShowFolder), Is.EqualTo((true, false)));
+        vm.ShowFilesAfterExport = true;
+        Assert.That((settings.DoesExportOverwrite, settings.DoesExportShowFolder), Is.EqualTo((true, true)));
+        vm.OverwriteEverything = false;
+        Assert.That((settings.DoesExportOverwrite, settings.DoesExportShowFolder), Is.EqualTo((false, true)));
+        vm.ShowFilesAfterExport = false;
+        Assert.That((settings.DoesExportOverwrite, settings.DoesExportShowFolder), Is.EqualTo((false, false)));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ReopenAcrossProjectsRestoresOnlySessionChoices(bool cancel)
+    {
+        var settings = new OHsExportSessionSettings();
+        var service = new StubOHsExportService();
+        var launcher = new StubOHsExportDirectoryLauncher();
+        var messenger = new WeakReferenceMessenger();
+        var vm = new OHsExportPopupVM(Request(), service, launcher, messenger, settings)
+        {
+            OverwriteEverything = true,
+            ShowFilesAfterExport = true,
+            DiffName = "Edited hitsounds"
+        };
+        if (cancel)
+            vm.CancelCommand.Execute(null);
+        else
+            vm.RequestClose();
+        await vm.DeactivateAsync();
+
+        var nextRequest = Request() with { ProjectPath = "other.json" };
+        var reopened = new OHsExportPopupVM(nextRequest, service, launcher, messenger, settings);
+        var fresh = new OHsExportPopupVM(nextRequest, service, launcher, messenger, new OHsExportSessionSettings());
+        Assert.That(service.Calls, Is.Zero);
+        Assert.That((reopened.OverwriteEverything, reopened.ShowFilesAfterExport, reopened.DiffName),
+            Is.EqualTo((true, true, "Hitsounds")));
+        Assert.That((fresh.OverwriteEverything, fresh.ShowFilesAfterExport), Is.EqualTo((false, false)));
+    }
+
+    [Test]
     public async Task DestinationAndOverwriteAreGatedAndSubmitted()
     {
         var service = new StubOHsExportService(); var launcher = new StubOHsExportDirectoryLauncher();
-        var vm = new OHsExportPopupVM(Request(), service, launcher, new WeakReferenceMessenger());
+        var settings = new OHsExportSessionSettings();
+        var vm = new OHsExportPopupVM(Request(), service, launcher, new WeakReferenceMessenger(), settings);
         Assert.That(vm.Destination, Is.EqualTo(OHsExportDestination.Project));
         Assert.That(vm.OverwriteEverything, Is.False);
         vm.OverwriteEverything = true; vm.Destination = OHsExportDestination.Beatmap;
@@ -24,6 +73,15 @@ public class OHsExportPopupVMTests
         Assert.That(service.LastRequest!.Options.Destination, Is.EqualTo(OHsExportDestination.Beatmap));
         Assert.That(service.LastRequest.Options.OverwriteEverything, Is.False);
         Assert.That(opened, Is.EqualTo("beatmap-folder"));
+
+        var reopened = new OHsExportPopupVM(Request(), service, launcher, new WeakReferenceMessenger(), settings);
+        Assert.That(reopened.ShowFilesAfterExport, Is.True);
+        reopened.ShowFilesAfterExport = false;
+        await reopened.ExportCommand.ExecuteAsync(null);
+        Assert.That(service.LastRequest!.Options.Destination, Is.EqualTo(OHsExportDestination.Project));
+        Assert.That(service.LastRequest.Options.OverwriteEverything, Is.True);
+        Assert.That(service.LastRequest.Options.ShowFilesAfterExport, Is.False);
+        Assert.That(launcher.Calls, Is.EqualTo(1));
     }
 
     [Test]
@@ -36,7 +94,7 @@ public class OHsExportPopupVMTests
         {
             var release = new TaskCompletionSource<string>();
             var service = new StubOHsExportService { Run = (_, _) => release.Task };
-            var vm = new OHsExportPopupVM(Request(), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+            var vm = new OHsExportPopupVM(Request(), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger(), new OHsExportSessionSettings());
             var first = vm.ExportCommand.ExecuteAsync(null);
             var old = service.LastProgress!;
             old.Report(new(40, "Decoding")); context.Drain();
@@ -64,7 +122,7 @@ public class OHsExportPopupVMTests
     [Test]
     public void InvalidNameReportsAndClearsFieldValidationErrors()
     {
-        var vm = new OHsExportPopupVM(Request(), new StubOHsExportService(), new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+        var vm = new OHsExportPopupVM(Request(), new StubOHsExportService(), new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger(), new OHsExportSessionSettings());
         vm.DiffName = "../bad";
         Assert.That(vm.GetErrors(nameof(vm.DiffName)), Is.Not.Empty);
         vm.DiffName = "Hitsounds";
@@ -77,7 +135,7 @@ public class OHsExportPopupVMTests
     public async Task DefaultsAndInvalidNumericDraftGateExportAndChosenOptionsReachService()
     {
         var service = new StubOHsExportService(); var launcher = new StubOHsExportDirectoryLauncher();
-        var vm = new OHsExportPopupVM(Request(), service, launcher, new WeakReferenceMessenger());
+        var vm = new OHsExportPopupVM(Request(), service, launcher, new WeakReferenceMessenger(), new OHsExportSessionSettings());
         Assert.That((vm.DiffName, vm.StartingIndex, vm.SingleFormat, vm.MixedFormat, vm.ShowFilesAfterExport), Is.EqualTo(("Hitsounds", 1, ".ogg", ".ogg", false)));
         Assert.That(vm.Formats, Is.EqualTo(new[] { ".ogg", ".wav", ".mp3" }));
         vm.DiffName = "../bad"; Assert.That(vm.CanExport, Is.False); vm.DiffName = "Custom";
@@ -94,7 +152,7 @@ public class OHsExportPopupVMTests
         var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationToken observed = default;
         var service = new StubOHsExportService { Run = (_, token) => { observed = token; return pending.Task; } };
-        var vm = new OHsExportPopupVM(Request(), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger())
+        var vm = new OHsExportPopupVM(Request(), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger(), new OHsExportSessionSettings())
         { DiffName = "Edited hitsounds" };
         bool? completion = null;
         vm.Completed += accepted => completion = accepted;
@@ -128,7 +186,7 @@ public class OHsExportPopupVMTests
                 await Task.Delay(Timeout.InfiniteTimeSpan, token);
             }
         };
-        var vm = new OHsExportPopupVM(Request(), new StubOHsExportService(), launcher, new WeakReferenceMessenger())
+        var vm = new OHsExportPopupVM(Request(), new StubOHsExportService(), launcher, new WeakReferenceMessenger(), new OHsExportSessionSettings())
         { ShowFilesAfterExport = true };
         bool? completion = null;
         vm.Completed += accepted => completion = accepted;
@@ -149,7 +207,7 @@ public class OHsExportPopupVMTests
     {
         var started = new TaskCompletionSource(); var release = new TaskCompletionSource<string>(); CancellationToken observed = default;
         var service = new StubOHsExportService { Run = (_, token) => { observed = token; started.SetResult(); return release.Task; } };
-        var launcher = new StubOHsExportDirectoryLauncher(); var vm = new OHsExportPopupVM(Request(), service, launcher, new WeakReferenceMessenger()) { ShowFilesAfterExport = true };
+        var launcher = new StubOHsExportDirectoryLauncher(); var vm = new OHsExportPopupVM(Request(), service, launcher, new WeakReferenceMessenger(), new OHsExportSessionSettings()) { ShowFilesAfterExport = true };
         var completed = false; vm.Completed += _ => completed = true;
         var export = vm.ExportCommand.ExecuteAsync(null); await started.Task;
         await vm.ExportCommand.ExecuteAsync(null); Assert.That(service.Calls, Is.EqualTo(1));
@@ -163,10 +221,13 @@ public class OHsExportPopupVMTests
     public async Task FailureRestoresEditingAndSuccessfulPublishLaunchesOnce()
     {
         var service = new StubOHsExportService { Run = (_, _) => throw new IOException("Cannot export") };
-        var launcher = new StubOHsExportDirectoryLauncher(); var vm = new OHsExportPopupVM(Request(), service, launcher, new WeakReferenceMessenger()) { ShowFilesAfterExport = true };
+        var settings = new OHsExportSessionSettings();
+        var launcher = new StubOHsExportDirectoryLauncher(); var vm = new OHsExportPopupVM(Request(), service, launcher, new WeakReferenceMessenger(), settings) { ShowFilesAfterExport = true };
         await vm.ExportCommand.ExecuteAsync(null); Assert.That(vm.CanExport, Is.True); Assert.That(vm.IsBusy, Is.False);
+        Assert.That(settings.DoesExportShowFolder, Is.True);
         service.Run = (_, _) => Task.FromResult("Export");
         await vm.ExportCommand.ExecuteAsync(null); Assert.That(launcher.Calls, Is.EqualTo(1)); await vm.DeactivateAsync();
+        Assert.That(settings.DoesExportShowFolder, Is.True);
     }
 
     [Test]
@@ -176,7 +237,7 @@ public class OHsExportPopupVMTests
         var messages = new List<Hitbench.Resources.Messages.OHsExportResultMessage>();
         messenger.Register<Hitbench.Resources.Messages.OHsExportResultMessage>(recipient, (_, message) => messages.Add(message));
         var launcher = new StubOHsExportDirectoryLauncher { Run = (_, _) => throw new IOException("Explorer unavailable") };
-        var vm = new OHsExportPopupVM(Request(), new StubOHsExportService(), launcher, messenger) { ShowFilesAfterExport = true };
+        var vm = new OHsExportPopupVM(Request(), new StubOHsExportService(), launcher, messenger, new OHsExportSessionSettings()) { ShowFilesAfterExport = true };
         bool? completion = null; vm.Completed += accepted => completion = accepted;
         await vm.ExportCommand.ExecuteAsync(null);
         Assert.That(completion, Is.True); Assert.That(messages.Last().IsPublished, Is.True);

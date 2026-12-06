@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
+using Hitbench.Services;
 using Hitbench.ViewModels.Popups;
 using Hitbench.Views.Popups;
 using System.Windows;
@@ -19,7 +20,7 @@ public class OHsExportPopupIntegrationTests
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var vm = new OHsExportPopupVM(new(Guid.NewGuid(), "project.json", "map", "audio", "{}",
-            new("Hitsounds", 1, ".ogg", ".ogg", false)), new StubOHsExportService(), new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+            new("Hitsounds", 1, ".ogg", ".ogg", false)), new StubOHsExportService(), new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger(), new OHsExportSessionSettings());
         var popup = new OHsExportPopup(vm, _ => { }) { Left = 350, Top = 240 };
         using var view = new InMemoryView(popup, scheduleLayout: false);
         view.Root.Resources.MergedDictionaries.Add(popup.Resources);
@@ -72,7 +73,7 @@ public class OHsExportPopupIntegrationTests
         var results = new List<bool>();
         var vm = new OHsExportPopupVM(new(Guid.NewGuid(), "project.json", "map", "audio", "{}",
             new("Hitsounds", 1, ".ogg", ".ogg", false)), new StubOHsExportService { Run = (_, _) => export.Task },
-            new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+            new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger(), new OHsExportSessionSettings());
         var popup = new OHsExportPopup(vm, accepted =>
         {
             results.Add(accepted);
@@ -113,7 +114,7 @@ public class OHsExportPopupIntegrationTests
         CancellationToken exportToken = default;
         var service = new StubOHsExportService { Run = (_, token) => { exportToken = token; return release.Task; } };
         var vm = new OHsExportPopupVM(new(Guid.NewGuid(), "project.json", "map", "audio", "{}",
-            new("Hitsounds", 1, ".ogg", ".ogg", false)), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+            new("Hitsounds", 1, ".ogg", ".ogg", false)), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger(), new OHsExportSessionSettings());
         var popup = new OHsExportPopup(vm, _ => { }, _ => { promptCount++; return answer.Task; });
         try
         {
@@ -147,7 +148,7 @@ public class OHsExportPopupIntegrationTests
         CancellationToken confirmationToken = default;
         var service = new StubOHsExportService { Run = (_, _) => release.Task };
         var vm = new OHsExportPopupVM(new(Guid.NewGuid(), "project.json", "map", "audio", "{}",
-            new("Hitsounds", 1, ".ogg", ".ogg", false)), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+            new("Hitsounds", 1, ".ogg", ".ogg", false)), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger(), new OHsExportSessionSettings());
         bool? completion = null;
         var popup = new OHsExportPopup(vm, result => completion = result, token => { confirmationToken = token; return staleAnswer.Task; });
         try
@@ -177,7 +178,8 @@ public class OHsExportPopupIntegrationTests
     public void AssignedControlsBindOptionsValidateAndConfirmWithoutShowingWindow()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
-        var vm = new OHsExportPopupVM(new(Guid.NewGuid(), "project.json", "map", "audio", "{}", new("Hitsounds", 1, ".ogg", ".ogg", false)), new StubOHsExportService(), new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+        var settings = new OHsExportSessionSettings();
+        var vm = new OHsExportPopupVM(new(Guid.NewGuid(), "project.json", "map", "audio", "{}", new("Hitsounds", 1, ".ogg", ".ogg", false)), new StubOHsExportService(), new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger(), settings);
         bool? completion = null; var popup = new OHsExportPopup(vm, accepted => completion = accepted);
         using var source = new InMemoryPresentationSource(); using var view = new InMemoryView(popup, scheduleLayout: false);
         view.Root.Resources.MergedDictionaries.Add(popup.Resources);
@@ -197,6 +199,7 @@ public class OHsExportPopupIntegrationTests
             destination.SelectedValue = OHsExportDestination.Project; view.UpdateLayout();
             Assert.That(overwrite.IsEnabled, Is.True);
             overwrite.IsChecked = true; Assert.That(vm.OverwriteEverything, Is.True);
+            Assert.That(settings.DoesExportOverwrite, Is.True);
             var progress = (ProgressBar)popup.FindName("ExportProgressBar");
             UiControlContract.AssertStyle<TextBox>(name, "OHsExportNameInputStyle"); UiControlContract.AssertStyle<NumericUpDown>(index, "OHsExportIndexInputStyle");
             UiControlContract.AssertStyle<ComboBox>(single, "OHsExportFormatInputStyle"); UiControlContract.AssertStyle<ComboBox>(mixed, "OHsExportFormatInputStyle");
@@ -224,6 +227,7 @@ public class OHsExportPopupIntegrationTests
             Assert.That(Validation.GetHasError(name), Is.True); Assert.That(vm.CanExport, Is.False);
             name.Text = "Custom"; name.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
             single.SelectedItem = ".wav"; mixed.SelectedItem = ".mp3"; show.IsChecked = true;
+            Assert.That(settings.DoesExportShowFolder, Is.True);
             index.Value = 999; popup.Dispatcher.Invoke(() => { }, DispatcherPriority.DataBind);
             Assert.That((vm.DiffName, vm.StartingIndex, vm.SingleFormat, vm.MixedFormat, vm.ShowFilesAfterExport), Is.EqualTo(("Custom", 999, ".wav", ".mp3", true)));
             var editor = (TextBox)index.Template.FindName("PART_TextBox", index);
