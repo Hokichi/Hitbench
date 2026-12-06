@@ -70,6 +70,8 @@ public sealed class StubWorkstationAudioService : IWorkstationAudioService
         SeekCalls++; Snapshot = Snapshot with { Position = MapSeekPosition?.Invoke(position) ?? position };
     }
 
+    public void SetPlaybackSpeed(double speed) => Snapshot = Snapshot with { Speed = speed };
+
     public void SetSongVolume(int volume) => SongVolume = volume;
 
     public void SetSamplesVolume(int volume) => SamplesVolume = volume;

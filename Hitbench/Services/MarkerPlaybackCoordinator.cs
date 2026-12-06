@@ -78,6 +78,13 @@ public sealed class MarkerPlaybackCoordinator(IWorkstationAudioService audio,
         Reset(audio.GetSnapshot().Position);
     }, token);
 
+    public Task SetPlaybackSpeedAsync(double speed, CancellationToken token) => TransitionAsync(() =>
+    {
+        if (token.IsCancellationRequested) return;
+        audio.SetPlaybackSpeed(speed);
+        Reset(audio.GetSnapshot().Position);
+    }, token);
+
     public async Task UpdateSamplesAsync(string path, IReadOnlyList<SamplePlaybackEvent> events, CancellationToken token, bool forceReload = false)
     {
         Task preparation = Task.CompletedTask;
@@ -106,7 +113,7 @@ public sealed class MarkerPlaybackCoordinator(IWorkstationAudioService audio,
         {
             try { audio.Pause(); } catch { }
             Reset(processed);
-            Publish(new AudioPlaybackSnapshot(processed, false, error.Message));
+            Publish(new AudioPlaybackSnapshot(processed, false, error.Message) { Speed = Latest.Playback.Speed });
             throw;
         }
         finally { transitions.Release(); }
@@ -119,8 +126,8 @@ public sealed class MarkerPlaybackCoordinator(IWorkstationAudioService audio,
             while (!token.IsCancellationRequested && Latest.Playback.IsPlaying)
             {
                 // No UI dispatch and no busy spin. Re-read the output clock after every wake.
-                var position = audio.GetSnapshot().Position;
-                await delay(clock.GetDelayToNextBoundary(position), token).ConfigureAwait(false);
+                var snapshot = audio.GetSnapshot();
+                await delay(clock.GetDelayToNextBoundary(snapshot.Position) / snapshot.Speed, token).ConfigureAwait(false);
                 if (token.IsCancellationRequested) break;
                 Tick();
             }
@@ -130,7 +137,7 @@ public sealed class MarkerPlaybackCoordinator(IWorkstationAudioService audio,
         {
             try { audio.Pause(); } catch { }
             Reset(processed);
-            Publish(new AudioPlaybackSnapshot(processed, false, error.Message));
+            Publish(new AudioPlaybackSnapshot(processed, false, error.Message) { Speed = Latest.Playback.Speed });
         }
     }
 
@@ -159,7 +166,7 @@ public sealed class MarkerPlaybackCoordinator(IWorkstationAudioService audio,
         bool notify;
         lock (snapshotLock)
         {
-            notify = latest.IsPlaying != value.IsPlaying || latest.Error != value.Error || latest.Warning != value.Warning;
+            notify = latest.IsPlaying != value.IsPlaying || latest.Speed != value.Speed || latest.Error != value.Error || latest.Warning != value.Warning;
             latest = value;
             presentation = new(presentationRevision, precise ?? value);
         }

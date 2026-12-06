@@ -168,6 +168,29 @@
             TargetType="customControls:BalloonButton">
             <Setter Property="Margin" Value="4,0,0,0" />
         </Style>
+        <sys:String x:Key="OHsWorkstationPlaybackSpeedToolTip">Playback speed (F7)</sys:String>
+        <Style
+            x:Key="OHsWorkstationToolbarSectionLabelStyle"
+            BasedOn="{StaticResource BodyTextStyle}"
+            TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Label}" />
+        </Style>
+        <Style
+            x:Key="OHsWorkstationPlaybackSpeedStyle"
+            BasedOn="{StaticResource {x:Type customControls:SegmentedToggleGroup}}"
+            TargetType="customControls:SegmentedToggleGroup">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}" />
+            <Setter Property="ToolTip" Value="{StaticResource OHsWorkstationPlaybackSpeedToolTip}" />
+        </Style>
+        <Style
+            x:Key="OHsWorkstationPlaybackSpeedOptionStyle"
+            BasedOn="{StaticResource {x:Type customControls:SegmentedToggleOption}}"
+            TargetType="customControls:SegmentedToggleOption">
+            <Setter Property="MinWidth" Value="{StaticResource Size.Control.Primary}" />
+            <Setter Property="ToolTip" Value="{StaticResource OHsWorkstationPlaybackSpeedToolTip}" />
+        </Style>
         <Style
             x:Key="OHsWorkstationFolderActionStyle"
             BasedOn="{StaticResource OHsWorkstationProjectActionsStyle}"
@@ -265,11 +288,7 @@
                     Style="{StaticResource OHsWorkstationTransportButtonStyle}"
                     ToolTip="Redo (Ctrl+Y)" />
                 <Border Style="{StaticResource OHsWorkstationCompactSeparatorStyle}" />
-                <TextBlock
-                    VerticalAlignment="Center"
-                    FontFamily="{StaticResource Light}"
-                    Foreground="{StaticResource Brush.Text.Primary}"
-                    Text="Mode" />
+                <TextBlock Style="{StaticResource OHsWorkstationToolbarSectionLabelStyle}" Text="Mode" />
                 <customControls:SegmentedToggleGroup
                     x:Name="EditingModeGroup"
                     Margin="8,0,0,0"
@@ -307,11 +326,7 @@
                     VerticalAlignment="Center"
                     Orientation="Horizontal"
                     Style="{StaticResource BaseStackPanelStyle}">
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        FontFamily="{StaticResource Light}"
-                        Foreground="{StaticResource Brush.Text.Primary}"
-                        Text="Marker" />
+                    <TextBlock Style="{StaticResource OHsWorkstationToolbarSectionLabelStyle}" Text="Marker" />
                     <customControls:SegmentedToggleGroup
                         x:Name="MarkerModeGroup"
                         Margin="8,0,0,0"
@@ -355,6 +370,54 @@
                         ShouldShowText="True"
                         Style="{StaticResource OHsWorkstationScrollWithMarkerStyle}"
                         ToolTip="Follow the current playback marker (F). Selecting a node turns this off." />
+                </StackPanel>
+                <Border Style="{StaticResource OHsWorkstationCompactSeparatorStyle}" />
+                <StackPanel
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Style="{StaticResource BaseStackPanelStyle}">
+                    <TextBlock Style="{StaticResource OHsWorkstationToolbarSectionLabelStyle}" Text="Speed" />
+                    <customControls:SegmentedToggleGroup
+                        x:Name="PlaybackSpeedGroup"
+                        Margin="8,0,0,0"
+                        AutomationProperties.Name="Playback speed"
+                        IsEnabled="{Binding CanPlay, Mode=OneWay}"
+                        OptionSelected="OnPlaybackSpeedSelected"
+                        SelectedValue="{Binding PlaybackSpeed, Mode=OneWay}"
+                        Style="{StaticResource OHsWorkstationPlaybackSpeedStyle}">
+                        <customControls:SegmentedToggleOption
+                            AutomationProperties.Name="0.25 times speed"
+                            Content="0.25"
+                            Style="{StaticResource OHsWorkstationPlaybackSpeedOptionStyle}">
+                            <customControls:SegmentedToggleOption.Value>
+                                <sys:Double>0.25</sys:Double>
+                            </customControls:SegmentedToggleOption.Value>
+                        </customControls:SegmentedToggleOption>
+                        <customControls:SegmentedToggleOption
+                            AutomationProperties.Name="0.5 times speed"
+                            Content="0.5"
+                            Style="{StaticResource OHsWorkstationPlaybackSpeedOptionStyle}">
+                            <customControls:SegmentedToggleOption.Value>
+                                <sys:Double>0.5</sys:Double>
+                            </customControls:SegmentedToggleOption.Value>
+                        </customControls:SegmentedToggleOption>
+                        <customControls:SegmentedToggleOption
+                            AutomationProperties.Name="0.75 times speed"
+                            Content="0.75"
+                            Style="{StaticResource OHsWorkstationPlaybackSpeedOptionStyle}">
+                            <customControls:SegmentedToggleOption.Value>
+                                <sys:Double>0.75</sys:Double>
+                            </customControls:SegmentedToggleOption.Value>
+                        </customControls:SegmentedToggleOption>
+                        <customControls:SegmentedToggleOption
+                            AutomationProperties.Name="1.0 times speed"
+                            Content="1.0"
+                            Style="{StaticResource OHsWorkstationPlaybackSpeedOptionStyle}">
+                            <customControls:SegmentedToggleOption.Value>
+                                <sys:Double>1.0</sys:Double>
+                            </customControls:SegmentedToggleOption.Value>
+                        </customControls:SegmentedToggleOption>
+                    </customControls:SegmentedToggleGroup>
                 </StackPanel>
             </WrapPanel>
             <WrapPanel

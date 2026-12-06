@@ -315,7 +315,7 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
     internal bool HandlePlaybackKey(Key key, ModifierKeys modifiers, bool isRepeat, DependencyObject? origin)
     {
         if (viewModel.IsSampleConfigurationOpen &&
-            key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.Space or Key.Enter or Key.F4 or Key.F6)
+            key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.Space or Key.Enter or Key.F4 or Key.F6 or Key.F7)
             return false;
         if (key == Key.Space && modifiers == ModifierKeys.None && FindAncestor<OHsTrackIdentityButton>(origin) is not null)
             return false;
@@ -335,6 +335,13 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
         }
         if (IsVolumeOverlayOpen) return true;
         if (deactivationStarted) return false;
+        if (modifiers == ModifierKeys.None)
+        {
+            if (key == Key.F7)
+                return viewModel.CanPlay && !IsTextInputOrigin(origin) && (isRepeat || Toolbar.FocusSelectedPlaybackSpeed());
+            if ((key is Key.Left or Key.Right or Key.Home or Key.End or Key.Space or Key.Enter) && Toolbar.IsPlaybackSpeedInputOrigin(origin))
+                return false;
+        }
         if (HandleWorkstationShortcut(key, modifiers, isRepeat, origin)) return true;
         if (HandleNodeKey(key, modifiers, isRepeat, origin)) return true;
         if (!viewModel.CanPlay) return false;

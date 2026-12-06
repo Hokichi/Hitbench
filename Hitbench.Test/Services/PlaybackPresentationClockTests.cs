@@ -4,9 +4,25 @@ namespace Hitbench.Test.Services;
 
 public class PlaybackPresentationClockTests
 {
-    private static PlaybackPresentationSnapshot Snapshot(double ms, long revision = 1, bool playing = true) => new(revision, new(TimeSpan.FromMilliseconds(ms), playing, null));
+    private static PlaybackPresentationSnapshot Snapshot(double ms, long revision = 1, bool playing = true, double speed = 1.0) =>
+        new(revision, new(TimeSpan.FromMilliseconds(ms), playing, null) { Speed = speed });
 
     private static readonly TimeSpan Duration = TimeSpan.FromSeconds(10);
+
+    [Test]
+    public void QuarterSpeedProjectsAndBoundsInSongTime()
+    {
+        var clock = new PlaybackPresentationClock();
+        clock.GetPosition(Snapshot(1000, speed: 0.25), TimeSpan.Zero, Duration);
+        clock.GetPosition(Snapshot(1005, speed: 0.25), TimeSpan.FromMilliseconds(20), Duration);
+
+        Assert.That(clock.GetPosition(Snapshot(1005, speed: 0.25), TimeSpan.FromMilliseconds(40), Duration),
+            Is.EqualTo(TimeSpan.FromMilliseconds(1010)));
+        Assert.That(clock.GetPosition(Snapshot(1005, speed: 0.25), TimeSpan.FromSeconds(1), Duration),
+            Is.EqualTo(TimeSpan.FromMilliseconds(1030)));
+        Assert.That(clock.GetPosition(Snapshot(1005, revision: 2, speed: 0.75), TimeSpan.FromMilliseconds(1016), Duration),
+            Is.EqualTo(TimeSpan.FromMilliseconds(1005)));
+    }
 
     [Test]
     public void WaitsForProgressThenPredictsFractionallyWithBoundedStaleHorizon()

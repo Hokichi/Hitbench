@@ -6,6 +6,30 @@ namespace Hitbench.Test.Services;
 public class MarkerPlaybackCoordinatorTests
 {
     [Test]
+    public async Task QuarterSpeedScalesMarkerWaitAndReanchorsPresentation()
+    {
+        var audio = new StubWorkstationAudioService();
+        var waits = System.Threading.Channels.Channel.CreateUnbounded<TimeSpan>();
+        await using var coordinator = new MarkerPlaybackCoordinator(audio, (duration, token) =>
+        {
+            waits.Writer.TryWrite(duration);
+            return Task.Delay(Timeout.Infinite, token);
+        });
+        await coordinator.ConfigureAsync(new PlaybackMarkerClock(TimingTestData.Points([0], [100])), TimeSpan.FromSeconds(10), default);
+        await coordinator.PlayAsync(default);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        Assert.That(await waits.Reader.ReadAsync(timeout.Token), Is.EqualTo(TimeSpan.FromMilliseconds(5)));
+        var revision = coordinator.Presentation.Revision;
+
+        await coordinator.SetPlaybackSpeedAsync(0.25, default);
+
+        Assert.That(await waits.Reader.ReadAsync(timeout.Token), Is.EqualTo(TimeSpan.FromMilliseconds(20)));
+        Assert.That(coordinator.Presentation.Revision, Is.GreaterThan(revision));
+        Assert.That(coordinator.Presentation.Playback.Speed, Is.EqualTo(0.25));
+        Assert.That(coordinator.Presentation.Playback.IsPlaying, Is.True);
+    }
+
+    [Test]
     public async Task PresentationKeepsRawTimeAndOnlyTransportChangesRevision()
     {
         var audio = new StubWorkstationAudioService();

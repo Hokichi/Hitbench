@@ -9,6 +9,101 @@ namespace Hitbench.Test.Presentation;
 public class WorkstationPageVMTests
 {
     [Test]
+    public async Task PlaybackSpeedIsAvailableWithTransportAndPersistsThroughTransportCommands()
+    {
+        var audio = new StubWorkstationAudioService();
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(),
+            new MarkerPlaybackCoordinator(audio, (_, token) => Task.Delay(Timeout.Infinite, token)), new ImmediateUiScheduler());
+        try
+        {
+            Assert.That(vm.PlaybackSpeed, Is.EqualTo(1.0));
+            Assert.That(vm.SetPlaybackSpeedCommand.CanExecute(0.25), Is.False);
+            await vm.LoadAsync("project.json", default);
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            Assert.That(vm.SetPlaybackSpeedCommand.CanExecute(0.25), Is.True);
+
+            foreach (var speed in new[] { 0.25, 0.5, 1.0, 0.75 })
+            {
+                await vm.SetPlaybackSpeedCommand.ExecuteAsync(speed);
+                Assert.That(vm.PlaybackSpeed, Is.EqualTo(speed));
+            }
+
+            await vm.PlayPauseCommand.ExecuteAsync(null);
+            await vm.PlayPauseCommand.ExecuteAsync(null);
+            await vm.SeekCommand.ExecuteAsync(TimeSpan.FromSeconds(1));
+            await vm.StopCommand.ExecuteAsync(null);
+
+            Assert.That(vm.PlaybackSpeed, Is.EqualTo(0.75));
+            Assert.That(vm.UndoCommand.CanExecute(null), Is.False);
+        }
+        finally { await vm.DeactivateAsync(); }
+    }
+
+    [Test]
+    public async Task RapidSpeedRequestsSettleOnTheLastSelection()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var audio = new StubWorkstationAudioService();
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(), new MarkerPlaybackCoordinator(audio, (_, token) =>
+            entered.TrySetResult() ? release.Task : Task.Delay(Timeout.Infinite, token)), new ImmediateUiScheduler());
+        try
+        {
+            await vm.LoadAsync("project.json", default);
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            await vm.PlayPauseCommand.ExecuteAsync(null);
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+
+            var first = vm.SetPlaybackSpeedCommand.ExecuteAsync(0.25);
+            var next = vm.SetPlaybackSpeedCommand.ExecuteAsync(0.5);
+            var last = vm.SetPlaybackSpeedCommand.ExecuteAsync(0.75);
+            release.SetResult();
+            await Task.WhenAll(first, next, last).WaitAsync(TimeSpan.FromSeconds(3));
+
+            Assert.That(vm.PlaybackSpeed, Is.EqualTo(0.75));
+            Assert.That(audio.Snapshot.Speed, Is.EqualTo(0.75));
+            Assert.That(vm.IsPlaying, Is.True);
+        }
+        finally
+        {
+            release.TrySetResult();
+            await vm.DeactivateAsync();
+        }
+    }
+
+    [TestCase(false, 250)]
+    [TestCase(true, 255)]
+    public async Task MarkerModesUseSongTimeAtQuarterSpeed(bool staticMarker, int expectedMilliseconds)
+    {
+        var output = new StubAudioOutput();
+        using var folder = new TestProjectFolder();
+        using var audio = new WorkstationAudioService(_ => new RawSourceWaveStream(
+            new MemoryStream(new byte[44_100 * 2 * sizeof(float) * 2]), WaveFormat.CreateIeeeFloatWaveFormat(44_100, 2)), () => output);
+        var playback = new MarkerPlaybackCoordinator(audio, (_, token) => Task.Delay(Timeout.Infinite, token));
+        var vm = new WorkstationPageVM(new StubWorkstationSourceService(), playback, new ImmediateUiScheduler());
+        try
+        {
+            await vm.LoadAsync(folder.ProjectPath, default);
+            vm.AcknowledgePresentationReady(vm.LoadGeneration);
+            vm.SetMarkerMode(staticMarker);
+            await vm.SetPlaybackSpeedCommand.ExecuteAsync(0.25);
+            await vm.PlayPauseCommand.ExecuteAsync(null);
+            vm.AdvancePlaybackPresentation(TimeSpan.Zero);
+
+            output.Source!.Read(new float[88_200], 0, 88_200);
+            output.PlayedFrames = 44_100;
+            await playback.UpdateSamplesAsync(folder.ProjectPath, [], default);
+            vm.RefreshPlayback();
+            vm.AdvancePlaybackPresentation(TimeSpan.FromSeconds(1));
+            vm.AdvancePlaybackPresentation(TimeSpan.FromMilliseconds(1020));
+
+            Assert.That(vm.Position, Is.EqualTo(TimeSpan.FromMilliseconds(250)));
+            Assert.That(vm.DisplayPosition, Is.EqualTo(TimeSpan.FromMilliseconds(expectedMilliseconds)));
+        }
+        finally { await vm.DeactivateAsync(); }
+    }
+
+    [Test]
     public async Task MasterVolumesPersistAcrossWorkstationsAndClampWithoutChangingProjectMix()
     {
         var settings = new PlaybackVolumeSettings();

@@ -6,6 +6,8 @@ namespace Hitbench.Test.Services;
 public sealed class StubAudioOutput : IAudioOutput
 {
     public ISampleProvider? Source { get; private set; }
+    public Func<long>? RenderedFrames { get; private set; }
+    public Func<bool>? EndOfStream { get; private set; }
     public bool FailInitialization { get; set; }
     public bool IsDisposed { get; private set; }
     public bool FailStop { get; set; }
@@ -22,6 +24,9 @@ public sealed class StubAudioOutput : IAudioOutput
     {
         if (FailInitialization) throw new IOException("No output");
         Source = source;
+        RenderedFrames = renderedFrames;
+        EndOfStream = endOfStream;
+        retired = PlaybackStopped;
     }
 
     public void Play() => PlaybackState = PlaybackState.Playing;
@@ -49,6 +54,6 @@ public sealed class StubAudioOutput : IAudioOutput
 
     public void Dispose()
     {
-        retired = PlaybackStopped; IsDisposed = true; if (FailDispose) throw new IOException("dispose failed");
+        retired ??= PlaybackStopped; IsDisposed = true; if (FailDispose) throw new IOException("dispose failed");
     }
 }

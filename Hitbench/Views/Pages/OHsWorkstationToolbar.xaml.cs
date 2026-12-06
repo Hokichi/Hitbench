@@ -40,6 +40,33 @@ public partial class OHsWorkstationToolbar : UserControl
     {
         if (MarkerModeGroup.SelectedValue is bool value) MarkerModeRequested?.Invoke(value);
     }
+
+    private async void OnPlaybackSpeedSelected(object sender, RoutedEventArgs e)
+    {
+        if (PlaybackSpeedGroup.SelectedValue is not double speed || DataContext is not WorkstationPageVM owner) return;
+        try
+        {
+            if (owner.SetPlaybackSpeedCommand.CanExecute(speed)) await owner.SetPlaybackSpeedCommand.ExecuteAsync(speed);
+        }
+        catch (Exception error) { System.Diagnostics.Trace.TraceError("Playback speed input failed: {0}", error); }
+        finally
+        {
+            if (ReferenceEquals(DataContext, owner) && Equals(PlaybackSpeedGroup.SelectedValue, speed))
+                PlaybackSpeedGroup.GetBindingExpression(SegmentedToggleGroup.SelectedValueProperty)?.UpdateTarget();
+        }
+    }
+
+    internal bool IsPlaybackSpeedInputOrigin(DependencyObject? origin) => IsWithin(origin, PlaybackSpeedGroup);
+
+    internal bool FocusSelectedPlaybackSpeed()
+    {
+        if (!PlaybackSpeedGroup.IsEnabled || !PlaybackSpeedGroup.IsVisible) return false;
+        var selected = PlaybackSpeedGroup.Items.OfType<SegmentedToggleOption>().FirstOrDefault(option => option.IsSelected);
+        if (selected is null) return false;
+        FocusManager.SetFocusedElement(FocusManager.GetFocusScope(selected), selected);
+        selected.Focus();
+        return true;
+    }
     private BalloonMenu? activeMenu;
     private static readonly DependencyPropertyKey IsCompactLayoutPropertyKey = DependencyProperty.RegisterReadOnly(nameof(IsCompactLayout), typeof(bool), typeof(OHsWorkstationToolbar), new PropertyMetadata(false));
     public static readonly DependencyProperty IsCompactLayoutProperty = IsCompactLayoutPropertyKey.DependencyProperty;

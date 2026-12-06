@@ -19,6 +19,9 @@ namespace Hitbench.ViewModels.Shell;
 public partial class WorkstationPageVM
 {
     public Guid PlaybackContextId { get; } = Guid.NewGuid();
+    private double playbackSpeed = 1.0;
+    private Task playbackSpeedChanges = Task.CompletedTask;
+    public double PlaybackSpeed => playbackSpeed;
     private long instrumentTimelineRevision;
     private long instrumentTimelineRequestSequence;
     private Guid instrumentTimelineEditor;
@@ -78,6 +81,7 @@ public partial class WorkstationPageVM
         if (presentedPlayback == current) { if (settlePresentation) ResetPlaybackPresentation(); return; }
         presentedPlayback = current;
         var snapshot = current.Playback;
+        SetProperty(ref playbackSpeed, snapshot.Speed, nameof(PlaybackSpeed));
         PlaybackWarning = snapshot.Warning;
         if (markerClock.IsValid)
             SetProperty(ref playbackInterval, markerClock.GetInterval(snapshot.Position), nameof(PlaybackInterval));
@@ -98,6 +102,27 @@ public partial class WorkstationPageVM
     {
         try { await uiScheduler.InvokeAsync(() => { if (!deactivated) RefreshPlayback(); }, CancellationToken.None); }
         catch (Exception error) { System.Diagnostics.Trace.TraceError("Playback presentation failed: {0}", error); }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUseTransport), AllowConcurrentExecutions = true)]
+    private Task SetPlaybackSpeedAsync(double speed)
+    {
+        if (!CanUseTransport() || deactivated) return Task.CompletedTask;
+        playbackSpeedChanges = ApplyPlaybackSpeedAsync(playbackSpeedChanges, speed, loadCancellation?.Token ?? CancellationToken.None);
+        return playbackSpeedChanges;
+    }
+
+    private async Task ApplyPlaybackSpeedAsync(Task previous, double speed, CancellationToken token)
+    {
+        try
+        {
+            await previous;
+            if (token.IsCancellationRequested || !CanUseTransport() || speed == PlaybackSpeed) return;
+            await playback.SetPlaybackSpeedAsync(speed, token);
+            if (!token.IsCancellationRequested) RefreshPlayback();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception error) { if (!deactivated && !token.IsCancellationRequested) ErrorMessage = error.Message; }
     }
 
     [RelayCommand(CanExecute = nameof(CanUseTransport))]

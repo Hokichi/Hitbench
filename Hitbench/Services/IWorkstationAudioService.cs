@@ -11,6 +11,7 @@ public interface IWorkstationAudioService : IDisposable
     void Pause();
     void Stop();
     void Seek(TimeSpan position);
+    void SetPlaybackSpeed(double speed);
     void SetSongVolume(int volume);
     void SetSamplesVolume(int volume);
     void SetApplicationVolume(int volume);

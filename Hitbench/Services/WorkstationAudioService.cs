@@ -37,6 +37,7 @@ public sealed class WorkstationAudioService : IWorkstationAudioService
     private float songVolume = 1;
     private float samplesVolume = 1;
     private float applicationVolume = 1;
+    private double playbackSpeed = 1.0;
     private TimeSpan currentPosition;
     private TimeSpan playbackOrigin;
     public bool IsPrepared { get { lock (sync) return !disposed && preparedSong is not null; } }
@@ -287,13 +288,14 @@ public sealed class WorkstationAudioService : IWorkstationAudioService
 
     public void Play() => PlayCore(true);
 
-    private void PlayCore(bool restartAtEnd)
+    private void PlayCore(bool restartAtEnd, int? expectedGeneration = null)
     {
         player?.Poll();
         int request;
         int first;
         lock (sync)
         {
+            if (expectedGeneration is not null && generation != expectedGeneration) return;
             ThrowIfDisposed();
             if (audioPath is null) return;
             if (preparedSong is null)
@@ -406,8 +408,29 @@ public sealed class WorkstationAudioService : IWorkstationAudioService
         lock (sync)
         {
             var playing = player?.PlaybackState == PlaybackState.Playing;
-            return new AudioPlaybackSnapshot(GetCurrentPosition(), playing, playbackError ?? error, warning);
+            return new AudioPlaybackSnapshot(GetCurrentPosition(), playing, playbackError ?? error, warning) { Speed = playbackSpeed };
         }
+    }
+
+    public void SetPlaybackSpeed(double speed)
+    {
+        if (speed is not (0.25 or 0.5 or 0.75 or 1.0)) throw new ArgumentOutOfRangeException(nameof(speed));
+        player?.Poll();
+        (IAudioOutput? Output, ScheduledSampleMixer? Mixer) retired;
+        bool resume;
+        int request;
+        lock (sync)
+        {
+            ThrowIfDisposed();
+            if (speed == playbackSpeed) return;
+            currentPosition = GetCurrentPosition();
+            resume = player?.PlaybackState == PlaybackState.Playing && currentPosition < GetDuration();
+            retired = DetachPlayback();
+            request = generation;
+            playbackSpeed = speed;
+        }
+        DisposeOutput(retired);
+        if (resume) PlayCore(restartAtEnd: false, expectedGeneration: request);
     }
 
     public void Dispose()
@@ -436,12 +459,14 @@ public sealed class WorkstationAudioService : IWorkstationAudioService
         ScheduledSampleMixer sessionMixer;
         long startFrame;
         int sessionGeneration;
+        double speed;
         lock (sync)
         {
             if (disposed || generation != request) return null;
             if (player is not null) return player;
             ThrowIfDisposed();
             startFrame = TimeToFrame(currentPosition);
+            speed = playbackSpeed;
             sessionMixer = new ScheduledSampleMixer(preparedSong!, startFrame);
             try
             {
@@ -467,8 +492,16 @@ public sealed class WorkstationAudioService : IWorkstationAudioService
                 DisposeOutput((output, sessionMixer));
                 return null;
             }
-            output.Init(sessionMixer, () => sessionMixer.RenderedFrames - startFrame,
-                () => sessionMixer.EndOfStream, () => sessionMixer.Faulted);
+            if (speed == 1.0)
+            {
+                output.Init(sessionMixer, () => sessionMixer.RenderedFrames - startFrame,
+                    () => sessionMixer.EndOfStream, () => sessionMixer.Faulted);
+            }
+            else
+            {
+                var stretched = new TimeStretchSampleProvider(sessionMixer, speed);
+                output.Init(stretched, () => stretched.RenderedFrames, () => stretched.EndOfStream, () => sessionMixer.Faulted);
+            }
         }
         catch
         {
@@ -549,7 +582,7 @@ public sealed class WorkstationAudioService : IWorkstationAudioService
     {
         var position = currentPosition;
         if (player is not null && player.PlaybackState != PlaybackState.Stopped)
-            position = playbackOrigin + FrameToTime(player.GetPlayedFrames());
+            position = playbackOrigin + FrameToTime(player.GetPlayedFrames() * playbackSpeed);
         var duration = GetDuration();
         if (position > duration) position = duration;
         return position < TimeSpan.Zero ? TimeSpan.Zero : position;
@@ -562,7 +595,7 @@ public sealed class WorkstationAudioService : IWorkstationAudioService
     private static long TimeToFrame(TimeSpan time) => (long)Math.Round(
         time.TotalSeconds * OutputSampleRate, MidpointRounding.AwayFromZero);
 
-    private static TimeSpan FrameToTime(long frame) => TimeSpan.FromSeconds(frame / (double)OutputSampleRate);
+    private static TimeSpan FrameToTime(double frame) => TimeSpan.FromSeconds(frame / OutputSampleRate);
 
     private DecodedAudio Decode(string path, CancellationToken token) => AudioDecoder.Decode(path, token, openDecoder, memoryBudget);
 

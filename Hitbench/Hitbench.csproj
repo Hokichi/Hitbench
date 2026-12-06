@@ -26,11 +26,13 @@
     <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="OggVorbisEncoder" Version="1.2.2" />
+    <PackageReference Include="SoundTouch.Net" Version="2.3.2" />
     <Resource Include="Resources\Fonts\*.ttf;Resources\Fonts\*.ttc;Resources\Fonts\*.CompositeFont" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="Resources\Fonts\*-OFL.txt;Resources\Fonts\*-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Resources\Licenses\SoundTouch.Net.txt" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,5 +44,10 @@
   </Target>
   <Target Name="SeedAppSettingsForPublish" AfterTargets="Publish">
     <Copy SourceFiles="$(MSBuildProjectDirectory)/appsettings.json" DestinationFiles="$(PublishDir)appsettings.json" Condition="!Exists('$(PublishDir)appsettings.json')" />
+  </Target>
+  <Target Name="KeepSoundTouchReplaceable" BeforeTargets="_ComputeFilesToBundle">
+    <ItemGroup>
+      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.RelativePath)' == 'SoundTouch.Net.dll'" ExcludeFromSingleFile="true" />
+    </ItemGroup>
   </Target>
 </Project>

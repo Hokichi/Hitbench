@@ -19,15 +19,17 @@ public sealed class PlaybackPresentationClock
             raw = anchor = observed; frame = anchorFrame = frameTime;
             return observed;
         }
-        var predicted = progressing ? anchor + (frameTime - anchorFrame) : raw;
+        var speed = snapshot.Playback.Speed;
+        var horizon = Horizon * speed;
+        var predicted = progressing ? anchor + (frameTime - anchorFrame) * speed : raw;
         if (observed > raw)
         {
-            if (!progressing || (observed - predicted).Duration() > Horizon) predicted = observed;
+            if (!progressing || (observed - predicted).Duration() > horizon) predicted = observed;
             else if (observed > predicted) predicted = observed;
             raw = observed; anchor = predicted; anchorFrame = frameTime; progressing = true;
         }
         frame = frameTime;
         var ticks = Math.Clamp(predicted.Ticks, 0, Math.Max(0, duration.Ticks));
-        return TimeSpan.FromTicks(Math.Min(ticks, raw.Ticks + Horizon.Ticks));
+        return TimeSpan.FromTicks(Math.Min(ticks, raw.Ticks + horizon.Ticks));
     }
 }

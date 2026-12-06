@@ -197,6 +197,7 @@ public partial class WorkstationPageVM(
         if (activeRemoval is not null) await activeRemoval;
         if (activeNodeEdit is not null) await activeNodeEdit;
         if (trackAppearanceTask is not null) await trackAppearanceTask;
+        await playbackSpeedChanges;
         await playbackUpdates;
         if (messenger is not null) messenger.UnregisterAll(this);
         try { await FlushSavesAsync(); }
@@ -697,6 +698,7 @@ public partial class WorkstationPageVM(
         PlayPauseCommand.NotifyCanExecuteChanged();
         StopCommand.NotifyCanExecuteChanged();
         SeekCommand.NotifyCanExecuteChanged();
+        SetPlaybackSpeedCommand.NotifyCanExecuteChanged();
         NotifyControlPointNavigation();
         NextGridLineCommand.NotifyCanExecuteChanged();
         PreviousGridLineCommand.NotifyCanExecuteChanged();
