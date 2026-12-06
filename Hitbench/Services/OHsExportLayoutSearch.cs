@@ -153,7 +153,7 @@ internal sealed partial class OHsExportLayoutSearch
 
     internal static IReadOnlyList<IReadOnlyDictionary<OHsExportSlot, OHsExportAsset>> Find(
         IReadOnlyList<IReadOnlyList<OHsExportRepresentation>> recipes, int capacity, CancellationToken token,
-        IProgress<OHsExportProgress>? progress, int maxWorkers)
+        IProgress<OHsExportProgress>? progress, int maxWorkers, int sharedProofNodeBudget = 200_000)
     {
         token.ThrowIfCancellationRequested();
         if (capacity is < 1 or > 999) throw new ArgumentOutOfRangeException(nameof(capacity));
@@ -163,31 +163,28 @@ internal sealed partial class OHsExportLayoutSearch
         var input = Normalize(recipes, run);
         var search = new OHsExportLayoutSearch(input.Recipes, input.Assets, capacity, run, reportCandidates: true);
         var workers = Math.Min(Math.Min(maxWorkers, WorkerLimit), Environment.ProcessorCount);
-        var solution = search.Solve(workers);
+        var solution = search.Solve(workers, sharedProofNodeBudget: sharedProofNodeBudget);
         run.Check();
         var result = search.Snapshot(solution.Banks);
         token.ThrowIfCancellationRequested();
         return result;
     }
 
-    private (int Files, int[][] Banks) Solve(int workers, bool splitComponents = true)
+    private (int Files, int[][] Banks) Solve(int workers, bool splitComponents = true, int sharedProofNodeBudget = 200_000)
     {
         if (minimumBanks > capacity) throw new InvalidOperationException(IndexRangeError);
 
         var branch = CreateBranch([]);
         var seed = Seed(branch);
-        if (seed is { } candidate)
-        {
-            Save(candidate);
-            if (candidate.Files == conditionalMinimumFiles) return candidate;
-        }
+        if (seed is { } candidate) Save(candidate);
+        if (best is { } known && known.Files == conditionalMinimumFiles) return known;
 
         if (splitComponents && recipes.Length >= ParallelRecipeThreshold && recipes.Length <= capacity)
         {
             // A large component can exhaust the ordinary split before a repeated
             // hitnormal's separate cost has had a chance to tighten the proof.
             var groups = CompatibleReuseGroups();
-            if (groups[0].Length * 2 > recipes.Length && ImproveProofWithSharedHitnormal())
+            if (groups[0].Length * 2 > recipes.Length && ImproveProofWithSharedHitnormal(sharedProofNodeBudget))
                 return best!.Value;
             if (groups.Length > 1)
             {
@@ -198,9 +195,10 @@ internal sealed partial class OHsExportLayoutSearch
             }
         }
 
+        var initial = best;
         ProveMinimum(workers);
         var optimum = best ?? throw new InvalidOperationException(IndexRangeError);
-        if (seed is { } originalSeed && originalSeed.Files == optimum.Files) return originalSeed;
+        if (initial is { } original && original.Files == optimum.Files) return original;
 
         // The proof may finish in different orders. Use the same traversal to select
         // the returned layout at every worker count.

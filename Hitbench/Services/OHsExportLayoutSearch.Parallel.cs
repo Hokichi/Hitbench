@@ -2,12 +2,35 @@ namespace Hitbench.Services;
 
 internal sealed partial class OHsExportLayoutSearch
 {
+    internal static int ComponentFloor(int globalFloor, int otherFeasibleCost) =>
+        Math.Max(0, globalFloor - otherFeasibleCost);
+
+    private (int Files, int[][] Banks) ProjectCandidate(int[][][] group, int[][] banks)
+    {
+        // Retain only the slots used by a covered choice in this group.
+        var projected = new Dictionary<int, int[]>();
+        foreach (var recipe in group)
+        {
+            run.Check();
+            var index = Array.FindIndex(banks, bank => recipe.Any(map => ContainsSlots(bank, map)));
+            if (index < 0) throw new InvalidOperationException("Incomplete parent layout.");
+            var choice = recipe.First(map => ContainsSlots(banks[index], map));
+            projected[index] = projected.TryGetValue(index, out var previous) ? MergeSlots(previous, choice) : choice;
+        }
+        var result = projected.Values.ToArray();
+        return (result.Sum(Count), result);
+    }
+
     private (int Files, int[][] Banks) SolveIndependentComponents(int workers, int[][][][] groups)
     {
         // If two recipes share a physical file, their selected alternatives are
         // compatible. Separate components can therefore be minimized independently
         // when the range has room for one bank per recipe.
         var layouts = new (int Files, int[][] Banks)[groups.Length];
+        var projections = best is { } parent
+            ? groups.Select(group => ProjectCandidate(group, parent.Banks)).ToArray()
+            : [];
+        var total = projections.Sum(p => p.Files);
         var next = -1;
         run.RunWorkers(Math.Min(workers, groups.Count(group => group.Length > 1) + 1), () =>
         {
@@ -23,8 +46,16 @@ internal sealed partial class OHsExportLayoutSearch
                     layouts[index] = (Count(map), [map]);
                     continue;
                 }
-                layouts[index] = new OHsExportLayoutSearch(group, assets, group.Length, run, reportCandidates: false, paid)
-                    .Solve(1, splitComponents: false);
+                var child = new OHsExportLayoutSearch(group, assets, group.Length, run, reportCandidates: false, paid);
+                if (projections.Length > 0)
+                {
+                    var projection = projections[index];
+                    child.Save(projection);
+                    // Any better child can be combined with these feasible siblings.
+                    child.conditionalMinimumFiles = Math.Max(child.conditionalMinimumFiles,
+                        ComponentFloor(conditionalMinimumFiles, total - projection.Files));
+                }
+                layouts[index] = child.Solve(1, splitComponents: false);
             }
         });
 

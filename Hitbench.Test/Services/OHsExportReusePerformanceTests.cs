@@ -8,6 +8,136 @@ namespace Hitbench.Test.Services;
 public class OHsExportReusePerformanceTests
 {
     [Test]
+    public void ComponentFloorUsesFeasibleSiblingCost()
+    {
+        Assert.That(OHsExportLayoutSearch.ComponentFloor(95, 1), Is.EqualTo(94));
+        Assert.That(OHsExportLayoutSearch.ComponentFloor(3, 5), Is.Zero);
+    }
+
+    [Test]
+    public void IndependentGroupsRespectCapacityAndCoverage()
+    {
+        var recipes = FromMaps(CompetingMinimumMaps())
+            .Append(new[] { Choice((4, Asset("separate"))) }).ToArray();
+        AssertMinimum(recipes, 1);
+        AssertMinimum(recipes, 2);
+        AssertMinimum(recipes, recipes.Length);
+    }
+
+    [Test]
+    public void SharedBlocksRequireJointCompatibility()
+    {
+        int[][] triangle = [
+            [1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [1, 4, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0],
+            [1, 0, 6, 7, 0, 0, 0, 0, 0, 0, 0, 0]
+        ];
+        Assert.That(OHsExportLayoutSearch.CanPackSharedBlocks(triangle, 2, () => { }, 1000, out _), Is.False);
+        Assert.That(OHsExportLayoutSearch.CanPackSharedBlocks(triangle, 3, () => { }, 1000, out var packed), Is.True);
+        Assert.That(packed, Has.Length.EqualTo(3));
+        Assert.That(OHsExportLayoutSearch.CanPackSharedBlocks(triangle, 2, () => { }, 0, out _), Is.Null);
+    }
+
+    [Test]
+    public void AlternativeChoicesCanRecoverOptimalPacking()
+    {
+        var normal = OHsExportAsset.NativeFallback;
+        var a = Asset("a");
+        var b = Asset("b");
+        var c = Asset("c");
+        IReadOnlyList<IReadOnlyList<OHsExportRepresentation>> recipes = [
+            [Choice((0, normal), (1, a), (2, b))],
+            [Choice((0, normal), (1, b), (3, c))],
+            [Choice((0, normal), (2, c), (3, b)), Choice((0, normal), (1, a), (2, b))]
+        ];
+        AssertMinimum(recipes, 2);
+        AssertMinimum(recipes, 3);
+    }
+
+    [Test]
+    public void SharedPackingMatchesSmallOracle()
+    {
+        var random = new Random(1206);
+        var assets = new[] { Asset("shared-normal"), Asset("a"), Asset("b"), Asset("c") };
+        var free = assets.Skip(1).Select(asset => asset.Id).ToHashSet();
+        for (var sample = 0; sample < 30; sample++)
+        {
+            var blocks = Enumerable.Range(0, 6).Select(_ =>
+            {
+                var block = new int[12];
+                block[0] = 1;
+                for (var slot = 1; slot <= 3; slot++)
+                {
+                    var value = random.Next(5);
+                    block[slot] = value >= 2 ? value : 0;
+                }
+                return block;
+            }).ToArray();
+            var recipes = blocks.Select(block => Choice(block.Select((value, slot) => (value, slot))
+                    .Where(pair => pair.value != 0).Select(pair => (pair.slot, assets[pair.value - 1])).ToArray()))
+                .Select(choice => (IReadOnlyList<IReadOnlyDictionary<OHsExportSlot, string>>)
+                    new[] { choice.Slots.ToDictionary(pair => pair.Key, pair => pair.Value.Id) }).ToArray();
+            var minimum = OHsExportBruteForceOracle.MinimumAudioFiles(recipes, blocks.Length, free);
+            Assert.That(minimum, Is.Not.Null);
+            for (var capacity = 1; capacity <= blocks.Length; capacity++)
+                Assert.That(OHsExportLayoutSearch.CanPackSharedBlocks(blocks, capacity, () => { }, 5000, out _),
+                    Is.EqualTo(capacity >= minimum!.Value));
+        }
+    }
+
+    [Test]
+    public void ExhaustedSharedProofFallsBackToExactSearch()
+    {
+        var recipes = LoadMutedRecipes(3);
+        var result = OHsExportLayoutSearch.Find(recipes, 999, default, null, 2, sharedProofNodeBudget: 0);
+        Assert.That(FileCount(result), Is.EqualTo(54));
+        AssertCovers(recipes, result);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void MutedLayoutsAreStableAcrossWorkers(int mode)
+    {
+        var recipes = LoadMutedRecipes(mode);
+        var serial = OHsExportLayoutSearch.Find(recipes, 999, default, null, 1);
+        foreach (var workers in new[] { 2, 4 })
+        {
+            var actual = OHsExportLayoutSearch.Find(recipes.Reverse().Concat(recipes).ToArray(), 999, default, null, workers);
+            Assert.That(Signature(actual), Is.EqualTo(Signature(serial)));
+            AssertCovers(recipes, actual);
+        }
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void MutedLayoutsFinishAtProvenMinimum(int mode)
+    {
+        var recipes = LoadMutedRecipes(mode);
+        OHsExportLayoutSearch.Find(FromMaps(CompetingMinimumMaps()), 999, default);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var layout = OHsExportLayoutSearch.Find(recipes, 999, cancellation.Token);
+        watch.Stop();
+        TestContext.Out.WriteLine($"Case {mode}, {FileCount(layout)} files, {watch.Elapsed.TotalMilliseconds:F1} ms");
+        AssertCovers(recipes, layout);
+        Assert.That(layout.Count, Is.LessThanOrEqualTo(999));
+        Assert.That(FileCount(layout), Is.EqualTo(new[] { 130, 89, 96, 54 }[mode]));
+        Assert.That(watch.Elapsed, Is.LessThan(TimeSpan.FromSeconds(5)));
+    }
+
+    private static IReadOnlyList<IReadOnlyList<OHsExportRepresentation>> LoadMutedRecipes(int mode)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Export", "OHsMutedReuse.json");
+        var matrix = JsonSerializer.Deserialize<int[][][][]>(File.ReadAllText(path))![mode];
+        Assert.That(matrix, Has.Length.EqualTo(new[] { 97, 74, 76, 53 }[mode]));
+        return LoadRecipes(matrix);
+    }
+
+    [Test]
     public void NativeFallbackRecipeConflictsFinishAtProvenMinimum()
     {
         var recipes = LoadNativeFallbackRecipes();
@@ -279,6 +409,11 @@ public class OHsExportReusePerformanceTests
         var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Export", "OHsNativeFallbackReuse.json");
         var matrix = JsonSerializer.Deserialize<Dictionary<string, int[][][]>>(File.ReadAllText(path))!["Recipes"];
         Assert.That(matrix, Has.Length.EqualTo(45));
+        return LoadRecipes(matrix);
+    }
+
+    private static IReadOnlyList<IReadOnlyList<OHsExportRepresentation>> LoadRecipes(int[][][] matrix)
+    {
         var assets = new Dictionary<int, OHsExportAsset>();
         return matrix.Select(recipe => (IReadOnlyList<OHsExportRepresentation>)recipe.Select(choice =>
         {

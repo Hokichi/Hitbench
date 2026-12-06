@@ -7,6 +7,24 @@ namespace Hitbench.Test.Services;
 public class OHsExportSearchCancellationTests
 {
     [Test]
+    public void SharedPackingPropagatesCallerCancellationAndCanRetry()
+    {
+        using var caller = new CancellationTokenSource();
+        int[][] blocks = [[1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0]];
+        var visits = 0;
+        var error = Assert.Throws<OperationCanceledException>(() =>
+            OHsExportLayoutSearch.CanPackSharedBlocks(blocks, 1, () =>
+            {
+                if (++visits == 2) caller.Cancel();
+                caller.Token.ThrowIfCancellationRequested();
+            }, 100, out _));
+        Assert.That(error!.CancellationToken, Is.EqualTo(caller.Token));
+        Assert.That(OHsExportLayoutSearch.CanPackSharedBlocks(blocks, 1, () => { }, 100, out var packed), Is.True);
+        Assert.That(packed, Has.Length.EqualTo(1));
+    }
+
+    [Test]
     public void SearchCanAcceptFirstCandidateAfterFormerDeadline()
     {
         using var caller = new CancellationTokenSource(TimeSpan.FromSeconds(30));

@@ -2,7 +2,7 @@ namespace Hitbench.Services;
 
 internal sealed partial class OHsExportLayoutSearch
 {
-    private bool ImproveProofWithSharedHitnormal()
+    private bool ImproveProofWithSharedHitnormal(int nodeBudget)
     {
         // A hitnormal shared by many recipes can connect components whose other
         // files barely interact. Price that one slot separately as a lower bound.
@@ -23,7 +23,7 @@ internal sealed partial class OHsExportLayoutSearch
         if (groups.Length == 1 || groups[0].Length > 40 || groups[0].Length * 2 > recipes.Length) return false;
 
         var remainingCost = ProveRemainingCost(groups, [.. paid, false]);
-        if (remainingCost is null) return false;
+        if (remainingCost is null) return CompleteSharedProof();
         conditionalMinimumFiles = Math.Max(conditionalMinimumFiles, remainingCost.Value + pair.Value);
         if (best.Value.Files == conditionalMinimumFiles) return true;
 
@@ -51,7 +51,27 @@ internal sealed partial class OHsExportLayoutSearch
             Save(RepackSharedHitnormal(banks, slot, asset));
             if (best.Value.Files == conditionalMinimumFiles) return true;
         }
-        return false;
+        return CompleteSharedProof();
+
+        bool CompleteSharedProof()
+        {
+            while (best!.Value.Files > conditionalMinimumFiles)
+            {
+                var goal = best.Value.Files - 1;
+                if (!TryProveSharedTarget(slot, asset, goal, nodeBudget, out var witness)) return false;
+                if (witness is null)
+                {
+                    conditionalMinimumFiles = goal + 1;
+                    return true;
+                }
+                var fileCount = witness.Sum(Count);
+                if (fileCount > goal || witness.Length > capacity ||
+                    recipes.Any(recipe => !recipe.Any(map => witness.Any(bank => ContainsSlots(bank, map)))))
+                    throw new InvalidOperationException("The shared sample proof produced an invalid layout.");
+                Save((fileCount, witness));
+            }
+            return true;
+        }
     }
 
     private int? ProveRemainingCost(int[][][][] groups, bool[] relaxedCosts)
