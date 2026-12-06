@@ -15,6 +15,165 @@ namespace Hitbench.Test.Presentation;
 public class OHsExportPopupIntegrationTests
 {
     [Test]
+    public void ExportSettingsResizeKeepsPopupAnchored()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var vm = new OHsExportPopupVM(new(Guid.NewGuid(), "project.json", "map", "audio", "{}",
+            new("Hitsounds", 1, ".ogg", ".ogg", false)), new StubOHsExportService(), new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+        var popup = new OHsExportPopup(vm, _ => { }) { Left = 350, Top = 240 };
+        using var view = new InMemoryView(popup, scheduleLayout: false);
+        view.Root.Resources.MergedDictionaries.Add(popup.Resources);
+        try
+        {
+            var options = (Border)popup.FindName("ExportOptions");
+            view.UpdateLayout();
+            Assert.That(options.ActualHeight, Is.GreaterThan(0));
+            var owner = new Rect(100, 50, 1100, 700);
+            popup.ApplyWorkArea(owner);
+            Assert.That(popup.MaxHeight, Is.EqualTo(owner.Bottom - popup.Top - 24));
+            foreach (var expanded in new[] { false, true })
+            {
+                popup.SetOptionsExpanded(expanded, false);
+                view.UpdateLayout();
+                var shorter = new Size(600, 200);
+                var taller = new Size(600, 420);
+                popup.RecenterForSizeChange(expanded ? shorter : taller, expanded ? taller : shorter, owner, true);
+                Assert.That(new Point(popup.Left, popup.Top), Is.EqualTo(new Point(350, 240)));
+                Assert.That(DependencyPropertyHelper.GetValueSource(popup, Window.TopProperty).IsAnimated, Is.False);
+                Assert.That(DependencyPropertyHelper.GetValueSource(options, FrameworkElement.MaxHeightProperty).IsAnimated, Is.False);
+                Assert.That(options.ActualHeight, expanded ? Is.GreaterThan(0) : Is.EqualTo(0));
+            }
+
+            options.MaxHeight = options.ActualHeight / 2;
+            view.UpdateLayout();
+            var intermediate = options.ActualHeight;
+            popup.SetOptionsExpanded(false, true);
+            popup.SetOptionsExpanded(true, true);
+            Assert.That(options.MaxHeight, Is.EqualTo(intermediate).Within(0.01));
+            popup.SetOptionsExpanded(false, false);
+            UiTestPump.Run(Task.Delay(200));
+            view.UpdateLayout();
+            Assert.That(options.ActualHeight, Is.Zero);
+        }
+        finally { popup.Detach(); }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void SuccessfulExportClosesOnlyAfterConfirmationReturns(bool anotherOverlay)
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var shell = MainWindowPopupHostTests.Create();
+        if (anotherOverlay) shell.ShowPopupOverlay();
+        shell.ShowPopupOverlay();
+        var export = new TaskCompletionSource<string>();
+        var answer = new TaskCompletionSource<bool>();
+        CancellationToken confirmationToken = default;
+        var results = new List<bool>();
+        var vm = new OHsExportPopupVM(new(Guid.NewGuid(), "project.json", "map", "audio", "{}",
+            new("Hitsounds", 1, ".ogg", ".ogg", false)), new StubOHsExportService { Run = (_, _) => export.Task },
+            new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+        var popup = new OHsExportPopup(vm, accepted =>
+        {
+            results.Add(accepted);
+            shell.HidePopupOverlay();
+        }, token =>
+        {
+            confirmationToken = token;
+            return answer.Task;
+        });
+        try
+        {
+            var attempt = vm.ExportCommand.ExecuteAsync(null);
+            var prompt = popup.HandleExportEscapeAsync(false);
+            export.SetResult("Export");
+            UiTestPump.Run(attempt);
+            Assert.That(confirmationToken.IsCancellationRequested, Is.True);
+            Assert.That(results, Is.Empty);
+            Assert.That(shell.IsPopupOverlayVisible, Is.True);
+
+            answer.SetResult(true);
+            UiTestPump.Run(prompt);
+            UiTestPump.Run(popup.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task);
+            Assert.That(results, Is.EqualTo(new[] { true }));
+            Assert.That(shell.IsPopupOverlayVisible, Is.EqualTo(anotherOverlay));
+            if (anotherOverlay) shell.HidePopupOverlay();
+            Assert.That(shell.IsPopupOverlayVisible, Is.False);
+        }
+        finally { popup.Detach(); answer.TrySetResult(false); shell.Close(); }
+    }
+
+    [Test]
+    public void EscapeAsksOnceAndCancelsOnlyOnConfirmation()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var release = new TaskCompletionSource<string>();
+        var answer = new TaskCompletionSource<bool>();
+        var promptCount = 0;
+        CancellationToken exportToken = default;
+        var service = new StubOHsExportService { Run = (_, token) => { exportToken = token; return release.Task; } };
+        var vm = new OHsExportPopupVM(new(Guid.NewGuid(), "project.json", "map", "audio", "{}",
+            new("Hitsounds", 1, ".ogg", ".ogg", false)), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+        var popup = new OHsExportPopup(vm, _ => { }, _ => { promptCount++; return answer.Task; });
+        try
+        {
+            var attempt = vm.ExportCommand.ExecuteAsync(null);
+            var first = popup.HandleExportEscapeAsync(false);
+            UiTestPump.Run(popup.HandleExportEscapeAsync(true));
+            UiTestPump.Run(popup.HandleExportEscapeAsync(false));
+            Assert.That(promptCount, Is.EqualTo(1));
+            Assert.That(exportToken.IsCancellationRequested, Is.False);
+            answer.SetResult(false);
+            UiTestPump.Run(first);
+            Assert.That(exportToken.IsCancellationRequested, Is.False);
+            answer = new TaskCompletionSource<bool>();
+            var second = popup.HandleExportEscapeAsync(false);
+            answer.SetResult(true);
+            UiTestPump.Run(second);
+            Assert.That(exportToken.IsCancellationRequested, Is.True);
+            release.SetCanceled(exportToken);
+            UiTestPump.Run(attempt);
+            Assert.That(vm.CanExport, Is.True);
+        }
+        finally { popup.Detach(); release.TrySetCanceled(); UiTestPump.Run(vm.DeactivateAsync()); }
+    }
+
+    [Test]
+    public void CompletingAttemptDismissesPendingConfirmation()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var release = new TaskCompletionSource<string>();
+        var staleAnswer = new TaskCompletionSource<bool>();
+        CancellationToken confirmationToken = default;
+        var service = new StubOHsExportService { Run = (_, _) => release.Task };
+        var vm = new OHsExportPopupVM(new(Guid.NewGuid(), "project.json", "map", "audio", "{}",
+            new("Hitsounds", 1, ".ogg", ".ogg", false)), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger());
+        bool? completion = null;
+        var popup = new OHsExportPopup(vm, result => completion = result, token => { confirmationToken = token; return staleAnswer.Task; });
+        try
+        {
+            var firstAttempt = vm.ExportCommand.ExecuteAsync(null);
+            var prompt = popup.HandleExportEscapeAsync(false);
+            release.SetException(new IOException("Could not write output."));
+            UiTestPump.Run(firstAttempt);
+            Assert.That(confirmationToken.IsCancellationRequested, Is.True);
+            Assert.That(completion, Is.Null);
+            Assert.That(vm.ExportStatusText, Is.EqualTo("Could not write output."));
+
+            var retry = new TaskCompletionSource<string>();
+            CancellationToken retryToken = default;
+            service.Run = (_, token) => { retryToken = token; return retry.Task; };
+            var secondAttempt = vm.ExportCommand.ExecuteAsync(null);
+            staleAnswer.SetResult(true);
+            UiTestPump.Run(prompt);
+            Assert.That(retryToken.IsCancellationRequested, Is.False);
+            retry.SetResult("Export");
+            UiTestPump.Run(secondAttempt);
+        }
+        finally { popup.Detach(); release.TrySetCanceled(); staleAnswer.TrySetCanceled(); }
+    }
+
+    [Test]
     public void AssignedControlsBindOptionsValidateAndConfirmWithoutShowingWindow()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
@@ -48,6 +207,15 @@ public class OHsExportPopupIntegrationTests
             Assert.That(progress.Value, Is.EqualTo(42));
             Assert.That(progress.Visibility, Is.EqualTo(Visibility.Visible));
             Assert.That(show.IsEnabled, Is.False);
+            popup.SetOptionsExpanded(true, false);
+            view.UpdateLayout();
+            var status = (TextBlock)popup.FindName("ExportStatus");
+            var options = (Border)popup.FindName("ExportOptions");
+            var toggle = (BalloonButton)popup.FindName("OptionsToggle");
+            Assert.That(Grid.GetRow(progress), Is.LessThan(Grid.GetRow(status)));
+            Assert.That(Grid.GetRow(status), Is.LessThan(Grid.GetRow(options)));
+            Assert.That(toggle.ButtonIcon, Is.SameAs(popup.FindResource("AngleUp")));
+            Assert.That(single.IsEnabled || mixed.IsEnabled, Is.False);
             vm.IsBusy = false; view.UpdateLayout();
             Assert.That(progress.Visibility, Is.EqualTo(Visibility.Collapsed));
             Assert.That(export.ButtonIcon, Is.SameAs(popup.FindResource("Export")));

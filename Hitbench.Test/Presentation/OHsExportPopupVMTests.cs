@@ -89,6 +89,62 @@ public class OHsExportPopupVMTests
     }
 
     [Test]
+    public async Task CancelKeepsDialogOpenAndRetryUsesEditedOptions()
+    {
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken observed = default;
+        var service = new StubOHsExportService { Run = (_, token) => { observed = token; return pending.Task; } };
+        var vm = new OHsExportPopupVM(Request(), service, new StubOHsExportDirectoryLauncher(), new WeakReferenceMessenger())
+        { DiffName = "Edited hitsounds" };
+        bool? completion = null;
+        vm.Completed += accepted => completion = accepted;
+        var attempt = vm.ExportCommand.ExecuteAsync(null);
+        vm.RequestCancelExport();
+        Assert.That(observed.IsCancellationRequested, Is.True);
+        Assert.That(vm.CanExport, Is.False);
+        pending.SetCanceled(observed);
+        await attempt;
+        Assert.That(completion, Is.Null);
+        Assert.That(vm.ExportStatusText, Is.EqualTo("Export cancelled"));
+        Assert.That(vm.CanExport, Is.True);
+        service.Run = (request, _) =>
+        {
+            Assert.That(request.Options.DiffName, Is.EqualTo("Edited hitsounds"));
+            return Task.FromResult("Export");
+        };
+        await vm.ExportCommand.ExecuteAsync(null);
+        Assert.That(completion, Is.True);
+    }
+
+    [Test]
+    public async Task CancelDuringFolderLaunchKeepsPublishedOutcome()
+    {
+        var started = new TaskCompletionSource();
+        var launcher = new StubOHsExportDirectoryLauncher
+        {
+            Run = async (_, token) =>
+            {
+                started.SetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            }
+        };
+        var vm = new OHsExportPopupVM(Request(), new StubOHsExportService(), launcher, new WeakReferenceMessenger())
+        { ShowFilesAfterExport = true };
+        bool? completion = null;
+        vm.Completed += accepted => completion = accepted;
+        var attempt = vm.ExportCommand.ExecuteAsync(null);
+        await started.Task;
+        vm.RequestCancelExport();
+        await attempt;
+        Assert.That(completion, Is.Null);
+        Assert.That(vm.ExportProgress, Is.EqualTo(100));
+        Assert.That(vm.ExportStatusText, Is.EqualTo("Export completed"));
+        Assert.That(vm.CanExport, Is.False);
+        vm.RequestClose();
+        Assert.That(completion, Is.True);
+    }
+
+    [Test]
     public async Task ClosingDefersUntilOwnedOperationSettlesAndSuppressesDirectoryLaunch()
     {
         var started = new TaskCompletionSource(); var release = new TaskCompletionSource<string>(); CancellationToken observed = default;

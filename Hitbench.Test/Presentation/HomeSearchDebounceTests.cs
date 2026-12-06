@@ -7,6 +7,36 @@ namespace Hitbench.Test.Presentation;
 public sealed class HomeSearchDebounceTests
 {
     [Test]
+    public async Task ClearSongSearchRestoresLoadedInventoryWithoutScanning()
+    {
+        var loads = 0;
+        var inventory = new FolderSnapshot([new FolderEntry("Mapset", "Mapset", default)]);
+        var folders = new StubHomeFolderService
+        {
+            Songs = (_, _) => { loads++; return Task.FromResult<FolderSnapshot?>(inventory); }
+        };
+        var vm = new HomePageVM(folders, new StubAppSettingsService(), new StubInstallationDialogService(),
+            new ImmediateUiScheduler(), new StubProjectFileService((_, _, _) => Task.FromResult("project.json")),
+            new WeakReferenceMessenger(), searchDelay: (_, _) => Task.CompletedTask);
+        try
+        {
+            await vm.LoadAsync(default);
+            await vm.LoadInitialSongsAsync(default);
+            vm.CompleteSongsPresentation(vm.SongsPresentationGeneration);
+            vm.IsSongSearchExpanded = true;
+            vm.SongSearchText = "missing";
+            await vm.SearchSongsCommand.ExecutionTask!;
+            Assert.That(vm.ClearSongSearchCommand.CanExecute(null), Is.True);
+            vm.ClearSongSearchCommand.Execute(null);
+            await vm.SearchSongsCommand.ExecutionTask!;
+            Assert.That(vm.Songs.Select(row => row.Name), Is.EqualTo(new[] { "Mapset" }));
+            Assert.That(vm.IsSongSearchExpanded, Is.True);
+            Assert.That(loads, Is.EqualTo(1));
+        }
+        finally { vm.Deactivate(); }
+    }
+
+    [Test]
     public async Task TypingBurstCancelsSupersededWorkBeforeFiltering()
     {
         var inventory = new FolderSnapshot(Enumerable.Range(0, 10000).Select(i => new FolderEntry(i.ToString(), i.ToString(), default)));

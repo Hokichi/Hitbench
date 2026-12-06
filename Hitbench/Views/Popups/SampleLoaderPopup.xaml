@@ -19,8 +19,6 @@
             BasedOn="{StaticResource {x:Type c:BasePopup}}"
             TargetType="c:BasePopup">
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-
-
         </Style>
         <Style
             x:Key="SampleLoaderSelectedFileDetailsStyle"
@@ -860,7 +858,7 @@
         </StackPanel>
         <Grid
             Grid.Row="1"
-            Width="240"
+            Width="200"
             Margin="0"
             Style="{StaticResource OHsSampleLoaderSidebarStyle}">
             <ListBox

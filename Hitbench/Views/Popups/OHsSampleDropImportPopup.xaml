@@ -66,7 +66,7 @@
         <ListBox x:Name="FileList" ItemsSource="{Binding Entries,Mode=OneWay}" ItemTemplate="{StaticResource OHsSampleImportRowTemplate}" ItemContainerStyle="{StaticResource OHsSampleImportItemStyle}" Style="{StaticResource OHsSampleImportListStyle}" ItemsPanel="{StaticResource OHsVirtualizedDrawerItemsPanel}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" AutomationProperties.Name="Dropped audio files"/>
         <WrapPanel Grid.Row="1" Margin="0,16,0,0" HorizontalAlignment="Right">
             <c:BalloonButton x:Name="CancelAction" ButtonText="Cancel" ButtonIcon="{StaticResource Close}" ShouldShowText="True" Style="{StaticResource OHsBalloonDestructiveActionStyle}" Click="OnCancel" AutomationProperties.Name="Cancel sample import" ToolTip="Cancel sample import (Escape)"/>
-            <c:BalloonButton x:Name="ImportAction" Margin="8,0,0,0" ButtonText="Import" ButtonIcon="{StaticResource Check}" ShouldShowText="True" Style="{StaticResource OHsBalloonConfirmActionStyle}" IsEnabled="{Binding CanConfirm,Mode=OneWay}" Click="OnConfirm" AutomationProperties.Name="Import checked samples" ToolTip="Import checked samples (Enter)"/>
+            <c:BalloonButton x:Name="ImportAction" Margin="8,0,0,0" ButtonText="Import selected" ButtonIcon="{StaticResource Check}" ShouldShowText="True" Style="{StaticResource OHsBalloonConfirmActionStyle}" IsEnabled="{Binding CanConfirm,Mode=OneWay}" Click="OnConfirm" AutomationProperties.Name="Import selected" ToolTip="Import checked samples (Enter)"/>
         </WrapPanel>
     </Grid>
 </c:BasePopup>

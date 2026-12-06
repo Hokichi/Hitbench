@@ -857,6 +857,13 @@
                             Style="{StaticResource OHsHomeScanningTextStyle}"
                             Text="Scanning..." />
                     </Grid>
+                    <customControls:BalloonButton
+                        Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        AutomationProperties.Name="Clear mapset search"
+                        ButtonIcon="{StaticResource Close}" ButtonText="Clear search" ShouldShowText="True"
+                        Click="OnClearSongSearchClick" Command="{Binding ClearSongSearchCommand, Mode=OneWay}"
+                        Style="{StaticResource OHsBalloonNeutralActionStyle}"
+                        Visibility="{Binding HasNoSongSearchResults, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                     <StackPanel Grid.Row="3" Style="{StaticResource OHsHomeLocatePanelStyle}">
                         <TextBlock
                             x:Name="NoMapsetsText"
@@ -955,6 +962,13 @@
                         ItemTemplate="{StaticResource OHsHomePageProjectItemTemplate}"
                         ItemsSource="{Binding ProjectItems, Mode=OneWay}"
                         Style="{StaticResource OHsVirtualizedDrawerItemsStyle}" />
+                    <customControls:BalloonButton
+                        Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        AutomationProperties.Name="Clear project search"
+                        ButtonIcon="{StaticResource Close}" ButtonText="Clear search" ShouldShowText="True"
+                        Click="OnClearProjectSearchClick" Command="{Binding ClearProjectSearchCommand, Mode=OneWay}"
+                        Style="{StaticResource OHsBalloonNeutralActionStyle}"
+                        Visibility="{Binding HasNoProjectSearchResults, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                 </Grid>
             </Border>
             <TextBlock

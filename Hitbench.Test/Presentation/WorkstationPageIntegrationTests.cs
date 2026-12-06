@@ -87,7 +87,7 @@ public class WorkstationPageIntegrationTests
         {
             var add = (BalloonMenu)page.Toolbar.FindName("AddMenuButton");
             var samples = (BalloonButton)page.Toolbar.FindName("ManageSamplesButton");
-            Assert.That(AutomationProperties.GetName(add), Is.EqualTo("Add"));
+            Assert.That(AutomationProperties.GetName(add), Is.EqualTo("Add track"));
             Assert.That(AutomationProperties.GetName(samples), Is.EqualTo("Samples"));
             var owner = (WorkstationPageVM)page.DataContext;
             Assert.That(samples.Command, Is.SameAs(owner.ManageSamplesCommand));
@@ -128,8 +128,8 @@ public class WorkstationPageIntegrationTests
             Assert.That(grid.AllowNodeCreation, Is.EqualTo(vm.IsAdditionMode));
             UiControlContract.AssertStyle<SegmentedToggleOption>(mode, "OHsWorkstationEditingOptionStyle");
         }
-        Assert.That(AutomationProperties.GetName(selection), Is.EqualTo("Selection Mode"));
-        Assert.That(AutomationProperties.GetName(addition), Is.EqualTo("Addition Mode"));
+        Assert.That(AutomationProperties.GetName(selection), Is.EqualTo("Select"));
+        Assert.That(AutomationProperties.GetName(addition), Is.EqualTo("Draw"));
         vm.SelectedTrack = track;
         vm.IsAdditionMode = true; view.UpdateLayout();
         Assert.That(vm.SelectedTrack, Is.SameAs(track));

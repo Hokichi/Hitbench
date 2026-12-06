@@ -35,7 +35,7 @@ public class WorkstationTrackControlsTests
             var samples = (Hitbench.Resources.CustomControls.BalloonButton)card.FindName("ManageSamplesButton");
             UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.BalloonMenu>(add, "OHsWorkstationAddActionStyle");
             UiControlContract.AssertStyle<Hitbench.Resources.CustomControls.BalloonButton>(samples, "OHsWorkstationSamplesActionStyle");
-            Assert.That(System.Windows.Automation.AutomationProperties.GetName(add), Is.EqualTo("Add"));
+            Assert.That(System.Windows.Automation.AutomationProperties.GetName(add), Is.EqualTo("Add track"));
             Assert.That(samples.Command, Is.SameAs(vm.ManageSamplesCommand));
             WorkstationActionMenus.Prepare(add);
             var sampleTrack = add.Options[0];

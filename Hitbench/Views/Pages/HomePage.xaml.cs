@@ -301,6 +301,10 @@ public partial class HomePage : UserControl
             QueueCheck();
     }
 
+    private void OnClearSongSearchClick(object sender, RoutedEventArgs e) => SongSearchTextBox.Focus();
+
+    private void OnClearProjectSearchClick(object sender, RoutedEventArgs e) => ProjectSearchTextBox.Focus();
+
     private void OnSongSearchKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape || !viewModel.CloseSongSearchCommand.CanExecute(null)) return;

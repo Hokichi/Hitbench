@@ -245,7 +245,7 @@
                         Command="{Binding StopCommand, Mode=OneWay}"
                         IsEnabled="{Binding CanPlay, Mode=OneWay}"
                         Style="{StaticResource OHsWorkstationStopStyle}"
-                        ToolTip="Stop audio and return to the beginning" />
+                        ToolTip="Stop playback and reset the playhead (Shift+Space). Double-click to return the timeline viewport to the start." />
                 </StackPanel>
                 <Border Style="{StaticResource OHsWorkstationCompactSeparatorStyle}" />
                 <customControls:BalloonButton
@@ -279,7 +279,7 @@
                     Style="{StaticResource OHsWorkstationEditingModeStyle}">
                     <customControls:SegmentedToggleOption
                         x:Name="SelectionModeButton"
-                        AutomationProperties.Name="Selection Mode"
+                        AutomationProperties.Name="Select"
                         Content="Select"
                         Icon="{StaticResource ArrowCursor}"
                         IconSize="12"
@@ -291,7 +291,7 @@
                     </customControls:SegmentedToggleOption>
                     <customControls:SegmentedToggleOption
                         x:Name="AdditionModeButton"
-                        AutomationProperties.Name="Addition Mode"
+                        AutomationProperties.Name="Draw"
                         Content="Draw"
                         Icon="{StaticResource Pen}"
                         IconSize="12"
@@ -443,7 +443,7 @@
                     <customControls:BalloonMenu
                         x:Name="AddMenuButton"
                         HorizontalAlignment="Stretch"
-                        AutomationProperties.Name="Add"
+                        AutomationProperties.Name="Add track"
                         ButtonIcon="{StaticResource PlusSolid}"
                         ButtonText="Add"
                         Style="{StaticResource OHsWorkstationAddActionStyle}"

@@ -135,6 +135,7 @@ public class BasePopup : Window, IPopupHost
     }
 
     protected virtual bool ShouldBubbleApplicationClose => true;
+    protected virtual bool RecenterOnSizeChange => true;
 
     // Keyboard shortcuts
 
@@ -194,7 +195,7 @@ public class BasePopup : Window, IPopupHost
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (!IsLoaded || _isAnimatingClose)
+        if (!IsLoaded || _isAnimatingClose || !RecenterOnSizeChange)
             return;
 
         if (!e.WidthChanged && !e.HeightChanged)
@@ -208,6 +209,9 @@ public class BasePopup : Window, IPopupHost
 
     internal void RecenterForSizeChange(Size previousSize, Size newSize, Rect? ownerBounds, bool animate)
     {
+        if (!RecenterOnSizeChange)
+            return;
+
         var visible = new Point(Left, Top);
         var committed = new Point((double)GetAnimationBaseValue(LeftProperty), (double)GetAnimationBaseValue(TopProperty));
         var target = PopupPlacement.GetCenteredPosition(ownerBounds, committed, previousSize, newSize);

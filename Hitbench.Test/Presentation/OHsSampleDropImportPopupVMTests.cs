@@ -166,8 +166,9 @@ public sealed class OHsSampleDropImportPopupVMTests
         await vm.InitializeAsync(default);
         vm.Entries[1].IsChecked = false;
         Assert.That(vm.GetCheckedPaths(), Is.EqualTo(new[] { "C:/one/a.wav" }));
-        await vm.PlayCommand.ExecuteAsync(vm.Entries[0]);
-        Assert.That(preview.PlayedPaths.Single(), Is.EqualTo("C:/one/a.wav"));
+        await vm.PlayCommand.ExecuteAsync(vm.Entries[1]);
+        Assert.That(preview.PlayedPaths.Single(), Is.EqualTo("C:/two/b.ogg"));
+        Assert.That(vm.GetCheckedPaths(), Is.EqualTo(new[] { "C:/one/a.wav" }));
         vm.Entries[0].IsChecked = false; Assert.That(vm.CanConfirm, Is.False);
         await vm.DeactivateAsync(); Assert.That(preview.Disposed, Is.True);
     }

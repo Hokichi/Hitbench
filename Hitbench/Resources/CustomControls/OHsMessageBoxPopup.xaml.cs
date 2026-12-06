@@ -17,6 +17,7 @@ public partial class OHsMessageBoxPopup : BasePopup
     private MessageBoxButton _buttons;
     private BalloonButton? defaultButton;
     private readonly bool destructiveConfirmation;
+    private readonly bool useArrowKeysForConfirmation;
     private bool isOffsetResnapConfirmation;
 
     protected override bool ShouldBubbleApplicationClose => false;
@@ -24,7 +25,8 @@ public partial class OHsMessageBoxPopup : BasePopup
     public OHsMessageBoxPopup(string message, string title, MessageBoxButton buttons = MessageBoxButton.OK,
         MessageBoxImage icon = MessageBoxImage.None, bool destructiveConfirmation = false,
         string? destructiveButtonText = null, string? destructiveButtonAutomationName = null,
-        string? destructiveButtonIconKey = null, string? cancelButtonText = null)
+        string? destructiveButtonIconKey = null, string? cancelButtonText = null,
+        bool useArrowKeysForConfirmation = false)
     {
         InitializeComponent();
         Width = PreferredWidth;
@@ -32,6 +34,7 @@ public partial class OHsMessageBoxPopup : BasePopup
         Loaded += (_, _) => RefreshWorkArea();
         DpiChanged += (_, _) => RefreshWorkArea();
         this.destructiveConfirmation = destructiveConfirmation && buttons == MessageBoxButton.OKCancel;
+        this.useArrowKeysForConfirmation = useArrowKeysForConfirmation && this.destructiveConfirmation;
 
         PopupTitle = string.IsNullOrWhiteSpace(title) ? "Message" : title;
         SetFormattedMessage(message);
@@ -150,6 +153,21 @@ public partial class OHsMessageBoxPopup : BasePopup
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        if (useArrowKeysForConfirmation && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (e.IsRepeat && e.Key is Key.Escape or Key.Enter)
+            {
+                e.Handled = true;
+                return;
+            }
+            if (e.Key is Key.Left or Key.Right)
+            {
+                e.Handled = true;
+                if (!e.IsRepeat)
+                    (ReferenceEquals(Keyboard.FocusedElement, PrimaryButton) ? SecondaryButton : PrimaryButton).Focus();
+                return;
+            }
+        }
         if (TryHandleOffsetResnapKey(e.Key, Keyboard.Modifiers, Keyboard.FocusedElement))
         {
             e.Handled = true;

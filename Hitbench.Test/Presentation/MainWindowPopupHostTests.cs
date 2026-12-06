@@ -15,7 +15,7 @@ public sealed class MainWindowPopupHostTests
     [SetUp]
     public void Setup() => new SongsResponsiveLayoutTests().SetUp();
 
-    private static MainWindow Create(Func<WorkstationPage>? createWorkstation = null)
+    internal static MainWindow Create(Func<WorkstationPage>? createWorkstation = null)
     {
         var settings = new StubAppSettingsService();
         var messenger = new WeakReferenceMessenger();

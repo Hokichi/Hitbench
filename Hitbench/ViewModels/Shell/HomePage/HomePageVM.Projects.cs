@@ -15,6 +15,7 @@ public partial class HomePageVM
     [ObservableProperty] private FolderEntry? selectedMapset;
     [ObservableProperty] private bool isMutatingProjects;
     private FolderSnapshot? projectsInventory;
+    private string? appliedProjectSearchText;
     private readonly HashSet<Task> projectOperations = [];
     public bool IsProjectSearchActive => !string.IsNullOrWhiteSpace(ProjectSearchText);
     public bool CanShowAllProjects => HasSelectedMapset && CanSelectMapset;
@@ -22,6 +23,12 @@ public partial class HomePageVM
     private void ShowAllProjects() => SelectedMapset = null;
     public bool HasSelectedMapset => SelectedMapset is not null;
     public bool CanSearchProjects => CanInteract && !HasSelectedMapset && !IsCreatingProject;
+    public bool HasNoProjectSearchResults => CanSearchProjects && ProjectsState == OHsHomePanelState.Ready &&
+        projectsInventory is { Count: > 0 } && projectsSnapshot is { Count: 0 } &&
+        IsProjectSearchActive && ProjectSearchText == appliedProjectSearchText;
+
+    [RelayCommand(CanExecute = nameof(HasNoProjectSearchResults))]
+    private void ClearProjectSearch() => ProjectSearchText = "";
     public bool CanSelectMapset => CanInteract && !IsCreatingProject && !IsScanningMapsets && !IsProcessing && !IsAwaitingSongsPresentation;
 
     partial void OnSelectedMapsetChanged(FolderEntry? value)
@@ -44,6 +51,7 @@ public partial class HomePageVM
     partial void OnIsMutatingProjectsChanged(bool value) => RefreshCommands();
     partial void OnProjectSearchTextChanged(string value)
     {
+        NotifySearchRecovery();
         if (active && projectsInventory is not null) SearchProjectsCommand.Execute(true);
     }
 
@@ -76,6 +84,7 @@ public partial class HomePageVM
             if (!IsCurrent(true, generation)) return;
             var page = snapshot.ReadPage(0, 64);
             projectsSnapshot = snapshot;
+            appliedProjectSearchText = mapsetPath is null ? query : null;
             Projects.Clear();
             foreach (var row in page)
             {

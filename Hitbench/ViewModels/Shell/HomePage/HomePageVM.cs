@@ -123,11 +123,18 @@ public partial class HomePageVM(
     }
     partial void OnSongSearchTextChanged(string value)
     {
+        NotifySearchRecovery();
         if (active && songsInventory is not null && !IsProcessing)
             SearchSongsCommand.Execute(true);
     }
 
     private bool CanSearchSongs() => CanInteract && !IsCreatingProject;
+    public bool HasNoSongSearchResults => CanSearchSongs() && !IsProcessing && !IsLoadingSongs &&
+        !IsSearchingSongs && !CanRetrySongs && songsInventory is { Count: > 0 } && songsSnapshot is { Count: 0 } &&
+        !string.IsNullOrWhiteSpace(SongSearchText) && SongSearchText == appliedSongSearchText;
+
+    [RelayCommand(CanExecute = nameof(HasNoSongSearchResults))]
+    private void ClearSongSearch() => SongSearchText = "";
     private bool CanReloadSongs() => !isLocatingFolder && CanSearchSongs() && !IsLoadingSongs &&
         !IsSearchingSongs && !IsAwaitingSongsPresentation;
 
@@ -206,6 +213,7 @@ public partial class HomePageVM(
 
     private void RefreshCommands()
     {
+        NotifySearchRecovery();
         OnPropertyChanged(nameof(CanInteract));
         OnPropertyChanged(nameof(MapsetsAvailability));
         OnPropertyChanged(nameof(MapsetsDirectory));
@@ -231,6 +239,14 @@ public partial class HomePageVM(
         CloseSongSearchCommand.NotifyCanExecuteChanged();
         ToggleProjectPinCommand.NotifyCanExecuteChanged();
         DeleteProjectCommand.NotifyCanExecuteChanged();
+    }
+
+    private void NotifySearchRecovery()
+    {
+        OnPropertyChanged(nameof(HasNoSongSearchResults));
+        OnPropertyChanged(nameof(HasNoProjectSearchResults));
+        ClearSongSearchCommand.NotifyCanExecuteChanged();
+        ClearProjectSearchCommand.NotifyCanExecuteChanged();
     }
 
     private bool CanOpenProject(FolderEntry? entry) => entry is not null && CanInteract && !IsCreatingProject;
@@ -391,6 +407,7 @@ public partial class HomePageVM(
                 snapshot = SelectedMapset is { } selected ? snapshot?.FilterProjectsByMapset(selected.FullName, token)
                     : snapshot?.FilterProjects(ProjectSearchText, token);
                 projectsSnapshot = snapshot;
+                appliedProjectSearchText = HasSelectedMapset ? null : ProjectSearchText;
             }
             else
             {

@@ -115,17 +115,56 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="OHsExportStatusStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextStyle}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ExportStatusText, Mode=OneWay}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OHsExportProgressDividerStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ExportStatusText, Mode=OneWay}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </c:BasePopup.Resources>
     <Grid
-        Width="600"
+        x:Name="ExportBody"
         Margin="24,8,24,24"
         Style="{StaticResource BaseGridStyle}">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+        <ProgressBar
+            x:Name="ExportProgressBar"
+            AutomationProperties.HelpText="{Binding ProgressPhase, Mode=OneWay}"
+            AutomationProperties.Name="Export progress"
+            Maximum="100"
+            Minimum="0"
+            Style="{StaticResource OHsExportProgressStyle}"
+            Value="{Binding ExportProgress, Mode=OneWay}" />
+        <TextBlock
+            x:Name="ExportStatus"
+            Grid.Row="1"
+            Margin="0,4,0,8"
+            AutomationProperties.LiveSetting="Polite"
+            Style="{StaticResource OHsExportStatusStyle}"
+            Text="{Binding ExportStatusText, Mode=OneWay}" />
+        <Border Grid.Row="2" Style="{StaticResource OHsExportProgressDividerStyle}" />
+        <Border x:Name="ExportOptions" Grid.Row="3" ClipToBounds="True" Style="{StaticResource BaseBorderStyle}">
         <ScrollViewer
+            x:Name="ExportOptionsScroll"
             HorizontalScrollBarVisibility="Disabled"
             Style="{StaticResource {x:Type ScrollViewer}}"
             VerticalScrollBarVisibility="Auto">
@@ -231,19 +270,23 @@
                 </Grid>
             </Grid>
         </ScrollViewer>
-        <ProgressBar
-            x:Name="ExportProgressBar"
-            Grid.Row="1"
-            Margin="0,16,0,0"
-            AutomationProperties.HelpText="{Binding ProgressPhase, Mode=OneWay}"
-            AutomationProperties.Name="Export progress"
-            Maximum="100"
-            Minimum="0"
-            Style="{StaticResource OHsExportProgressStyle}"
-            ToolTip="{Binding ProgressPhase, Mode=OneWay}"
-            Value="{Binding ExportProgress, Mode=OneWay}" />
+        </Border>
+        <c:BalloonButton
+            x:Name="OptionsToggle"
+            Grid.Row="4"
+            HorizontalAlignment="Center"
+            AutomationProperties.AcceleratorKey="Alt+O"
+            AutomationProperties.Name="Expand export options"
+            ButtonIcon="{StaticResource AngleDown}"
+            Click="OnOptionsToggleClick"
+            IsTabStop="False"
+            ShouldShowText="False"
+            Style="{StaticResource OHsBalloonNeutralActionStyle}"
+            ToolTip="Expand export options (Alt+O)"
+            Visibility="{Binding IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
         <WrapPanel
-            Grid.Row="2"
+            x:Name="ExportActions"
+            Grid.Row="5"
             Margin="0,24,0,0"
             HorizontalAlignment="Right"
             Orientation="Horizontal">
@@ -251,9 +294,9 @@
                 x:Name="CancelButton"
                 Margin="0,0,8,0"
                 h:KeyboardNavigationPolicy.AllowTabNavigation="True"
-                AutomationProperties.Name="Cancel"
+                AutomationProperties.Name="{Binding CancelButtonText, Mode=OneWay}"
                 ButtonIcon="{StaticResource Ban}"
-                ButtonText="Cancel"
+                ButtonText="{Binding CancelButtonText, Mode=OneWay}"
                 Command="{Binding CancelCommand, Mode=OneWay}"
                 IsTabStop="True"
                 ShouldShowText="True"

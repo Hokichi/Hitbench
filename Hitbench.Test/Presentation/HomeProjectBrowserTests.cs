@@ -7,6 +7,24 @@ namespace Hitbench.Test.Presentation;
 public sealed class HomeProjectBrowserTests
 {
     [Test]
+    public async Task ClearProjectSearchRestoresAllProjectsWithoutChangingScope()
+    {
+        var vm = await Ready([Entry("Project")]);
+        try
+        {
+            vm.ProjectSearchText = "missing";
+            await vm.SearchProjectsCommand.ExecutionTask!;
+            Assert.That(vm.ClearProjectSearchCommand.CanExecute(null), Is.True);
+            vm.ClearProjectSearchCommand.Execute(null);
+            await vm.SearchProjectsCommand.ExecutionTask!;
+            Assert.That(vm.SelectedMapset, Is.Null);
+            Assert.That(vm.Projects.Select(row => row.Name), Is.EqualTo(new[] { "Project" }));
+            Assert.That(vm.ClearProjectSearchCommand.CanExecute(null), Is.False);
+        }
+        finally { vm.Deactivate(); }
+    }
+
+    [Test]
     public async Task AllProjectsCommandRestoresSavedQuery()
     {
         var vm = await Ready([Entry("project89")]);

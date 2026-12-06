@@ -120,7 +120,8 @@
                         AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                         Clip="{Binding VisibleLabelClip, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                         Content="{Binding Label, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
-                        Focusable="False"
+                        Focusable="True"
+                        IsTabStop="False"
                         Style="{StaticResource OHsControlPointEditorPillStyle}"
                         ToolTip="{Binding Label, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}">
                         <Button.RenderTransform>

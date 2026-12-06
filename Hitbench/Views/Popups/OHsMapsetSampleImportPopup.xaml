@@ -17,7 +17,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsDuplicate, Mode=OneWay}" Value="True">
-                    <Setter Property="AutomationProperties.ItemStatus" Value="Duplicated" />
+                    <Setter Property="AutomationProperties.ItemStatus" Value="Same file name in the project's mapset samples" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -59,7 +59,7 @@
                 ContentTemplate="{StaticResource OHsMapsetImportFilenameTemplate}"
                 IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                 Style="{StaticResource OHsMapsetImportCheckStyle}"
-                ToolTip="{Binding SourcePath, Mode=OneWay}"
+                ToolTip="{Binding ImportToolTip, Mode=OneWay}"
                 ToolTipService.ShowsToolTipOnKeyboardFocus="True" />
         </DataTemplate>
     </c:BasePopup.Resources>

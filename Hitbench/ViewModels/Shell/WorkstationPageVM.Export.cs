@@ -61,7 +61,16 @@ public partial class WorkstationPageVM
     }
     private async Task ApplyExportResultAsync(OHsExportResultMessage result)
     {
-        try { await uiScheduler.InvokeAsync(() => { if (IsCurrentExport(result)) ErrorMessage = result.Error; }, CancellationToken.None); }
+        try
+        {
+            await uiScheduler.InvokeAsync(() =>
+            {
+                if (!IsCurrentExport(result)) return;
+                ErrorMessage = result.IsPublished && result.Error is { } error
+                    ? $"Export completed. Could not open the output folder. {error}"
+                    : result.Error;
+            }, CancellationToken.None);
+        }
         catch (Exception error) { System.Diagnostics.Trace.TraceError("Export result presentation failed: {0}", error); }
     }
 }
