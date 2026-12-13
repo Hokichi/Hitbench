@@ -1,4 +1,4 @@
-[![Banner](docs/images/banner.png)](https://hokichi.github.io/Hitbench/)
+﻿[![Banner](docs/images/banner.png)](https://hokichi.github.io/Hitbench/)
 
 A hitsounding workstation for osu! mappers.
 
@@ -148,22 +148,32 @@ The exporter combines overlapping sounds where needed and reuses samples to redu
 | `F` | Toggle following the playback marker |
 | `F8` | Switch playback marker mode |
 
-## Website
-
-The static website lives in `docs`. Publish the `main` branch's `/docs` folder with GitHub Pages. Its screenshots live in `docs/images` and are shared with this README.
-
-## Building from source
-
-Requires Windows and the .NET 10 SDK.
-
-```powershell
-dotnet build Hitbench.slnx
-dotnet run --project Hitbench/Hitbench.csproj
-```
-
 ## Changelog
 
-Selected changes from the project's Git history.
+### 1.0.2-official
+
+- Expanded undo and redo to cover track changes, MIDI imports, timing edits, sample management, key mappings, and skin changes. The timeline and piano roll share one undo history.
+- Added sample previews to the folder picker and Config Hitnormal.
+- Improved key mapping imports and conflict handling.
+- Improved sample reuse during export and added session-level memory for export options.
+- Added osu! beatmap import for bringing hitsounds and samples into the workstation.
+- Added pitch-preserving playback speed controls.
+- Added live node selection by right-dragging across the waveform in Select mode, with a selection count and a Deselect All button.
+- Improved node copy and paste to preserve spacing and off-grid timing.
+- Switched workstation errors to non-blocking toasts and kept keyboard focus in place when clicking segmented controls.
+
+### 1.0.1-official
+
+- Replaced the playback slider with a waveform overview for seeking and navigating between control points.
+- Added a three-step MIDI import wizard with source-track selection.
+- Added automatic resnapping and sample set transitions in automation zones.
+- Added inline sample renaming and updated the sample manager and configuration dialogs.
+
+### 1.0.0-official
+
+- Added MIDI import for instrumental tracks with timing options and support for notes outside the audio bounds.
+- Updated the workstation layout and sample workflows.
+- Redesigned hitnormal sample assignment.
 
 ### 0.0.4-beta
 
@@ -174,6 +184,12 @@ Selected changes from the project's Git history.
 - Added undo and redo buttons to the workstation toolbar.
 - Added project hitnormal sample configuration.
 - Improved export sample reuse optimization.
+
+### 0.0.3-bugfix
+
+- Improved the sample manager's empty-state and waveform handling.
+- Fixed handling of missing osu! configuration and skin folders when loading default samples.
+- Fixed in-app update staging for single-file builds.
 
 ### 0.0.3-beta
 
@@ -190,6 +206,15 @@ Selected changes from the project's Git history.
 - Applied continuous volume changes to sample tails during playback.
 - Improved export handling for volume envelopes and sample reuse.
 - Added release channels and in-app updates.
+
+### 0.0.1-hotfix
+
+- Added manual mapset scanning and improved scan feedback.
+- Refined the workstation toolbar and piano roll expansion.
+
+### 0.0.1-beta
+
+- Initial beta release.
 
 ## Feedback
 
