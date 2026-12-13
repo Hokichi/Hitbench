@@ -83,38 +83,51 @@ public class WorkstationNodeEditingTests
     }
 
     [Test]
-    public async Task WaveformSelectsExactEditableIntervalOnlyInSelectMode()
+    public async Task SweepTracksMembershipAcrossAnchor()
     {
         var start = TimeSpan.FromMilliseconds(1000);
-        var end = TimeSpan.FromMilliseconds(1125);
+        var anchor = TimeSpan.FromMilliseconds(1125);
         var position = vm.Position;
-        vm.SelectWaveformRange(start, end);
+        Assert.That(vm.BeginWaveformSweep(anchor), Is.False);
+        vm.IsAdditionMode = false;
+        Assert.That(vm.BeginWaveformSweep(anchor), Is.True);
+        vm.UpdateWaveformSweep(TimeSpan.FromMilliseconds(1250));
+        Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { c, b }));
+        vm.UpdateWaveformSweep(TimeSpan.FromMilliseconds(1150));
+        Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { c }));
+        vm.UpdateWaveformSweep(start);
+        Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { a, c }));
+        vm.UpdateWaveformSweep(TimeSpan.FromMilliseconds(990));
+        Assert.That(vm.WaveformSelection?.Start, Is.EqualTo(TimeSpan.FromMilliseconds(990)));
+        vm.FinishWaveformSweep();
+        Assert.That(vm.WaveformSelection, Is.Null);
+        Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { a, c }));
+        Assert.That(vm.Position, Is.EqualTo(position));
+        vm.BeginWaveformSweep(TimeSpan.Zero);
+        vm.UpdateWaveformSweep(TimeSpan.FromMilliseconds(999));
+        Assert.That(vm.SelectedSamples, Is.Empty);
+        vm.ClearNodeSelection();
+        vm.CancelWaveformSweep();
+        Assert.That(vm.SelectedSamples, Is.Empty);
+        second.SelectedSampleFileName = "missing.wav";
+        vm.BeginWaveformSweep(start);
+        vm.UpdateWaveformSweep(anchor);
+        Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { a }));
+        vm.SetNodeSelection([b]);
+        vm.CancelWaveformSweep();
+        Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { b }));
+        vm.IsAdditionMode = true;
         Assert.That(vm.SelectedSamples, Is.Empty);
         vm.IsAdditionMode = false;
-        vm.SelectWaveformRange(end, start);
-        Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { a, c }));
-        Assert.That(vm.WaveformSelection, Is.EqualTo((start, end)));
-        Assert.That(vm.Position, Is.EqualTo(position));
-        vm.SelectWaveformRange(TimeSpan.FromMilliseconds(990), TimeSpan.FromMilliseconds(1140));
-        Assert.That(vm.WaveformSelection?.Start, Is.EqualTo(TimeSpan.FromMilliseconds(990)));
-        vm.SetNodeSelection([c, a]);
-        Assert.That(vm.WaveformSelection, Is.Not.Null);
-        vm.SelectNode(first, b, false);
-        Assert.That(vm.WaveformSelection, Is.Null);
-        vm.SelectWaveformRange(start, end);
-        vm.SelectWaveformRange(TimeSpan.Zero, TimeSpan.FromMilliseconds(999));
-        Assert.That(vm.SelectedSamples, Is.Empty);
-        Assert.That(vm.WaveformSelection, Is.Null);
-        vm.SelectWaveformRange(start, end);
-        second.SelectedSampleFileName = "missing.wav";
-        vm.SelectWaveformRange(start, end);
-        Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { a }));
+        vm.SetNodeSelection([b]);
+        vm.BeginWaveformSweep(start);
+        vm.UpdateWaveformSweep(anchor);
         await vm.LoadAsync("project.json", default);
+        vm.CancelWaveformSweep();
         Assert.That(vm.WaveformSelection, Is.Null);
-        vm.SelectWaveformRange(start, end);
+        Assert.That(vm.BeginWaveformSweep(start), Is.False);
         Assert.That(vm.SelectedSamples, Is.Empty);
     }
-
     [TearDown]
     public async Task Cleanup() { await vm.DeactivateAsync(); audio.Dispose(); }
 

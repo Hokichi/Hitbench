@@ -23,6 +23,7 @@ public partial class WorkstationPageVM
     private bool isAdditionMode;
     partial void OnIsAdditionModeChanged(bool value)
     {
+        if (value) ClearNodeSelection();
         OnPropertyChanged(nameof(CanCreateSampleNodes));
         PublishInstrumentTimeline();
     }

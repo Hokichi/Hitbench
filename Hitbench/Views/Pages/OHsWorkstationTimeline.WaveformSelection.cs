@@ -10,7 +10,7 @@ namespace Hitbench.Views.Pages;
 public partial class OHsWorkstationTimeline
 {
     private (double X, TimeSpan Time)? selectionAnchor;
-    private (TimeSpan Start, TimeSpan End)? previewRange;
+    private bool sweeping;
 
     private void ChangeSelectionOwner(WorkstationPageVM? owner)
     {
@@ -25,16 +25,14 @@ public partial class OHsWorkstationTimeline
 
     private void OnSelectionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(WorkstationPageVM.IsSelectionMode) or nameof(WorkstationPageVM.CanPlaceSamples)
-            or nameof(WorkstationPageVM.Waveform) or nameof(WorkstationPageVM.SelectedSamples))
+        if (selectionAnchor.HasValue && (!CanSelectRange || e.PropertyName == nameof(WorkstationPageVM.Waveform)))
+            CancelWaveformSelection();
+        if (e.PropertyName == nameof(WorkstationPageVM.WaveformSelection))
         {
-            if (!CanSelectRange || e.PropertyName is nameof(WorkstationPageVM.Waveform) or nameof(WorkstationPageVM.SelectedSamples))
-                CancelWaveformSelection();
-        }
-        if (e.PropertyName is nameof(WorkstationPageVM.WaveformSelection) or nameof(WorkstationPageVM.Waveform))
+            if (sweeping && viewModel.WaveformSelection is null) ReleaseSelectionPointer();
             RefreshSelectionBand();
+        }
     }
-
     private bool CanSelectRange => !deactivationStarted && viewModel.IsSelectionMode && viewModel.CanPlaceSamples;
 
     private TimeSpan? RangePosition(double x) => viewModel.Waveform is { } waveform
@@ -57,30 +55,40 @@ public partial class OHsWorkstationTimeline
             CancelWaveformSelection();
             return;
         }
-        if (!previewRange.HasValue && Math.Abs(viewportX - anchor.X) < SystemParameters.MinimumHorizontalDragDistance) return;
-        previewRange = time < anchor.Time ? (time, anchor.Time) : (anchor.Time, time);
-        RefreshSelectionBand();
+        if (!sweeping)
+        {
+            if (Math.Abs(viewportX - anchor.X) < SystemParameters.MinimumHorizontalDragDistance) return;
+            if (!viewModel.BeginWaveformSweep(anchor.Time)) { ReleaseSelectionPointer(); return; }
+            sweeping = true;
+        }
+        viewModel.UpdateWaveformSweep(time);
     }
 
     internal void CompleteWaveformSelection(double viewportX)
     {
         UpdateWaveformSelection(viewportX);
-        var range = previewRange;
-        if (CancelWaveformSelection() && range is { } selected && selected.Start < selected.End)
-            viewModel.SelectWaveformRange(selected.Start, selected.End);
+        if (!selectionAnchor.HasValue) return;
+        var commit = sweeping;
+        ReleaseSelectionPointer();
+        if (commit) viewModel.FinishWaveformSweep();
     }
 
     internal bool CancelWaveformSelection()
     {
         if (!selectionAnchor.HasValue) return false;
-        selectionAnchor = null;
-        previewRange = null;
-        if (ReleaseScrubPointer is { } release) release();
-        else if (IsMouseCaptured) ReleaseMouseCapture();
-        RefreshSelectionBand();
+        var restore = sweeping;
+        ReleaseSelectionPointer();
+        if (restore) viewModel.CancelWaveformSweep();
         return true;
     }
 
+    private void ReleaseSelectionPointer()
+    {
+        selectionAnchor = null;
+        sweeping = false;
+        if (ReleaseScrubPointer is { } release) release();
+        else if (IsMouseCaptured) ReleaseMouseCapture();
+    }
     private void OnWaveformRightDown(object sender, MouseButtonEventArgs e)
     {
         if (BeginWaveformSelection(ScrubPointer(e))) e.Handled = true;
@@ -100,7 +108,7 @@ public partial class OHsWorkstationTimeline
 
     private void RefreshSelectionBand()
     {
-        if ((previewRange ?? viewModel?.WaveformSelection) is not { } range ||
+        if (viewModel?.WaveformSelection is not { } range ||
             viewModel?.Waveform is not { } waveform || waveform.Duration <= TimeSpan.Zero || TimelineContentWidth <= 0)
         {
             SelectionBand.Visibility = Visibility.Collapsed;

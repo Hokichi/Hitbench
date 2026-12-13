@@ -42,11 +42,12 @@ public class WorkstationWaveformSelectionTests
                 Assert.That(timeline.BeginWaveformSelection(from), Is.True);
                 Assert.That(timeline.BeginScrub(from), Is.False);
                 timeline.UpdateWaveformSelection(to);
-                Assert.That(vm.SelectedSamples, Is.Empty);
-                timeline.CompleteWaveformSelection(to);
                 Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { sample }));
                 Assert.That(vm.WaveformSelection?.Start, Is.EqualTo(TimeSpan.Zero));
                 Assert.That(vm.WaveformSelection?.End.TotalMilliseconds, Is.EqualTo(120).Within(.001));
+                timeline.CompleteWaveformSelection(to);
+                Assert.That(vm.WaveformSelection, Is.Null);
+                Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { sample }));
                 Assert.That(vm.Position, Is.EqualTo(position));
             }
             var previous = vm.WaveformSelection;
@@ -57,7 +58,7 @@ public class WorkstationWaveformSelectionTests
                 Assert.That(vm.WaveformSelection, Is.EqualTo(previous));
             }
             foreach (Action cancel in new Action[] { () => timeline.CancelWaveformSelection(), timeline.Reset,
-                () => { vm.IsAdditionMode = true; vm.IsAdditionMode = false; },
+
                 () =>
                 {
                     UiTestPump.Run(vm.PrepareToReturnAsync(default));
@@ -71,10 +72,19 @@ public class WorkstationWaveformSelectionTests
             {
                 Assert.That(timeline.BeginWaveformSelection(x), Is.True);
                 timeline.UpdateWaveformSelection(x + 40);
+                Assert.That(vm.SelectedSamples, Is.Empty);
                 cancel();
+                Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { sample }));
                 timeline.CompleteWaveformSelection(x + 40);
                 Assert.That(vm.WaveformSelection, Is.EqualTo(previous));
             }
+            Assert.That(timeline.BeginWaveformSelection(0), Is.True);
+            timeline.UpdateWaveformSelection(x);
+            vm.IsAdditionMode = true;
+            vm.IsAdditionMode = false;
+            timeline.CompleteWaveformSelection(x);
+            Assert.That(vm.SelectedSamples, Is.Empty);
+            Assert.That(vm.WaveformSelection, Is.Null);
         }
         finally { timeline.Reset(); UiTestPump.Run(vm.DeactivateAsync()); }
     }

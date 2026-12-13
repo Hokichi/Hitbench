@@ -54,7 +54,7 @@ public partial class WorkstationPageVM
         IsNodeDragCopy = value;
         OnPropertyChanged(nameof(IsNodeDragCopy));
     }
-    public bool CanCopyNodes => CanPlaceSamples && SelectedNodeEntries(NodeHistoryOperation.Movement).Length > 0;
+    public bool CanCopyNodes => CanPlaceSamples && (WaveformSelection.HasValue ? selectedNodes.Count > 0 : SelectedNodeEntries(NodeHistoryOperation.Movement).Length > 0);
     public bool CanPasteNodes => CanPlaceSamples && copiedNodes.Length > 0 && SelectedTrack is { } track &&
         CanEditTrackGrid(track) && NodeFileForTrack(track) is not null;
     public bool CanDeleteNodes => CanCopyNodes;
@@ -78,11 +78,15 @@ public partial class WorkstationPageVM
 
     private void SetNodeSelectionCore(IEnumerable<Sample> samples)
     {
+        FinishWaveformSweep();
         var live = tracks.Where(CanEditTrackGrid).SelectMany(track => track.Samples).ToHashSet();
-        var next = samples.Where(live.Contains).Distinct().ToArray();
+        PublishNodeSelection(samples.Where(live.Contains).Distinct().ToArray());
+    }
+
+    private void PublishNodeSelection(Sample[] next)
+    {
         if (next.Length > 0 && !IsStaticMarker) ScrollWithMarker = false;
         if (selectedNodes.SequenceEqual(next)) return;
-        if (WaveformSelection.HasValue && !selectedNodes.ToHashSet().SetEquals(next)) WaveformSelection = null;
         selectedNodes = Array.AsReadOnly(next);
         OnPropertyChanged(nameof(HasMultipleSelectedNodes));
         OnPropertyChanged(nameof(SelectedSamples));
@@ -90,7 +94,11 @@ public partial class WorkstationPageVM
     }
 
     [RelayCommand]
-    public void ClearNodeSelection() => SetNodeSelectionCore([]);
+    public void ClearNodeSelection()
+    {
+        FinishWaveformSweep();
+        PublishNodeSelection([]);
+    }
 
     internal void RestoreNodeSelection(IEnumerable<Sample> samples, int generation)
     {
