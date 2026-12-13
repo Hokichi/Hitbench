@@ -341,7 +341,7 @@ public sealed class OHsWorkstationAudioCardTests
     }
 
     [Test]
-    public void WorkstationSegmentsPreserveIndependentModesAndSelection()
+    public void WorkstationDrawClearsNodesButKeepsTrackAndIndependentModes()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
         var node = new Sample { FileName = "hit.wav", Timestamp = 125 };
@@ -375,9 +375,10 @@ public sealed class OHsWorkstationAudioCardTests
             Assert.That(vm.IsAdditionMode, Is.False); Assert.That(editor.IsAdditionMode, Is.EqualTo(editorMode));
             editor.RequestEditingMode(!editorMode);
             Assert.That(vm.IsAdditionMode, Is.False);
+            Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { node }));
             draw.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
             Assert.That(vm.IsAdditionMode, Is.True); Assert.That(vm.SelectedTrack, Is.SameAs(selected));
-            Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { node }));
+            Assert.That(vm.SelectedSamples, Is.Empty);
             Assert.That(BindingOperations.GetBinding(group!, SegmentedToggleGroup.SelectedValueProperty)!.Mode, Is.EqualTo(BindingMode.TwoWay));
         }
         finally { UiTestPump.Run(editor.DeactivateAsync()); UiTestPump.Run(vm.DeactivateAsync()); }
