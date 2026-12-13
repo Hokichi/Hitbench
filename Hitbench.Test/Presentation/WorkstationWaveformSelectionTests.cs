@@ -58,6 +58,14 @@ public class WorkstationWaveformSelectionTests
             }
             foreach (Action cancel in new Action[] { () => timeline.CancelWaveformSelection(), timeline.Reset,
                 () => { vm.IsAdditionMode = true; vm.IsAdditionMode = false; },
+                () =>
+                {
+                    UiTestPump.Run(vm.PrepareToReturnAsync(default));
+                    Assert.That(vm.CanPlaceSamples, Is.False);
+                    Assert.That(timeline.BeginWaveformSelection(x), Is.False);
+                    vm.CancelReturn();
+                    Assert.That(vm.CanPlaceSamples, Is.True);
+                },
                 () => timeline.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0)
                     { RoutedEvent = UIElement.LostMouseCaptureEvent }) })
             {
