@@ -29,18 +29,28 @@ public partial class OHsWorkstationTrackList : UserControl
         InitializeComponent();
         ((ObjectDataProvider)Resources["OHsWorkstationTrackListSource"]).ObjectInstance = this;
         InitializeNodeInteraction();
-        Unloaded += (_, e) => { if (ReferenceEquals(e.OriginalSource, this)) CancelNodePointer(); };
+        Loaded += (_, _) => RefreshWaveformSweep();
+        SizeChanged += (_, _) => RefreshWaveformSweep();
+        TrackList.ItemContainerGenerator.StatusChanged += (_, _) => RefreshWaveformSweep();
+        Unloaded += (_, e) =>
+        {
+            if (!ReferenceEquals(e.OriginalSource, this)) return;
+            CancelNodePointer();
+            RemoveWaveformSweep();
+        };
         InitializeTrackReorder();
         DataContextChanged += OnViewModelChanged;
     }
     private void OnViewModelChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
+        RemoveWaveformSweep();
         if (viewModel is not null) { CancelNodePointer(); viewModel.Tracks.CollectionChanged -= OnTracksCollectionChanged; viewModel.PropertyChanged -= OnPresentationChanged; }
         viewModel = e.NewValue as WorkstationPageVM ?? null!;
-        if (viewModel is not null && !deactivationStarted) { viewModel.Tracks.CollectionChanged += OnTracksCollectionChanged; viewModel.PropertyChanged += OnPresentationChanged; }
+        if (viewModel is not null && !deactivationStarted) { viewModel.Tracks.CollectionChanged += OnTracksCollectionChanged; viewModel.PropertyChanged += OnPresentationChanged; RefreshWaveformSweep(); }
     }
     private void OnPresentationChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(WorkstationPageVM.WaveformSelection)) RefreshWaveformSweep();
         if (IsRegionSelectionActive && (!viewModel.IsSelectionMode || e.PropertyName == nameof(WorkstationPageVM.ZoomFactor))) CancelNodePointer();
         if (e.PropertyName == nameof(WorkstationPageVM.IsSampleConfigurationOpen) && viewModel.IsSampleConfigurationOpen) CancelNodePointer();
         if (e.PropertyName == nameof(WorkstationPageVM.IsSelectionMode) && !viewModel.IsSelectionMode) CancelTrackPointer();
@@ -54,6 +64,7 @@ public partial class OHsWorkstationTrackList : UserControl
     {
         if (deactivationStarted) return;
         CancelNodePointer(); deactivationStarted = true;
+        RemoveWaveformSweep();
         if (viewModel is not null) { viewModel.Tracks.CollectionChanged -= OnTracksCollectionChanged; viewModel.PropertyChanged -= OnPresentationChanged; }
         DataContextChanged -= OnViewModelChanged;
     }
@@ -65,7 +76,7 @@ public partial class OHsWorkstationTrackList : UserControl
         TrackList.UpdateLayout();
         FindVisualChild<ScrollViewer>(TrackList)?.ScrollToVerticalOffset(offset);
     }
-    public void RefreshViewport() { UpdateNodeAdornerGeometry(); RefreshNodeDragAfterScroll(); RefreshTrackDragPresentation(); }
+    public void RefreshViewport() { RefreshWaveformSweep(); UpdateNodeAdornerGeometry(); RefreshNodeDragAfterScroll(); RefreshTrackDragPresentation(); }
     public static readonly DependencyProperty TimelineProperty = DependencyProperty.Register(nameof(Timeline), typeof(OHsWorkstationTimeline), typeof(OHsWorkstationTrackList), new PropertyMetadata(null));
     public OHsWorkstationTimeline? Timeline { get => (OHsWorkstationTimeline?)GetValue(TimelineProperty); set => SetValue(TimelineProperty, value); }
     public static readonly DependencyProperty TimelineContentWidthProperty = DependencyProperty.Register(nameof(TimelineContentWidth), typeof(double), typeof(OHsWorkstationTrackList), new PropertyMetadata(0d));
@@ -177,6 +188,7 @@ public partial class OHsWorkstationTrackList : UserControl
             TrackScrollBarGutter = gutter;
             ViewportChanged?.Invoke(this, EventArgs.Empty);
         }
+        RefreshWaveformSweep();
         UpdateNodeAdornerGeometry();
         RefreshTrackDragPresentation();
     }

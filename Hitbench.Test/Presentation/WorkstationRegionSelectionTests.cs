@@ -63,6 +63,49 @@ public class WorkstationRegionSelectionTests
 
     private void Release() => UiTestPump.Run(page.CompleteNodePointerAsync());
 
+    [Test]
+    public void WaveformSweepProjectsAcrossTrackViewport()
+    {
+        var owner = Descendants<OHsWorkstationTrackList>(page).Single();
+        var list = (ListBox)owner.FindName("TrackList");
+        Assert.That(vm.BeginWaveformSweep(TimeSpan.FromMilliseconds(500)), Is.True);
+        vm.UpdateWaveformSweep(TimeSpan.FromMilliseconds(800));
+        Assert.That(vm.SelectedSamples, Is.Empty);
+        Assert.That(owner.IsWaveformSweepVisible, Is.True);
+        Assert.That(page.IsRegionSelectionActive, Is.False);
+        var overlay = AdornerLayer.GetAdornerLayer(list)!.GetAdorners(list)!.Single();
+        Assert.That(overlay, Is.TypeOf<OHsSelectionRegionAdorner>());
+        Assert.That(overlay.IsHitTestVisible, Is.False);
+        vm.UpdateWaveformSweep(TimeSpan.FromMilliseconds(1600));
+        Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { first, second }));
+        grids[0].DataContext = new Track();
+        owner.RefreshViewport();
+        Assert.That(owner.IsWaveformSweepVisible, Is.True);
+        vm.FinishWaveformSweep();
+        Assert.That(owner.IsWaveformSweepVisible, Is.False);
+        AssertNoAdorner();
+        vm.BeginWaveformSweep(TimeSpan.Zero);
+        vm.UpdateWaveformSweep(TimeSpan.FromMilliseconds(900));
+        vm.CancelWaveformSweep();
+        AssertNoAdorner();
+        Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { first, second }));
+        vm.BeginWaveformSweep(TimeSpan.Zero);
+        vm.UpdateWaveformSweep(TimeSpan.FromMilliseconds(900));
+        owner.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent, owner));
+        AssertNoAdorner();
+    }
+
+    [TestCase(1000, 50)]
+    [TestCase(2000, 250)]
+    public void TrackSweepUsesWaveformTimeScale(double width, double offset)
+    {
+        var clip = new Rect(130, 10, 500, 120);
+        var range = (TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3));
+        var duration = TimeSpan.FromSeconds(10);
+        var projected = OHsWorkstationTimeline.ProjectRange(range, duration, width, offset);
+        Assert.That(OHsWorkstationTrackList.ProjectSweep(clip, range, duration, width, offset),
+            Is.EqualTo(new Rect(clip.Left + projected.Left, clip.Top, projected.Width, clip.Height)));
+    }
     private void AssertNoAdorner()
     {
         var list = (ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList");
@@ -111,7 +154,7 @@ public class WorkstationRegionSelectionTests
         }
         vm.IsAdditionMode = true;
         Assert.That(page.IsRegionSelectionActive, Is.False);
-        Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { first, second }));
+        Assert.That(vm.SelectedSamples, Is.Empty);
         Release(); AssertNoAdorner();
         Assert.That(vm.Tracks.Sum(t => t.Samples.Count), Is.EqualTo(2));
         Assert.That(vm.CanUndo, Is.False);

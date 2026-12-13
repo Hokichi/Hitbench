@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
+using System.Windows.Documents;
 using Hitbench.Core.Entities;
 using Track = Hitbench.Core.Entities.Track;
 using Hitbench.Resources.CustomControls;
@@ -13,6 +14,51 @@ namespace Hitbench.Views.Pages;
 
 public partial class OHsWorkstationTrackList
 {
+    private OHsSelectionRegionAdorner? waveformBand;
+    private AdornerLayer? waveformLayer;
+    internal bool IsWaveformSweepVisible => waveformBand is not null;
+
+    internal static Rect ProjectSweep(Rect clip, (TimeSpan Start, TimeSpan End) range,
+        TimeSpan duration, double width, double offset)
+    {
+        var projected = OHsWorkstationTimeline.ProjectRange(range, duration, width, offset);
+        return new Rect(clip.Left + projected.Left, clip.Top, projected.Width, clip.Height);
+    }
+
+    private void RemoveWaveformSweep()
+    {
+        if (waveformBand is null) return;
+        waveformLayer?.Remove(waveformBand);
+        waveformBand = null;
+        waveformLayer = null;
+    }
+
+    private void RefreshWaveformSweep()
+    {
+        if (deactivationStarted || viewModel?.WaveformSelection is not { } range || range.Start == range.End ||
+            viewModel.Waveform is not { } audio || audio.Duration <= TimeSpan.Zero || TimelineContentWidth <= 0 ||
+            AdornerLayer.GetAdornerLayer(TrackList) is not { } layer)
+        {
+            RemoveWaveformSweep();
+            return;
+        }
+        var clip = GetTimelineViewportBounds();
+        if (clip.IsEmpty || clip.Width <= 0 || clip.Height <= 0)
+        {
+            RemoveWaveformSweep();
+            return;
+        }
+        if (waveformLayer != layer) RemoveWaveformSweep();
+        if (waveformBand is null)
+        {
+            waveformLayer = layer;
+            waveformBand = new OHsSelectionRegionAdorner(TrackList);
+            waveformBand.SetResourceReference(OHsSelectionRegionAdorner.BorderBrushProperty, "Brush.Navy.Text");
+            layer.Add(waveformBand);
+        }
+        waveformBand.ClipBounds = clip;
+        waveformBand.SelectionBounds = ProjectSweep(clip, range, audio.Duration, TimelineContentWidth, TimelineHorizontalOffset);
+    }
     private Point? regionOrigin;
     private Track? regionAnchor;
     private double regionAnchorFraction;
