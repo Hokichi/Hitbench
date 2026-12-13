@@ -81,6 +81,7 @@ public partial class WorkstationPageVM
         var next = samples.Where(live.Contains).Distinct().ToArray();
         if (next.Length > 0 && !IsStaticMarker) ScrollWithMarker = false;
         if (selectedNodes.SequenceEqual(next)) return;
+        if (WaveformSelection.HasValue && !selectedNodes.ToHashSet().SetEquals(next)) WaveformSelection = null;
         selectedNodes = Array.AsReadOnly(next);
         OnPropertyChanged(nameof(SelectedSamples));
         NotifyNodeEditingState();

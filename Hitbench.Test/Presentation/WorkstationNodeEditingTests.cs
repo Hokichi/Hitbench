@@ -82,6 +82,39 @@ public class WorkstationNodeEditingTests
         await vm.FlushPlaybackUpdatesAsync(); await vm.FlushSavesAsync();
     }
 
+    [Test]
+    public async Task WaveformSelectsExactEditableIntervalOnlyInSelectMode()
+    {
+        var start = TimeSpan.FromMilliseconds(1000);
+        var end = TimeSpan.FromMilliseconds(1125);
+        var position = vm.Position;
+        vm.SelectWaveformRange(start, end);
+        Assert.That(vm.SelectedSamples, Is.Empty);
+        vm.IsAdditionMode = false;
+        vm.SelectWaveformRange(end, start);
+        Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { a, c }));
+        Assert.That(vm.WaveformSelection, Is.EqualTo((start, end)));
+        Assert.That(vm.Position, Is.EqualTo(position));
+        vm.SelectWaveformRange(TimeSpan.FromMilliseconds(990), TimeSpan.FromMilliseconds(1140));
+        Assert.That(vm.WaveformSelection?.Start, Is.EqualTo(TimeSpan.FromMilliseconds(990)));
+        vm.SetNodeSelection([c, a]);
+        Assert.That(vm.WaveformSelection, Is.Not.Null);
+        vm.SelectNode(first, b, false);
+        Assert.That(vm.WaveformSelection, Is.Null);
+        vm.SelectWaveformRange(start, end);
+        vm.SelectWaveformRange(TimeSpan.Zero, TimeSpan.FromMilliseconds(999));
+        Assert.That(vm.SelectedSamples, Is.Empty);
+        Assert.That(vm.WaveformSelection, Is.Null);
+        vm.SelectWaveformRange(start, end);
+        second.SelectedSampleFileName = "missing.wav";
+        vm.SelectWaveformRange(start, end);
+        Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { a }));
+        await vm.LoadAsync("project.json", default);
+        Assert.That(vm.WaveformSelection, Is.Null);
+        vm.SelectWaveformRange(start, end);
+        Assert.That(vm.SelectedSamples, Is.Empty);
+    }
+
     [TearDown]
     public async Task Cleanup() { await vm.DeactivateAsync(); audio.Dispose(); }
 
