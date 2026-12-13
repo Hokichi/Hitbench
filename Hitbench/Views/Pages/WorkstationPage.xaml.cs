@@ -346,6 +346,7 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
             if (Toolbar.HandlePlaybackSpeedKey(key, origin)) return true;
         }
         if (HandleWorkstationShortcut(key, modifiers, isRepeat, origin)) return true;
+        if (key == Key.Escape && Timeline.CancelWaveformSelection()) return true;
         if (HandleNodeKey(key, modifiers, isRepeat, origin)) return true;
         if (!viewModel.CanPlay) return false;
         if (HandleBeatDivisorKey(key, modifiers, isRepeat, origin)) return true;

@@ -37,8 +37,10 @@ public partial class OHsWorkstationTimeline : UserControl
     {
         InitializeComponent();
         ControlPointLane.HorizontalOffsetRequested += ScrollFromUser;
-        Unloaded += (_, _) => EndScrub();
-        DataContextChanged += (_, e) => { Reset(); viewModel = e.NewValue as WorkstationPageVM ?? null!; };
+        Unloaded += (_, _) => { CancelWaveformSelection(); EndScrub(); };
+        ViewportChanged += (_, _) => RefreshSelectionBand();
+        HorizontalOffsetChanged += (_, _) => RefreshSelectionBand();
+        DataContextChanged += (_, e) => ChangeSelectionOwner(e.NewValue as WorkstationPageVM);
     }
     public event EventHandler? ViewportChanged;
     public Rect GetTimeViewportBounds(Visual relativeTo)
@@ -102,7 +104,7 @@ public partial class OHsWorkstationTimeline : UserControl
         scrollBar = null;
     }
     public void ResetWheel() { wheelMode = ModifierKeys.None; wheelRemainder = 0; }
-    public void Reset() { EndScrub(); ResetNavigation(); ResetOverviewNavigation(); hasPendingZoomAnchor = false; ResetWheel(); ControlPointLane.ResetInteraction(); }
+    public void Reset() { CancelWaveformSelection(); EndScrub(); ResetNavigation(); ResetOverviewNavigation(); hasPendingZoomAnchor = false; ResetWheel(); ControlPointLane.ResetInteraction(); }
     public bool PreparePresentation()
     {
         var inset = WaveformScrollViewer.BorderThickness;

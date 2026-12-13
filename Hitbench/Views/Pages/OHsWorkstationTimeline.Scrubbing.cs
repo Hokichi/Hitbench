@@ -23,7 +23,7 @@ public partial class OHsWorkstationTimeline
     internal bool BeginScrub(double viewportX)
     {
         EndScrub();
-        if (deactivationStarted || !viewModel.CanPlay || !double.IsFinite(viewportX) || TimelineViewportWidth <= 0 ||
+        if (selectionAnchor.HasValue || deactivationStarted || !viewModel.CanPlay || !double.IsFinite(viewportX) || TimelineViewportWidth <= 0 ||
             !(CaptureScrubPointer?.Invoke() ?? CaptureMouse())) return false;
         IsScrubbing = true;
         staticScrub = viewModel.IsStaticMarker; scrubDragged = false;
@@ -84,6 +84,13 @@ public partial class OHsWorkstationTimeline
     protected override void OnPreviewMouseMove(MouseEventArgs e)
     {
         base.OnPreviewMouseMove(e);
+        if (selectionAnchor.HasValue)
+        {
+            if (e.RightButton == MouseButtonState.Pressed) UpdateWaveformSelection(ScrubPointer(e));
+            else CancelWaveformSelection();
+            e.Handled = true;
+            return;
+        }
         if (!IsScrubbing) return;
         if (e.LeftButton != MouseButtonState.Pressed) EndScrub(); else UpdateScrub(ScrubPointer(e));
         e.Handled = true;
@@ -94,10 +101,11 @@ public partial class OHsWorkstationTimeline
         if (!IsScrubbing) return;
         CompleteScrub(ScrubPointer(e)); e.Handled = true;
     }
-    protected override void OnLostMouseCapture(MouseEventArgs e) { base.OnLostMouseCapture(e); EndScrub(); }
+    protected override void OnLostMouseCapture(MouseEventArgs e) { base.OnLostMouseCapture(e); CancelWaveformSelection(); EndScrub(); }
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+        if (e.Key == Key.Escape && CancelWaveformSelection()) e.Handled = true;
         if (IsScrubbing && e.Key == Key.Escape) { EndScrub(); e.Handled = true; }
     }
 }
