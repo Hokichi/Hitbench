@@ -1,3 +1,3 @@
 namespace Hitbench.Services;
 
-public sealed record CopiedSampleNode(long RelativeTimestamp);
+public sealed record CopiedSampleNode(long RelativeTimestamp, int TrackOffset);

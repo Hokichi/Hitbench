@@ -14,7 +14,7 @@
     d:DesignHeight="600"
     d:DesignWidth="1100"
     Focusable="True"
-    FocusVisualStyle="{StaticResource OHsSampleManagerKeyboardFocusStyle}"
+    FocusVisualStyle="{x:Null}"
     IsTabStop="False"
     Grid.IsSharedSizeScope="True"
     mc:Ignorable="d">

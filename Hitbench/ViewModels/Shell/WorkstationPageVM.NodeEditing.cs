@@ -101,8 +101,15 @@ public partial class WorkstationPageVM
         if (!CanCopyNodes) return false;
         var entries = SelectedNodeEntries(NodeHistoryOperation.Placement);
         if (entries.Length == 0) return false;
-        var first = entries.Min(entry => entry.Sample.Timestamp);
-        copiedNodes = entries.Select(entry => new CopiedSampleNode((long)entry.Sample.Timestamp - first)).ToArray();
+        var firstTimestamp = entries.Min(entry => entry.Sample.Timestamp);
+        var firstTrackIndex = tracks.IndexOf(entries[0].Track);
+        copiedNodes = entries.GroupBy(entry => entry.Track)
+            .SelectMany(group =>
+            {
+                var trackOffset = tracks.IndexOf(group.Key) - firstTrackIndex;
+                return group.Select(entry => new CopiedSampleNode(
+                    (long)entry.Sample.Timestamp - firstTimestamp, trackOffset));
+            }).ToArray();
         NotifyNodeEditingState();
         return true;
     }
@@ -136,10 +143,9 @@ public partial class WorkstationPageVM
 
     private async Task<bool> PasteNodesCoreAsync()
     {
-        var destination = SelectedTrack;
-        if (destination is null || !CanEditTrackGrid(destination)) return false;
-        var fileName = NodeFileForTrack(destination);
-        if (fileName is null) return false;
+        var selectedTrack = SelectedTrack;
+        if (selectedTrack is null || !CanEditTrackGrid(selectedTrack) || NodeFileForTrack(selectedTrack) is null) return false;
+        var selectedTrackIndex = tracks.IndexOf(selectedTrack);
         var copied = copiedNodes.ToArray();
         var project = Project!; var path = projectPath!; var generation = loadGeneration;
         var marker = Position.TotalMilliseconds;
@@ -148,13 +154,24 @@ public partial class WorkstationPageVM
         var anchor = BeatGridCalculator.GetNearestTimestamp(project.UninheritedPoints, Subdivision, marker, Waveform!.Duration.TotalMilliseconds);
         if (anchor is null) return RejectPaste("No usable grid beat for pasting samples.");
         var batch = new List<NodeHistoryEntry>();
+        var destinations = new Dictionary<int, (Track Track, string FileName, int NextIndex)>();
         foreach (var node in copied)
         {
             var candidate = (long)anchor.Value + node.RelativeTimestamp;
             if (candidate >= Waveform.Duration.TotalMilliseconds) continue;
             if (!ValidNodeTimestamp(candidate)) return RejectPaste("The copied formation does not fit within the song.");
-            var sample = new Sample { FileName = fileName, Timestamp = (int)candidate };
-            batch.Add(new(destination, sample, destination.Samples.Count + batch.Count, NodeHistoryOperation.Placement));
+            if (!destinations.TryGetValue(node.TrackOffset, out var destination))
+            {
+                if (node.TrackOffset >= tracks.Count - selectedTrackIndex) return false;
+                var track = tracks[selectedTrackIndex + node.TrackOffset];
+                if (!CanEditTrackGrid(track) || NodeFileForTrack(track) is not { } fileName) return false;
+                destination = (track, fileName, track.Samples.Count);
+            }
+
+            var sample = new Sample { FileName = destination.FileName, Timestamp = (int)candidate };
+            batch.Add(new(destination.Track, sample, destination.NextIndex, NodeHistoryOperation.Placement));
+            destination.NextIndex++;
+            destinations[node.TrackOffset] = destination;
         }
         if (batch.Count == 0 || !CanRetainNodeHistory(batch.Count)) return false;
         CancelNodeDrag();

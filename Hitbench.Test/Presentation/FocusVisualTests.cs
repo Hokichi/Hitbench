@@ -36,6 +36,15 @@ public sealed class FocusVisualTests
     }
 
     [Test]
+    public void DefaultWpfFocusVisualUsesSharedStyle()
+    {
+        var app = Application.Current;
+        var style = (Style)app.FindResource(SystemParameters.FocusVisualStyleKey);
+        Assert.That(style.BasedOn,
+            Is.SameAs(app.FindResource("DefaultFocusVisualStyle")));
+    }
+
+    [Test]
     public void KeyboardFocusVisualInheritsDefaultFocusContract()
     {
         var visual = new Control { Style = (Style)Application.Current.FindResource("DefaultFocusVisualStyle") };

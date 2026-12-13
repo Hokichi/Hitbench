@@ -122,15 +122,15 @@ public class WorkstationNodeEditingTests
         var earliest = vm.SelectedSamples.Single(n => n.Timestamp == 3000);
         Assert.That(earliest.FileName, Is.EqualTo("a.wav"));
         Assert.That(first.Samples.Contains(earliest), Is.True);
-        Assert.That(first.Samples.Any(n => n.Timestamp == 3125), Is.True);
+        Assert.That(second.Samples.Last().Timestamp, Is.EqualTo(3125));
         var copies = vm.SelectedSamples.ToArray();
         Assert.That(await vm.PasteCopiedNodesAsync(), Is.False);
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(copies));
-        vm.UndoCommand.Execute(null);
+        await vm.UndoCommand.ExecuteAsync(null);
         Assert.That(first.Samples.Count, Is.EqualTo(1));
         Assert.That(second.Samples.Count, Is.EqualTo(1));
-        vm.RedoCommand.Execute(null);
-        Assert.That(first.Samples.Count, Is.EqualTo(4));
+        await vm.RedoCommand.ExecuteAsync(null);
+        Assert.That((first.Samples.Count, second.Samples.Count), Is.EqualTo((3, 2)));
     }
 
     [Test]
@@ -145,7 +145,9 @@ public class WorkstationNodeEditingTests
         Assert.That(vm.SamplesRevision, Is.EqualTo(revision + 1));
         Assert.That(saves.Writes, Is.EqualTo(writes + 1));
         Assert.That(audio.SampleUpdates.Count, Is.EqualTo(scheduled + 1));
-        Assert.That(ProjectDataSerializer.Deserialize(saves.LatestJson!).Tracks[0].Samples.Last().Timestamp, Is.EqualTo(3125));
+        var saved = ProjectDataSerializer.Deserialize(saves.LatestJson!);
+        Assert.That((saved.Tracks[0].Samples.Last().Timestamp, saved.Tracks[1].Samples.Last().Timestamp),
+            Is.EqualTo((3000, 3125)));
     }
 
     [TestCase(260, 1250, 1500, 1375)]

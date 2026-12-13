@@ -3,7 +3,7 @@
     <converters:OHsFocusRingMetricsConverter x:Key="OHsFocusRingMetricsConverter" />
     <Style x:Key="BaseControlStyle" TargetType="Control" />
     <ControlTemplate x:Key="OHsKeyboardFocusRingTemplate" TargetType="Control">
-        <Border x:Name="FocusRing" Style="{StaticResource BaseBorderStyle}" IsHitTestVisible="False" SnapsToDevicePixels="True"
+        <Border Style="{StaticResource BaseBorderStyle}" IsHitTestVisible="False" SnapsToDevicePixels="True"
                 BorderBrush="{DynamicResource Brush.Border.Focus}" CornerRadius="{StaticResource Radius.Control}">
             <Border.BorderThickness>
                 <MultiBinding Converter="{StaticResource OHsFocusRingMetricsConverter}" ConverterParameter="Stroke" Mode="OneWay">
@@ -18,11 +18,6 @@
                 </MultiBinding>
             </Border.Margin>
         </Border>
-        <ControlTemplate.Triggers>
-            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
-                <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
-            </DataTrigger>
-        </ControlTemplate.Triggers>
     </ControlTemplate>
     <Style
         x:Key="DefaultFocusVisualStyle"
@@ -32,6 +27,8 @@
         <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="Focusable" Value="False" />
     </Style>
+
+    <Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}" TargetType="Control" BasedOn="{StaticResource DefaultFocusVisualStyle}" />
 
     <Style x:Key="OHsSampleManagerKeyboardFocusStyle" TargetType="Control" BasedOn="{StaticResource DefaultFocusVisualStyle}">
     </Style>

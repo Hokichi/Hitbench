@@ -29,7 +29,6 @@
                         <Condition Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource Self}, Mode=OneWay}" Value="True" />
                     </MultiDataTrigger.Conditions>
                     <Setter Property="Background" Value="Transparent" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Control}" />
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding IsEditing, RelativeSource={RelativeSource AncestorType=c:OHsSampleRow}, Mode=OneWay}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource Brush.Background.Hover}" />

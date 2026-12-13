@@ -42,22 +42,64 @@ public class WorkstationNodePasteTests
     public async Task MarkerPasteUsesSelectedTrackAndItsSampleWithFrozenTiming()
     {
         var other = new Sample { Timestamp = 1125, FileName = "b.wav" };
+        var extraSource = new Sample { Timestamp = 1250, FileName = "a.wav" };
+        var extraDestination = new Sample { Timestamp = 1375, FileName = "b.wav" };
+        var third = new Track { SelectedSampleFileName = "a.wav" };
+        vm.Tracks.Add(third);
+        source.Samples.Add(extraSource);
         destination.Samples.Add(other);
-        vm.SetNodeSelection([node, other]); Assert.That(vm.CopySelectedNodes(), Is.True);
+        destination.Samples.Add(extraDestination);
+        vm.SetNodeSelection([node, other, extraSource, extraDestination]);
+        Assert.That(vm.CopySelectedNodes(), Is.True);
         node.Timestamp = 2000; node.FileName = "b.wav";
-        destination.Samples.Remove(other); vm.SelectedTrack = destination;
+        source.Samples.Remove(extraSource);
+        destination.Samples.Clear();
+        vm.SelectedTrack = destination;
         await vm.SeekCommand.ExecuteAsync(TimeSpan.FromMilliseconds(3010));
         Assert.That(vm.CanPasteNodes, Is.True);
         Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
         var first = vm.SelectedSamples.Single(n => n.Timestamp == 3000);
         var second = vm.SelectedSamples.Single(n => n.Timestamp == 3125);
-        Assert.That(destination.Samples, Is.EqualTo(new[] { first, second }));
-        Assert.That((first.FileName, second.FileName), Is.EqualTo(("b.wav", "b.wav")));
+        Assert.That(destination.Samples.Select(n => n.Timestamp), Is.EqualTo(new[] { 3000, 3250 }));
+        Assert.That(third.Samples.Select(n => n.Timestamp), Is.EqualTo(new[] { 3125, 3375 }));
+        Assert.That((first.FileName, second.FileName), Is.EqualTo(("b.wav", "a.wav")));
         Assert.That(first, Is.Not.SameAs(node)); Assert.That(second, Is.Not.SameAs(other));
-        vm.UndoCommand.Execute(null);
+        var secondRowCopies = destination.Samples.ToArray();
+        var thirdRowCopies = third.Samples.ToArray();
+        await vm.UndoCommand.ExecuteAsync(null);
         Assert.That(source.Samples.Single(), Is.SameAs(node)); Assert.That(destination.Samples, Is.Empty);
-        vm.RedoCommand.Execute(null);
-        Assert.That(destination.Samples, Is.EqualTo(new[] { first, second }));
+        Assert.That(third.Samples, Is.Empty);
+        await vm.RedoCommand.ExecuteAsync(null);
+        Assert.That(destination.Samples, Is.EqualTo(secondRowCopies));
+        Assert.That(third.Samples, Is.EqualTo(thirdRowCopies));
+    }
+
+    [Test]
+    public async Task PastePreservesGapsAndIndependentAnchors()
+    {
+        var fourth = new Track { SelectedSampleFileName = "a.wav" };
+        var fifth = new Track { SelectedSampleFileName = "b.wav" };
+        vm.Tracks.Add(new Track { SelectedSampleFileName = "b.wav" });
+        vm.Tracks.Add(fourth);
+        vm.Tracks.Add(fifth);
+        var rowTwo = new Sample { Timestamp = 1125, FileName = "b.wav" };
+        var rowFour = new Sample { Timestamp = 1000, FileName = "a.wav" };
+        var rowFive = new Sample { Timestamp = 1250, FileName = "b.wav" };
+        destination.Samples.Add(rowTwo);
+        fourth.Samples.Add(rowFour);
+        fifth.Samples.Add(rowFive);
+        vm.SetNodeSelection([rowFive, rowFour, rowTwo]);
+        Assert.That(vm.CopySelectedNodes(), Is.True);
+        vm.Tracks[1] = new InstrumentalTrack();
+        vm.SelectedTrack = source;
+        await vm.SeekCommand.ExecuteAsync(TimeSpan.FromMilliseconds(3010));
+
+        Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
+        var added = vm.Tracks.SelectMany((track, index) => track.Samples
+            .Where(sample => sample.Timestamp >= 3000).Select(sample => (Row: index + 1, Sample: sample))).ToArray();
+        Assert.That(added.Select(p => (p.Row, p.Sample.Timestamp, p.Sample.FileName)), Is.EquivalentTo(new[] {
+            (1, 3125, "a.wav"), (3, 3000, "b.wav"), (4, 3250, "a.wav") }));
+        Assert.That(vm.SelectedSamples, Is.EquivalentTo(added.Select(p => p.Sample)));
     }
 
     [Test]
@@ -121,16 +163,64 @@ public class WorkstationNodePasteTests
     }
 
     [Test]
-    public async Task SimultaneousNodesFromDifferentTracksRejectEntirePaste()
+    public async Task ClippedTopRowKeepsLowerOffset()
+    {
+        node.Timestamp = 1125;
+        var other = new Sample { Timestamp = 1000, FileName = "b.wav" };
+        destination.Samples.Add(other);
+        vm.SetNodeSelection([node, other]);
+        Assert.That(vm.CopySelectedNodes(), Is.True);
+        await vm.SeekCommand.ExecuteAsync(TimeSpan.FromMilliseconds(9875));
+
+        Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
+        Assert.That(vm.SelectedSamples.Single().Timestamp, Is.EqualTo(9875));
+        Assert.That(destination.Samples, Does.Contain(vm.SelectedSamples.Single()));
+        Assert.That(source.Samples.Single(), Is.SameAs(node));
+    }
+
+    [Test]
+    public async Task SimultaneousNodesOnSeparateRowsSucceed()
     {
         var other = new Sample { Timestamp = 1000, FileName = "b.wav" }; destination.Samples.Add(other);
         vm.SetNodeSelection([node, other]); vm.CopySelectedNodes();
         await vm.SeekCommand.ExecuteAsync(TimeSpan.FromMilliseconds(3000));
+        Assert.That(await vm.PasteCopiedNodesAsync(), Is.True);
+        Assert.That(source.Samples.Select(n => n.Timestamp), Is.EqualTo(new[] { 1000, 3000 }));
+        Assert.That(destination.Samples.Select(n => n.Timestamp), Is.EqualTo(new[] { 1000, 3000 }));
+        Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { source.Samples.Last(), destination.Samples.Last() }));
+        Assert.That(dialogs.Collisions, Is.Zero);
+        Assert.That(vm.CanUndo, Is.True);
+    }
+
+    [TestCase("past-last-row")]
+    [TestCase("instrumental")]
+    [TestCase("unassigned")]
+    [TestCase("missing-file")]
+    [TestCase("collision")]
+    public async Task InvalidLowerDestinationRejectsEntirePaste(string reason)
+    {
+        var other = new Sample { Timestamp = 1125, FileName = "b.wav" };
+        destination.Samples.Add(other);
+        vm.SetNodeSelection([node, other]);
+        Assert.That(vm.CopySelectedNodes(), Is.True);
+        switch (reason)
+        {
+            case "past-last-row": vm.SelectedTrack = destination; break;
+            case "instrumental": vm.Tracks[1] = new InstrumentalTrack(); break;
+            case "unassigned": vm.Tracks[1] = new Track(); break;
+            case "missing-file": destination.SelectedSampleFileName = "missing.wav"; break;
+            case "collision": destination.Samples.Add(new Sample { Timestamp = 3125, FileName = "b.wav" }); break;
+        }
+        await vm.SeekCommand.ExecuteAsync(TimeSpan.FromMilliseconds(3000));
+        var before = vm.Tracks.Select(t => t.Samples.ToArray()).ToArray();
+        var selection = vm.SelectedSamples.ToArray();
+        var state = (vm.SamplesRevision, vm.CanUndo, vm.CanRedo);
+
         Assert.That(await vm.PasteCopiedNodesAsync(), Is.False);
-        Assert.That(source.Samples.Single(), Is.SameAs(node));
-        Assert.That(destination.Samples.Single(), Is.SameAs(other));
-        Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { node, other }));
-        Assert.That(dialogs.Collisions, Is.EqualTo(1)); Assert.That(vm.CanUndo, Is.False);
+        Assert.That(vm.Tracks.Select(t => t.Samples.ToArray()), Is.EqualTo(before));
+        Assert.That(vm.SelectedSamples, Is.EquivalentTo(selection));
+        Assert.That((vm.SamplesRevision, vm.CanUndo, vm.CanRedo), Is.EqualTo(state));
+        Assert.That(dialogs.Collisions, Is.EqualTo(reason == "collision" ? 1 : 0));
     }
 
     [TestCase("collision")]

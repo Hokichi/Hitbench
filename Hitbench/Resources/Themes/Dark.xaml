@@ -53,7 +53,7 @@
     <Color x:Key="Color.Border.Strong">#464F66</Color>
     <Color x:Key="Color.Border.Control">#667089</Color>
     <!-- NEW: field, checkbox and radio edges, 3:1 -->
-    <Color x:Key="Color.Border.Focus">#A9BBFF</Color>
+    <Color x:Key="Color.Border.Focus">Transparent</Color>
     <!-- keyboard focus ring, drawn with a 2 px gap -->
     <Color x:Key="Color.Border.Danger">#FF6B6B</Color>
     <Color x:Key="Color.Border.Warning">#FFBE4D</Color>
