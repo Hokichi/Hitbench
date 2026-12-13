@@ -15,6 +15,51 @@ namespace Hitbench.Test.Presentation;
 [NonParallelizable]
 public class WorkstationNodeInteractionTests
 {
+    [TestCase("single")]
+    [TestCase("other")]
+    [TestCase("empty")]
+    [TestCase("multiple")]
+    [TestCase("sweep")]
+    public void RightClickClearsBeforeRemoval(string selection)
+    {
+        var (page, vm, node, view) = CreateEditor();
+        using (view)
+        try
+        {
+            vm.PlaceSample(vm.Tracks[1], 1500);
+            var other = vm.Tracks[1].Samples.Single();
+            vm.IsAdditionMode = false;
+            vm.SelectNode(vm.Tracks[0], node, false);
+            if (selection == "other") vm.SelectNode(vm.Tracks[1], other, false);
+            if (selection == "multiple") vm.SelectNode(vm.Tracks[1], other, true);
+            if (selection == "sweep")
+            {
+                vm.BeginWaveformSweep(TimeSpan.Zero);
+                vm.UpdateWaveformSweep(TimeSpan.FromSeconds(2));
+                vm.FinishWaveformSweep();
+            }
+            var grid = Descendants<BeatGridView>(page).First(g => ReferenceEquals(g.DataContext, vm.Tracks[0]));
+            grid.ContentWidth = 1000;
+            grid.HorizontalOffset = 0;
+            grid.ViewportWidth = 500;
+            var revision = vm.SamplesRevision;
+            bool Press(double x)
+            {
+                var press = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right)
+                    { RoutedEvent = Mouse.PreviewMouseDownEvent };
+                grid.RaiseEvent(press);
+                if (!press.Handled) grid.RequestSampleRemoval(x);
+                return press.Handled;
+            }
+            Assert.That(Press(selection == "empty" ? 300 : 100), Is.True);
+            Assert.That(vm.SelectedSamples, Is.Empty);
+            Assert.That(vm.SamplesRevision, Is.EqualTo(revision));
+            Assert.That(vm.Tracks[0].Samples, Does.Contain(node));
+            Assert.That(Press(100), Is.False);
+            Assert.That(vm.Tracks[0].Samples, Is.Empty);
+        }
+        finally { UiTestPump.Run(page.DeactivateAsync()); }
+    }
     [TestCase(false)]
     [TestCase(true)]
     public void SelectTrackClickSeeksOnlyOnEmptyGridWithMovingMarker(bool isStatic)

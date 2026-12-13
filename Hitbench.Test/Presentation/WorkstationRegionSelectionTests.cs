@@ -106,6 +106,19 @@ public class WorkstationRegionSelectionTests
         Assert.That(OHsWorkstationTrackList.ProjectSweep(clip, range, duration, width, offset),
             Is.EqualTo(new Rect(clip.Left + projected.Left, clip.Top, projected.Width, clip.Height)));
     }
+    [Test]
+    public void RightClickClearsRectangleWithoutRemovingNodes()
+    {
+        StartBox();
+        Release();
+        Assert.That(vm.SelectedSamples, Has.Count.EqualTo(2));
+        var press = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent };
+        grids[0].RaiseEvent(press);
+        Assert.That(press.Handled, Is.True);
+        Assert.That(vm.SelectedSamples, Is.Empty);
+        Assert.That(vm.Tracks[0].Samples, Does.Contain(first));
+    }
     private void AssertNoAdorner()
     {
         var list = (ListBox)((Hitbench.Views.Pages.OHsWorkstationTrackList)page.FindName("TrackListComponent")).FindName("TrackList");

@@ -50,13 +50,27 @@ public class WorkstationWaveformSelectionTests
                 Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { sample }));
                 Assert.That(vm.Position, Is.EqualTo(position));
             }
-            var previous = vm.WaveformSelection;
+            vm.IsAdditionMode = true;
+            vm.SetNodeSelection([sample]);
+            Assert.That(timeline.BeginWaveformSelection(0), Is.True);
+            timeline.UpdateWaveformSelection(x);
+            timeline.CompleteWaveformSelection(x);
+            Assert.That(vm.SelectedSamples, Does.Contain(sample));
+            Assert.That(vm.WaveformSelection, Is.Null);
+            Assert.That(timeline.BeginWaveformSelection(x), Is.True);
+            timeline.CompleteWaveformSelection(x);
+            Assert.That(vm.SelectedSamples, Is.Empty);
+            vm.IsAdditionMode = false;
             foreach (var delta in new[] { 0, SystemParameters.MinimumHorizontalDragDistance / 2 })
             {
+                vm.SetNodeSelection([sample]);
                 Assert.That(timeline.BeginWaveformSelection(x), Is.True);
                 timeline.CompleteWaveformSelection(x + delta);
-                Assert.That(vm.WaveformSelection, Is.EqualTo(previous));
+                Assert.That(vm.SelectedSamples, Is.Empty);
+                Assert.That(vm.Position, Is.EqualTo(position));
+                Assert.That(vm.WaveformSelection, Is.Null);
             }
+            vm.SetNodeSelection([sample]);
             foreach (Action cancel in new Action[] { () => timeline.CancelWaveformSelection(), timeline.Reset,
 
                 () =>
@@ -76,7 +90,8 @@ public class WorkstationWaveformSelectionTests
                 cancel();
                 Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { sample }));
                 timeline.CompleteWaveformSelection(x + 40);
-                Assert.That(vm.WaveformSelection, Is.EqualTo(previous));
+                Assert.That(vm.SelectedSamples, Does.Contain(sample));
+                Assert.That(vm.WaveformSelection, Is.Null);
             }
             Assert.That(timeline.BeginWaveformSelection(0), Is.True);
             timeline.UpdateWaveformSelection(x);

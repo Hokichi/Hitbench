@@ -93,6 +93,13 @@ public partial class WorkstationPageVM
         NotifyNodeEditingState();
     }
 
+    public bool TryDeselectNodes()
+    {
+        if (selectedNodes.Count == 0) return false;
+        ClearNodeSelection();
+        return true;
+    }
+
     [RelayCommand]
     public void ClearNodeSelection()
     {

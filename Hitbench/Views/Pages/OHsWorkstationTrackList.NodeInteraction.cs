@@ -46,6 +46,7 @@ public partial class OHsWorkstationTrackList
     private void InitializeNodeInteraction()
     {
         PreviewMouseLeftButtonDown += OnNodePointerDown;
+        PreviewMouseRightButtonDown += OnLaneRightDown;
         PreviewMouseMove += OnNodePointerMove;
         PreviewMouseLeftButtonUp += OnNodePointerUp;
         LostMouseCapture += OnNodeCaptureLost;
@@ -63,6 +64,13 @@ public partial class OHsWorkstationTrackList
         var item = FindAncestor<ListBoxItem>(e.NewFocus as DependencyObject);
         if (item?.DataContext is Track track) viewModel.SelectedTrack = track;
     }
+    private void OnLaneRightDown(object sender, MouseButtonEventArgs e)
+    {
+        if (deactivationStarted || IsVolumeOverlayOpen || viewModel.IsSampleConfigurationOpen ||
+            FindAncestor<BeatGridView>(e.OriginalSource as DependencyObject) is null) return;
+        if (viewModel.TryDeselectNodes()) e.Handled = true;
+    }
+
     private void OnNodePointerDown(object sender, MouseButtonEventArgs e)
     {
         var origin = e.OriginalSource as DependencyObject;

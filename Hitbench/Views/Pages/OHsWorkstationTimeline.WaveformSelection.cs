@@ -9,7 +9,7 @@ namespace Hitbench.Views.Pages;
 
 public partial class OHsWorkstationTimeline
 {
-    private (double X, TimeSpan Time)? selectionAnchor;
+    private (double X, TimeSpan Time, bool ClickOnly)? selectionAnchor;
     private bool sweeping;
 
     private void ChangeSelectionOwner(WorkstationPageVM? owner)
@@ -25,7 +25,8 @@ public partial class OHsWorkstationTimeline
 
     private void OnSelectionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (selectionAnchor.HasValue && (!CanSelectRange || e.PropertyName == nameof(WorkstationPageVM.Waveform)))
+        if (selectionAnchor is { } anchor && (!CanHandleWaveformPress || anchor.ClickOnly != viewModel.IsAdditionMode ||
+            e.PropertyName == nameof(WorkstationPageVM.Waveform)))
             CancelWaveformSelection();
         if (e.PropertyName == nameof(WorkstationPageVM.WaveformSelection))
         {
@@ -33,7 +34,9 @@ public partial class OHsWorkstationTimeline
             RefreshSelectionBand();
         }
     }
-    private bool CanSelectRange => !deactivationStarted && viewModel.IsSelectionMode && viewModel.CanPlaceSamples;
+
+    private bool CanHandleWaveformPress => !deactivationStarted && viewModel.CanPlaceSamples &&
+        (viewModel.IsSelectionMode || viewModel.SelectedSamples.Count > 0);
 
     private TimeSpan? RangePosition(double x) => viewModel.Waveform is { } waveform
         ? OHsTimelineViewport.GetPositionAt(Math.Clamp(x, 0, TimelineViewportWidth), TimelineHorizontalOffset,
@@ -41,16 +44,16 @@ public partial class OHsWorkstationTimeline
 
     internal bool BeginWaveformSelection(double viewportX)
     {
-        if (!CanSelectRange || IsScrubbing || selectionAnchor.HasValue || TimelineViewportWidth <= 0 ||
+        if (!CanHandleWaveformPress || IsScrubbing || selectionAnchor.HasValue || TimelineViewportWidth <= 0 ||
             RangePosition(viewportX) is not { } time || !(CaptureScrubPointer?.Invoke() ?? CaptureMouse())) return false;
-        selectionAnchor = (viewportX, time);
+        selectionAnchor = (viewportX, time, viewModel.IsAdditionMode);
         return true;
     }
 
     internal void UpdateWaveformSelection(double viewportX)
     {
         if (selectionAnchor is not { } anchor) return;
-        if (!CanSelectRange || RangePosition(viewportX) is not { } time)
+        if (!CanHandleWaveformPress || RangePosition(viewportX) is not { } time)
         {
             CancelWaveformSelection();
             return;
@@ -58,7 +61,11 @@ public partial class OHsWorkstationTimeline
         if (!sweeping)
         {
             if (Math.Abs(viewportX - anchor.X) < SystemParameters.MinimumHorizontalDragDistance) return;
-            if (!viewModel.BeginWaveformSweep(anchor.Time)) { ReleaseSelectionPointer(); return; }
+            if (anchor.ClickOnly || !viewModel.BeginWaveformSweep(anchor.Time))
+            {
+                ReleaseSelectionPointer();
+                return;
+            }
             sweeping = true;
         }
         viewModel.UpdateWaveformSweep(time);
@@ -71,6 +78,7 @@ public partial class OHsWorkstationTimeline
         var commit = sweeping;
         ReleaseSelectionPointer();
         if (commit) viewModel.FinishWaveformSweep();
+        else viewModel.TryDeselectNodes();
     }
 
     internal bool CancelWaveformSelection()
@@ -89,6 +97,7 @@ public partial class OHsWorkstationTimeline
         if (ReleaseScrubPointer is { } release) release();
         else if (IsMouseCaptured) ReleaseMouseCapture();
     }
+
     private void OnWaveformRightDown(object sender, MouseButtonEventArgs e)
     {
         if (BeginWaveformSelection(ScrubPointer(e))) e.Handled = true;
