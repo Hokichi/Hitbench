@@ -395,7 +395,10 @@ public class WorkstationTrackCollapseTests
                 Assert.That(grid.AllowNodeCreation, Is.True);
                 vm.IsAdditionMode = false;
                 Assert.That(grid.AllowNodeCreation, Is.False);
+                Assert.That(vm.SelectedSamples, Is.EqualTo(new[] { node }));
                 vm.IsAdditionMode = true;
+                Assert.That(vm.SelectedSamples, Is.Empty);
+                Assert.That(vm.SelectNode(track, node, false), Is.True);
                 vm.ToggleTracksCollapsedCommand.Execute(null);
                 view.UpdateLayout();
                 Assert.That(secondary.All(control => control.IsVisible), Is.True);
