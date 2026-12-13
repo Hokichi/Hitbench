@@ -43,6 +43,7 @@ public partial class WorkstationPageVM
     private IReadOnlyDictionary<Track, IReadOnlyList<int>> nodePreviewByTrack = new ReadOnlyDictionary<Track, IReadOnlyList<int>>(new Dictionary<Track, IReadOnlyList<int>>());
 
     public IReadOnlyCollection<Sample> SelectedSamples => selectedNodes;
+    public bool HasMultipleSelectedNodes => SelectedSamples.Count >= 2;
     public IReadOnlyDictionary<Sample, int> NodePreviewTimestamps => nodePreview;
     public IReadOnlyDictionary<Track, IReadOnlyList<int>> NodePreviewByTrack => nodePreviewByTrack;
     public bool IsNodeDragActive => dragAnchor is not null;
@@ -83,10 +84,12 @@ public partial class WorkstationPageVM
         if (selectedNodes.SequenceEqual(next)) return;
         if (WaveformSelection.HasValue && !selectedNodes.ToHashSet().SetEquals(next)) WaveformSelection = null;
         selectedNodes = Array.AsReadOnly(next);
+        OnPropertyChanged(nameof(HasMultipleSelectedNodes));
         OnPropertyChanged(nameof(SelectedSamples));
         NotifyNodeEditingState();
     }
 
+    [RelayCommand]
     public void ClearNodeSelection() => SetNodeSelectionCore([]);
 
     internal void RestoreNodeSelection(IEnumerable<Sample> samples, int generation)

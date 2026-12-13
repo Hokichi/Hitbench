@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -274,6 +275,12 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
             RestoreTrackFocusBeforeCollapse(focusPolicy.InteractionTarget ?? Keyboard.FocusedElement as DependencyObject ??
                 FocusManager.GetFocusedElement(FocusManager.GetFocusScope(AudioCard)) as DependencyObject);
         if (e.PropertyName == nameof(WorkstationPageVM.ZoomFactor)) Timeline.CaptureZoomAnchor();
+    }
+
+    private void OnSelectionSummaryUpdated(object sender, DataTransferEventArgs e)
+    {
+        if (SelectionSummary.IsVisible && viewModel.HasMultipleSelectedNodes)
+            UIElementAutomationPeer.CreatePeerForElement(SelectionSummary)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

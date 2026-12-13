@@ -29,6 +29,18 @@
 
 
 
+        <Style x:Key="OHsWorkstationSelectionToastStyle" TargetType="Border" BasedOn="{StaticResource CardBorderStyle}">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="Margin" Value="{StaticResource Inset.Card}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasMultipleSelectedNodes, Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <BlurEffect x:Key="OHsWorkstationLoadingBlurEffect" Radius="8" />
         <BlurEffect x:Key="OHsWorkstationVolumeBlurEffect" Radius="0" />
         <Style x:Key="OHsWorkstationRootStyle" TargetType="Grid" BasedOn="{StaticResource BaseGridStyle}">
@@ -185,6 +197,24 @@
                               Visibility="Collapsed" Style="{StaticResource BaseGridStyle}" />
                 </Grid>
 
+                <Border Grid.RowSpan="4" Style="{StaticResource OHsWorkstationSelectionToastStyle}">
+                    <Grid Style="{StaticResource BaseGridStyle}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="SelectionSummary" VerticalAlignment="Center" Margin="0,0,16,0"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Style="{StaticResource BodyTextStyle}"
+                                   TargetUpdated="OnSelectionSummaryUpdated"
+                                   Text="{Binding SelectedSamples.Count, Mode=OneWay, NotifyOnTargetUpdated=True, StringFormat={}{0} nodes selected}" />
+                        <customControls:BalloonButton Grid.Column="1" IsTabStop="False" Focusable="False"
+                            AutomationProperties.Name="Deselect All"
+                            ButtonIcon="{StaticResource CheckboxBlankOutline}" ButtonText="Deselect All"
+                            ShouldShowText="True" Command="{Binding ClearNodeSelectionCommand, Mode=OneWay}"
+                            Style="{StaticResource OHsBalloonNeutralActionStyle}" />
+                    </Grid>
+                </Border>
             </Grid>
                 <Grid x:Name="RightDrawerSlot" Grid.Column="1" Margin="12,0,0,0" ClipToBounds="True"
                       Visibility="Collapsed" Style="{StaticResource BaseGridStyle}" />
