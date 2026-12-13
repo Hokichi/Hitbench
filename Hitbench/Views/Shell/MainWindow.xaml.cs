@@ -203,6 +203,7 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         messenger.Register<ProjectCreationFailedMessage>(this);
         messenger.Register<OHsSampleImportFailedMessage>(this);
         messenger.Register<OHsAudioBusyChangedMessage>(this);
+        messenger.Register<OHsWorkstationErrorMessage>(this);
         SizeChanged += OnWindowSizeChanged;
         StateChanged += OnWindowStateChanged;
         LocationChanged += OnLayoutEnvironmentChanged;
@@ -420,6 +421,7 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         viewModel.PropertyChanged -= OnStateChanged;
         messenger.UnregisterAll(this);
         ClearAudioBusy();
+        WorkstationErrorToasts.Clear();
         lifetime.Cancel();
         page.Deactivate();
         if (loading is null || loading.IsCompleted)
@@ -483,7 +485,12 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         if (lastShellLayout != GetShellLayout()) QueueSongsLayout();
     }
     private void OnWindowDpiChanged(object sender, DpiChangedEventArgs e) => QueueSongsLayout();
-    private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs e) => QueueSongsLayout();
+    private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
+            WorkstationErrorToasts.ApplyMotionPreference();
+        QueueSongsLayout();
+    }
 
     private void QueueSongsLayout()
     {
@@ -753,6 +760,7 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
     internal bool HandleWindowMouseWheel(bool isActive, ModifierKeys modifiers, int delta,
         DependencyObject? origin = null)
     {
+        if (WorkstationErrorToasts.ContainsDetail(origin)) return false;
         if (!isActive || IsPopupOverlayVisible || IsAudioBusy || IsBlockingDrawerVisible || PageHost.Content is not WorkstationPage workstationPage) { (PageHost.Content as WorkstationPage)?.Timeline.ResetWheel(); return false; }
         if (workstationPage.IsMarkerModeTransitionActive) return true;
         if (modifiers == ModifierKeys.Alt || workstationPage.IsVolumeOverlayOpen)

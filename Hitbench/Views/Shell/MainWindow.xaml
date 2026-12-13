@@ -360,6 +360,9 @@
                         <Grid x:Name="ShellVolumeOverlayHost" Style="{StaticResource BaseGridStyle}" />
                     </Grid>
                 </Border>
+                <shell:OHsErrorToastHost
+                    x:Name="WorkstationErrorToasts"
+                    TextFlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" />
                 <Border x:Name="ModalShellOverlay" Style="{StaticResource MainWindowModalOverlayStyle}" />
                 <Border
                 x:Name="AudioBusyToast"
