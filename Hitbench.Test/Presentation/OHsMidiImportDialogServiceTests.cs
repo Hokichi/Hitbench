@@ -10,7 +10,6 @@ public class OHsMidiImportDialogServiceTests
     [Test]
     public void SubstitutedBoundariesNeverNeedNativeOwnerOrWindows()
     {
-        var messages = new List<string>();
         var service = new OHsMidiImportDialogService(() => throw new InvalidOperationException("Native owner must not be read"), Dispatcher.CurrentDispatcher,
             (s, p, names) => new(s, p, names), picker: _ => Task.FromResult<string?>("selected.mid"),
             present: (vm, _) =>
@@ -19,13 +18,10 @@ public class OHsMidiImportDialogServiceTests
                 vm.SelectedMode = OHsMidiImportMode.ProjectBpm;
                 vm.NextCommand.Execute(null);
                 return Task.FromResult(true);
-            },
-            message: (_, text, _) => { messages.Add(text); return Task.CompletedTask; });
+            });
         Assert.That(Complete(service.PickFileAsync(default)), Is.EqualTo("selected.mid"));
         Assert.That(Complete(service.ShowWizardAsync(Services.OHsMidiImportMapperTests.Source(),
             [new() { Offset = 0, BPM = 180 }], [], default))?.Mode, Is.EqualTo(OHsMidiImportMode.ProjectBpm));
-        UiTestPump.Run(service.ShowErrorAsync("Cannot import MIDI", "broken", default));
-        Assert.That(messages.Last(), Is.EqualTo("broken"));
     }
 
     [Test]

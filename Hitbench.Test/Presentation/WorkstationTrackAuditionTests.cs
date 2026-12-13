@@ -182,23 +182,33 @@ public class WorkstationTrackAuditionTests
     {
         var a = TrackWithSample("a.wav"); var b = TrackWithSample("b.wav"); b.IsTrackMuted = true;
         var collision = new TaskCompletionSource();
-        var dialog = new StubNodePasteDialogService { Collision = _ => collision.Task };
+        var scheduler = new ImmediateUiScheduler();
+        var errors = new WorkstationErrorRecorder();
         var saves = new DelayedProjectFileService(); saves.Release();
         var vm = new WorkstationPageVM(new StubWorkstationSourceService
         {
             Load = (_, _) => Task.FromResult(
             new WorkstationSource("map.osu", "audio.wav", Project([a, b])))
         },
-            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
-            new StubSampleFileService(["a.wav", "b.wav"]), projectFiles: saves, nodePasteDialog: dialog, saveDelay: (_, _) => Task.CompletedTask);
+            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), scheduler,
+            new StubSampleFileService(["a.wav", "b.wav"]), projectFiles: saves, messenger: errors.Messenger, saveDelay: (_, _) => Task.CompletedTask);
         await vm.LoadAsync("project.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration);
         vm.SelectNode(a, a.Samples.Single(), false); vm.CopySelectedNodes(); vm.SelectedTrack = b;
         await vm.SeekCommand.ExecuteAsync(TimeSpan.FromMilliseconds(125));
+        scheduler.Invocation = async (action, token) =>
+        {
+            scheduler.Invocation = null;
+            await collision.Task.WaitAsync(token);
+            token.ThrowIfCancellationRequested();
+            action();
+        };
         var paste = vm.PasteCopiedNodesAsync();
         Assert.That(vm.IsNodeEditBusy, Is.True);
         vm.SetTrackMuted(b, false); vm.SetTrackSoloed(b, true);
         Assert.That(b.IsTrackMuted, Is.True); Assert.That(b.IsTrackSoloed, Is.False);
-        collision.SetResult(); await paste;
+        collision.SetResult();
+        Assert.That(await paste, Is.False);
+        Assert.That(errors.Messages, Has.Count.EqualTo(1));
         Assert.That(saves.Writes, Is.Zero);
         await vm.DeactivateAsync();
     }

@@ -159,8 +159,8 @@ public class WorkstationNodeInteractionTests
     [TestCase(true)]
     public void ExactOverlapControlDragCleansUpAndNextGestureWorks(bool releaseControl)
     {
-        var dialogs = new StubNodePasteDialogService();
-        var editor = CreateEditor(nodeDialogs: dialogs); using var view = editor.View;
+        var errors = new WorkstationErrorRecorder();
+        var editor = CreateEditor(errors: errors); using var view = editor.View;
         try
         {
             var grid = Descendants<BeatGridView>(editor.Page).First();
@@ -173,7 +173,7 @@ public class WorkstationNodeInteractionTests
             editor.Page.UpdateNodePointer(moved, grid, new Point(100, y), ModifierKeys.Control);
             if (releaseControl) editor.Page.TrackListComponent.UpdateNodeDragModifiers(ModifierKeys.None);
             var drop = editor.Page.CompleteNodePointerAsync(); UiTestPump.Run(drop);
-            Assert.That(drop.Result, Is.False); Assert.That(dialogs.Collisions, Is.Zero);
+            Assert.That(drop.Result, Is.False); Assert.That(errors.Messages, Is.Empty);
             Assert.That(editor.Vm.Tracks[0].Samples.Single(), Is.SameAs(editor.Node));
             Assert.That((editor.Node.Timestamp, editor.Node.FileName), Is.EqualTo((1000, "a.wav")));
             Assert.That(editor.Vm.SelectedSamples.Single(), Is.SameAs(editor.Node));
@@ -194,7 +194,7 @@ public class WorkstationNodeInteractionTests
             var next = editor.Page.CompleteNodePointerAsync(); UiTestPump.Run(next);
             Assert.That(next.Result, Is.True);
             var copy = editor.Vm.Tracks[0].Samples.Single(n => n.Timestamp == 1250);
-            Assert.That(copy, Is.Not.SameAs(editor.Node)); Assert.That(dialogs.Collisions, Is.Zero);
+            Assert.That(copy, Is.Not.SameAs(editor.Node)); Assert.That(errors.Messages, Is.Empty);
         }
         finally { UiTestPump.Run(editor.Page.DeactivateAsync()); }
     }
@@ -751,13 +751,13 @@ public class WorkstationNodeInteractionTests
         Assert.That(list.Style, Is.SameAs(page.FindResource("BaseListBoxStyle")));
     }
 
-    private static (WorkstationPage Page, WorkstationPageVM Vm, Sample Node, InMemoryView View) CreateEditor(int trackCount = 2, int bpm = 120, int offset = 0, StubNodePasteDialogService? nodeDialogs = null)
+    private static (WorkstationPage Page, WorkstationPageVM Vm, Sample Node, InMemoryView View) CreateEditor(int trackCount = 2, int bpm = 120, int offset = 0, WorkstationErrorRecorder? errors = null)
     {
         var node = new Sample { Timestamp = 1000, FileName = "a.wav" };
         var data = new ProjectData { UninheritedPoints = TimingTestData.Points([offset], [bpm]), Tracks = [new Track { SelectedSampleFileName = "a.wav", Samples = [node] }, new Track { SelectedSampleFileName = "b.wav" }] };
         data.Tracks.AddRange(Enumerable.Range(2, trackCount - 2).Select(_ => new Track { SelectedSampleFileName = "b.wav" }));
         var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "audio.wav", data)) },
-            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), new StubSampleFileService(["a.wav", "b.wav"]), nodePasteDialog: nodeDialogs ?? new StubNodePasteDialogService());
+            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), new StubSampleFileService(["a.wav", "b.wav"]), messenger: errors?.Messenger);
         var page = new WorkstationPage(vm); page.SetProjectPath("project.json");
         var host = new Window { Content = page, Width = 1100, Height = 800 };
         var view = new InMemoryView(host); UiTestPump.Run(page.LoadCompletion); vm.IsAdditionMode = true; view.UpdateLayout();

@@ -260,12 +260,13 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         {
             if (!ReferenceEquals(PageHost.Content, next)) next?.Deactivate();
             workstation.CancelReturn();
-            if (!closed) reportError($"Unable to return home: {error.Message}");
+            ShowWorkstationError("Unable to return home", error.Message);
         }
     }
 
     internal async Task<bool> PrepareProjectForCloseAsync()
     {
+        var fromWorkstation = PageHost.Content is WorkstationPage;
         closeRequested = true;
         var settlingShellDrawers = SettleShellDrawersAsync();
         try
@@ -284,8 +285,13 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         catch (Exception error)
         {
             closeRequested = false;
-            if (PageHost.Content is WorkstationPage workstation) workstation.CancelReturn();
-            reportError($"Unable to save project: {error.Message}");
+            if (PageHost.Content is WorkstationPage workstation)
+            {
+                workstation.CancelReturn();
+                fromWorkstation = true;
+            }
+            if (fromWorkstation) ShowWorkstationError("Unable to save project", error.Message);
+            else reportError($"Unable to save project: {error.Message}");
             return false;
         }
     }
@@ -325,7 +331,7 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
         catch (Exception error)
         {
             SetHeaderPresentationSource(PageHost.Content as WorkstationPage);
-            reportError($"Unable to open workstation: {error.Message}");
+            ShowWorkstationError("Unable to open workstation", error.Message);
         }
     }
 

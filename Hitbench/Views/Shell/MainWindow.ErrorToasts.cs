@@ -11,6 +11,13 @@ public partial class MainWindow : IRecipient<OHsWorkstationErrorMessage>
         if (!closed) WorkstationErrorToasts.Enqueue(new(summary, detail));
     }
 
+    private void ReportContextError(bool fromWorkstation, string summary, Exception error)
+    {
+        if (closed) return;
+        if (fromWorkstation) ShowWorkstationError(summary, error.Message);
+        else reportError(error.Message);
+    }
+
     public void Receive(OHsWorkstationErrorMessage message)
     {
         if (!closed && !closeRequested && PageHost.Content is WorkstationPage)

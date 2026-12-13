@@ -21,8 +21,9 @@ public partial class WorkstationPageVM
     public bool IsNodeEditBusy => nodeEditGeneration == loadGeneration && activeNodeEdit is { IsCompleted: false };
     private async Task<bool> CollisionAsync(CancellationToken token)
     {
-        ErrorMessage = "Existing sample nodes found.";
-        if (nodePasteDialog is not null) await nodePasteDialog.ShowCollisionAsync(token);
+        const string detail = "Existing sample nodes found.";
+        ErrorMessage = detail;
+        await PublishWorkstationErrorAsync("Cannot place sample nodes", detail, token);
         return false;
     }
     private bool HasNodeCollisions(IEnumerable<(Track Track, Sample Sample, int Timestamp)> proposed, IEnumerable<Sample> moving)

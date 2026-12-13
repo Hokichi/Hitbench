@@ -96,7 +96,12 @@ public partial class WorkstationPageVM
         {
             if (IsCurrent())
             {
-                try { await midiDialogs!.ShowErrorAsync(error is NotSupportedException ? "Unsupported MIDI format" : "Cannot import MIDI", error.Message, token); }
+                try
+                {
+                    await PublishWorkstationErrorAsync(
+                        error is NotSupportedException ? "Unsupported MIDI format" : "Cannot import MIDI",
+                        error.Message, token);
+                }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { }
                 catch (Exception presentationError) { ErrorMessage = error.Message; System.Diagnostics.Trace.TraceError("MIDI error presentation failed: {0}", presentationError); }
             }

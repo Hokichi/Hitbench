@@ -11,6 +11,7 @@ using Hitbench.Views.Pages;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using ButtonBase = System.Windows.Controls.Primitives.ButtonBase;
 
 namespace Hitbench.Test.Presentation;
 
@@ -52,7 +53,7 @@ public class WorkstationReturnIntegrationTests
         return home;
     }
 
-    private void Open(IProjectFileService projectFiles)
+    private void Open(IProjectFileService projectFiles, Func<HomePage>? returnHome = null, StubAppSettingsService? settings = null)
     {
         saves = projectFiles;
         var first = CreateHome();
@@ -66,9 +67,9 @@ public class WorkstationReturnIntegrationTests
             }, new MarkerPlaybackCoordinator(audio, MarkerPlaybackCoordinator.DelayAsync), new ImmediateUiScheduler(),
                 new StubSampleFileService(["hit.wav"]), projectFiles: saves, messenger: messenger);
             return workstation = new WorkstationPage(vm);
-        }, (HomePageVM)first.DataContext, new StubAppSettingsService(),
+        }, (HomePageVM)first.DataContext, settings ?? new StubAppSettingsService(),
             error => throw new AssertionException(error), _ => throw new AssertionException("Native window state requested"),
-            _ => new Size(1920, 1080), CreateHome);
+            _ => new Size(1920, 1080), returnHome ?? CreateHome);
         view = new InMemoryView(window);
         UiTestPump.Run(window.LoadAsync());
         messenger.Send(new ProjectOpenRequestedMessage("project.json"));
@@ -76,6 +77,60 @@ public class WorkstationReturnIntegrationTests
         UiTestPump.Run(workstation.LoadCompletion);
         view.UpdateLayout();
     }
+
+    [Test]
+    public void ReturnExceptionShowsToastAndHomeIgnoresStaleMessages()
+    {
+        var fail = true;
+        var saves = new DelayedProjectFileService();
+        saves.Release();
+        Open(saves, () => fail ? throw new IOException("Home failed") : CreateHome());
+
+        UiTestPump.Run(window.ReturnHomeAsync());
+        Assert.That(VisibleToasts(), Is.EqualTo(new[] { new OHsWorkstationErrorMessage("Unable to return home", "Home failed") }));
+        Assert.That(vm.CanEditTracks, Is.True);
+
+        fail = false;
+        UiTestPump.Run(window.ReturnHomeAsync());
+        messenger.Send(new OHsWorkstationErrorMessage("Stale error"));
+        Assert.That(VisibleToasts(), Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public void FailedCloseShowsToastAndAllowsSaveRetry()
+    {
+        var saves = new FailOnceProjectFileService();
+        Open(saves);
+        vm.SetTrackName(vm.Tracks[0], "Renamed");
+        var firstClose = window.PrepareProjectForCloseAsync();
+        UiTestPump.Run(firstClose);
+        Assert.That(firstClose.Result, Is.False);
+        Assert.That(VisibleToasts(), Is.EqualTo(new[] { new OHsWorkstationErrorMessage("Unable to save project", "Could not save project.") }));
+        Assert.That(vm.CanEditTracks, Is.True);
+
+        vm.RetrySaveCommand.Execute(null);
+        var retry = window.PrepareProjectForCloseAsync();
+        UiTestPump.Run(retry);
+        Assert.That(retry.Result, Is.True);
+        Assert.That(saves.SavedJson, Does.Contain("Renamed"));
+    }
+
+    [Test]
+    public void FailedWorkstationThemeChangeShowsToastAndRestoresTheme()
+    {
+        var settings = new StubAppSettingsService { SaveTheme = (_, _) => throw new IOException("Theme settings failed") };
+        var saves = new DelayedProjectFileService();
+        saves.Release();
+        Open(saves, settings: settings);
+        var header = (Hitbench.Views.Shell.OHsShellHeader)window.FindName("ShellHeader");
+        ((ButtonBase)header.FindName("ThemeSwitch")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        UiTestPump.Run(window.ThemeChangeCompletion);
+        Assert.That(VisibleToasts(), Is.EqualTo(new[] { new OHsWorkstationErrorMessage("Unable to change theme", "Theme settings failed") }));
+        Assert.That(window.ThemeService.IsLightTheme, Is.False);
+    }
+
+    private IReadOnlyList<OHsWorkstationErrorMessage> VisibleToasts() =>
+        ((Hitbench.Views.Shell.OHsErrorToastHost)window.FindName("WorkstationErrorToasts")).VisibleMessages;
 
     [TearDown]
     public void TearDown()

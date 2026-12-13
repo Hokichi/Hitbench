@@ -526,16 +526,18 @@ public class HomePageIntegrationTests
             messenger.Send(new ProjectCreationFailedMessage("Save failed"));
             messenger.Send(new ProjectOpenRequestedMessage("existing.json"));
             messenger.Send(new ProjectCreatedMessage("saved.json"));
-            Assert.That(errors, Is.EqualTo(new[]
+            Assert.That(errors, Is.EqualTo(new[] { "Save failed" }));
+            var toasts = (Hitbench.Views.Shell.OHsErrorToastHost)window.FindName("WorkstationErrorToasts");
+            Assert.That(toasts.VisibleMessages, Is.EqualTo(new[]
             {
-                "Save failed",
-                "Unable to open workstation: Navigation failed",
-                "Unable to open workstation: Navigation failed"
+                new OHsWorkstationErrorMessage("Unable to open workstation", "Navigation failed"),
+                new OHsWorkstationErrorMessage("Unable to open workstation", "Navigation failed")
             }));
         }
         finally { window.Close(); }
         messenger.Send(new ProjectCreationFailedMessage("Late failure"));
-        Assert.That(errors, Has.Count.EqualTo(3));
+        Assert.That(errors, Has.Count.EqualTo(1));
+        Assert.That(((Hitbench.Views.Shell.OHsErrorToastHost)window.FindName("WorkstationErrorToasts")).VisibleMessages, Is.Empty);
     }
 
     [Test]

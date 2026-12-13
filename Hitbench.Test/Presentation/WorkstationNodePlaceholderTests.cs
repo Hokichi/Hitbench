@@ -35,7 +35,7 @@ public class WorkstationNodePlaceholderTests
         var data = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = tracks };
         vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "audio.wav", data)) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
-            new StubSampleFileService(["a.wav", "b.wav"]), nodePasteDialog: new StubNodePasteDialogService());
+            new StubSampleFileService(["a.wav", "b.wav"]));
         page = new WorkstationPage(vm); page.SetProjectPath("project.json");
         host = new Window { Content = page, Width = 1100, Height = 800 };
         view = new InMemoryView(host); UiTestPump.Run(page.LoadCompletion);

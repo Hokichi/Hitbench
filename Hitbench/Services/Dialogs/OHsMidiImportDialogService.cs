@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
 using Hitbench.Core.Entities;
-using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
 using Hitbench.Resources.Helpers;
 using Hitbench.ViewModels.Popups;
@@ -13,8 +12,7 @@ namespace Hitbench.Services.Dialogs;
 public sealed class OHsMidiImportDialogService(Func<Window?> getOwner, Dispatcher dispatcher,
     Func<OHsMidiImportSource, IReadOnlyList<UninheritedPoint>, IReadOnlyCollection<string>, OHsMidiImportPopupVM> create,
     Func<CancellationToken, Task<string?>>? picker = null,
-    Func<OHsMidiImportPopupVM, CancellationToken, Task<bool>>? present = null,
-    Func<string, string, CancellationToken, Task>? message = null) : IOHsMidiImportDialogService
+    Func<OHsMidiImportPopupVM, CancellationToken, Task<bool>>? present = null) : IOHsMidiImportDialogService
 {
     private async Task<T> OnUiAsync<T>(Func<Task<T>> action, CancellationToken token) =>
         await dispatcher.InvokeAsync(action, DispatcherPriority.Normal, token).Task.Unwrap();
@@ -50,20 +48,4 @@ public sealed class OHsMidiImportDialogService(Func<Window?> getOwner, Dispatche
             token.ThrowIfCancellationRequested(); return accepted ? vm.GetSelection() : null;
         }, token);
 
-    public Task ShowErrorAsync(string title, string text, CancellationToken token) =>
-        dispatcher.InvokeAsync(async () =>
-        {
-            token.ThrowIfCancellationRequested();
-            if (message is not null) await message(title, text, token);
-            else if (getOwner() is { IsVisible: true } owner)
-            {
-                var popup = new OHsMessageBoxPopup(text, title, MessageBoxButton.OK, MessageBoxImage.Error)
-                { Owner = owner, FlowDirection = owner.FlowDirection };
-                KeyboardNavigationPolicy.SetSuppressTabNavigation(popup, true);
-                using var cancel = token.Register(() => dispatcher.BeginInvoke(() => { if (popup.IsVisible) popup.Close(); }));
-                token.ThrowIfCancellationRequested();
-                popup.ShowDialog();
-            }
-            token.ThrowIfCancellationRequested();
-        }, DispatcherPriority.Normal, token).Task.Unwrap();
 }

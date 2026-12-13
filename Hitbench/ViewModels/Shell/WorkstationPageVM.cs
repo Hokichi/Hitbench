@@ -26,7 +26,6 @@ public partial class WorkstationPageVM(
     ITrackRemovalDialogService? trackRemovalDialog = null,
     PlaybackVolumeSettings? playbackVolumes = null,
     Func<TimeSpan, CancellationToken, Task>? zoomDelay = null,
-    INodePasteDialogService? nodePasteDialog = null,
     ISampleManagementDialogService? sampleManagementDialog = null,
     SampleImportBatch? sampleImports = null,
     IInstrumentalTrackDialogService? instrumentDialogs = null,
@@ -312,6 +311,17 @@ public partial class WorkstationPageVM(
 
     private bool IsCurrentProject(string path, ProjectData? project, int generation) =>
         !deactivated && generation == loadGeneration && projectPath == path && ReferenceEquals(Project, project);
+
+    private Task PublishWorkstationErrorAsync(string summary, string? detail, CancellationToken token)
+    {
+        if (messenger is null) return Task.CompletedTask;
+        return uiScheduler.InvokeAsync(() =>
+        {
+            token.ThrowIfCancellationRequested();
+            if (!deactivated && !IsReturning)
+                messenger.Send(new OHsWorkstationErrorMessage(summary, detail));
+        }, token);
+    }
 
     public async Task FlushSavesAsync()
     {

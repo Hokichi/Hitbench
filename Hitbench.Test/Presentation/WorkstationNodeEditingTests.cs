@@ -74,8 +74,7 @@ public class WorkstationNodeEditingTests
         saves = new DelayedProjectFileService(); saves.Release();
         vm = new WorkstationPageVM(source, new MarkerPlaybackCoordinator(audio, Task.Delay), new ImmediateUiScheduler(),
             new StubSampleFileService(["a.wav", "b.wav"]), projectFiles: saves,
-            trackRemovalDialog: new StubTrackRemovalDialogService { Confirm = _ => Task.FromResult(true) },
-            nodePasteDialog: new StubNodePasteDialogService());
+            trackRemovalDialog: new StubTrackRemovalDialogService { Confirm = _ => Task.FromResult(true) });
         await vm.LoadAsync("project.json", CancellationToken.None);
         vm.AcknowledgePresentationReady(vm.LoadGeneration);
         vm.IsAdditionMode = true; // This fixture exercises Add-mode editing; startup Select is covered separately.

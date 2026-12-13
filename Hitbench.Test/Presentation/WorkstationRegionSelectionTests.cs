@@ -38,7 +38,7 @@ public class WorkstationRegionSelectionTests
         saves = new DelayedProjectFileService(); saves.Release();
         vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "audio.wav", data)) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(),
-            new StubSampleFileService(["a.wav", "b.wav"]), projectFiles: saves, nodePasteDialog: new StubNodePasteDialogService());
+            new StubSampleFileService(["a.wav", "b.wav"]), projectFiles: saves);
         page = new WorkstationPage(vm); page.SetProjectPath("project.json");
         view = new InMemoryView(new Window { Content = page, Width = 1100, Height = 800 });
         UiTestPump.Run(page.LoadCompletion); view.UpdateLayout();

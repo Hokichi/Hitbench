@@ -1,5 +1,6 @@
 using Hitbench.Core.Entities;
 using Hitbench.Resources.DataModels;
+using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.Test.Services;
 using Hitbench.ViewModels.Shell;
@@ -16,7 +17,7 @@ public class WorkstationMidiImportTests
     {
         var reader = new StubOHsMidiFileReader { Read = (_, _) => Task.FromResult(OHsMidiImportMapperTests.Source(explicitTempo: explicitTempo)) };
         var dialogs = new StubOHsMidiImportDialogService { Mode = mode };
-        var (vm, saves, project) = Create(reader, dialogs);
+        var (vm, saves, project, _) = Create(reader, dialogs);
         try
         {
             await Ready(vm);
@@ -36,7 +37,7 @@ public class WorkstationMidiImportTests
     {
         var reader = new StubOHsMidiFileReader { Read = (_, _) => Task.FromResult(OHsMidiImportMapperTests.Source(123)) };
         var dialogs = new StubOHsMidiImportDialogService();
-        var (vm, saves, project) = Create(reader, dialogs, bpm: 120);
+        var (vm, saves, project, _) = Create(reader, dialogs, bpm: 120);
         try
         {
             await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null);
@@ -61,7 +62,7 @@ public class WorkstationMidiImportTests
                 return Task.FromResult<OHsTrackAppearanceResult?>(null);
             }
         };
-        var (vm, saves, project) = Create(reader, new(), appearance: appearance);
+        var (vm, saves, project, _) = Create(reader, new(), appearance: appearance);
         try
         {
             await Ready(vm);
@@ -82,7 +83,7 @@ public class WorkstationMidiImportTests
     public async Task CanceledPickerOrTimingChoiceDoesNotWrite(bool picker)
     {
         var dialogs = new StubOHsMidiImportDialogService { Path = picker ? null : "song.mid", CancelWizard = true };
-        var (vm, saves, project) = Create(new(), dialogs);
+        var (vm, saves, project, errors) = Create(new(), dialogs);
         try
         {
             await Ready(vm);
@@ -90,7 +91,7 @@ public class WorkstationMidiImportTests
             Assert.That(dialogs.WizardCalls, Is.EqualTo(picker ? 0 : 1));
             Assert.That(project.Tracks, Is.Empty);
             Assert.That(saves.Writes, Is.Zero);
-            Assert.That(dialogs.Errors, Is.Empty);
+            Assert.That(errors.Messages, Is.Empty);
         }
         finally { await vm.DeactivateAsync(); }
     }
@@ -105,21 +106,25 @@ public class WorkstationMidiImportTests
             480, true, source.Tempos, source.Parts, 1, [], source.Tracks.Select(track => track with { ExcludedPitchCount = 1 }).ToArray()))
         };
         var dialogs = new StubOHsMidiImportDialogService { CancelWizard = true };
-        var (vm, saves, project) = Create(reader, dialogs);
+        var (vm, saves, project, _) = Create(reader, dialogs);
         try { await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null); Assert.That(dialogs.SawExclusions, Is.True); Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); }
         finally { await vm.DeactivateAsync(); }
     }
 
-    [Test]
-    public async Task ReaderFailureUsesMessageBoundaryAndRestoresGates()
+    [TestCase(false, "Cannot import MIDI", "broken MIDI")]
+    [TestCase(true, "Unsupported MIDI format", "unsupported MIDI")]
+    public async Task ReaderFailureUsesMessageBoundaryAndRestoresGates(bool unsupported, string summary, string detail)
     {
-        var reader = new StubOHsMidiFileReader { Read = (_, _) => throw new InvalidDataException("broken MIDI") };
+        var reader = new StubOHsMidiFileReader
+        {
+            Read = (_, _) => throw (unsupported ? new NotSupportedException(detail) : new InvalidDataException(detail))
+        };
         var dialogs = new StubOHsMidiImportDialogService();
-        var (vm, saves, project) = Create(reader, dialogs);
+        var (vm, saves, project, errors) = Create(reader, dialogs);
         try
         {
             await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null);
-            Assert.That(dialogs.Errors.Single().Message, Is.EqualTo("broken MIDI"));
+            Assert.That(errors.Messages, Is.EqualTo(new[] { new OHsWorkstationErrorMessage(summary, detail) }));
             Assert.That(dialogs.WizardCalls, Is.Zero);
             Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); Assert.That(vm.CanPlay, Is.True); Assert.That(vm.CanImportMidi, Is.True);
         }
@@ -131,12 +136,12 @@ public class WorkstationMidiImportTests
     {
         var entered = new TaskCompletionSource(); var release = new TaskCompletionSource<OHsMidiImportMode?>();
         var dialogs = new StubOHsMidiImportDialogService { Choose = _ => { entered.SetResult(); return release.Task; } };
-        var (vm, saves, project) = Create(new(), dialogs);
+        var (vm, saves, project, errors) = Create(new(), dialogs);
         try
         {
             await Ready(vm); var import = vm.ImportMidiCommand.ExecuteAsync(null); await entered.Task;
             project.UninheritedPoints.Add(new() { Offset = 1000, BPM = 240 }); release.SetResult(OHsMidiImportMode.ProjectBpm);
-            await import; Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); Assert.That(dialogs.Errors, Is.Empty);
+            await import; Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); Assert.That(errors.Messages, Is.Empty);
         }
         finally { release.TrySetResult(null); await vm.DeactivateAsync(); }
     }
@@ -147,7 +152,7 @@ public class WorkstationMidiImportTests
         var entered = new TaskCompletionSource();
         var release = new TaskCompletionSource<OHsMidiImportMode?>();
         var dialogs = new StubOHsMidiImportDialogService { Choose = _ => { entered.SetResult(); return release.Task; } };
-        var (vm, saves, project) = Create(new(), dialogs);
+        var (vm, saves, project, _) = Create(new(), dialogs);
         var existing = new Track { Name = "Existing" };
         project.Tracks.Add(existing);
         try
@@ -171,7 +176,7 @@ public class WorkstationMidiImportTests
         var entered = new TaskCompletionSource(); var release = new TaskCompletionSource<OHsMidiImportSource>();
         var reader = new StubOHsMidiFileReader { Read = (_, _) => { entered.TrySetResult(); return release.Task; } };
         var dialogs = new StubOHsMidiImportDialogService();
-        var (vm, saves, project) = Create(reader, dialogs);
+        var (vm, saves, project, errors) = Create(reader, dialogs);
         try
         {
             await Ready(vm); var import = vm.ImportMidiCommand.ExecuteAsync(null); await entered.Task;
@@ -180,7 +185,7 @@ public class WorkstationMidiImportTests
             var navigation = deactivate ? vm.DeactivateAsync() : vm.LoadAsync("other.json", default);
             Assert.That(navigation.IsCompleted, Is.False);
             release.SetResult(OHsMidiImportMapperTests.Source()); await Task.WhenAll(import, navigation);
-            Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); Assert.That(dialogs.Errors, Is.Empty);
+            Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); Assert.That(errors.Messages, Is.Empty);
         }
         finally { release.TrySetResult(OHsMidiImportMapperTests.Source()); await vm.DeactivateAsync(); }
     }
@@ -190,7 +195,7 @@ public class WorkstationMidiImportTests
     {
         var entered = new TaskCompletionSource(); var release = new TaskCompletionSource<OHsMidiImportSource>();
         var reader = new StubOHsMidiFileReader { Read = (_, _) => { entered.SetResult(); return release.Task; } };
-        var (vm, saves, _) = Create(reader, new());
+        var (vm, saves, _, _) = Create(reader, new());
         try
         {
             await Ready(vm); var import = vm.ImportMidiCommand.ExecuteAsync(null); await entered.Task;
@@ -202,16 +207,18 @@ public class WorkstationMidiImportTests
         finally { release.TrySetResult(OHsMidiImportMapperTests.Source()); await vm.DeactivateAsync(); }
     }
 
-    private static (WorkstationPageVM Vm, DelayedProjectFileService Saves, ProjectData Project) Create(
+    private static (WorkstationPageVM Vm, DelayedProjectFileService Saves, ProjectData Project, WorkstationErrorRecorder Errors) Create(
         StubOHsMidiFileReader reader, StubOHsMidiImportDialogService dialogs, int bpm = 180,
         StubOHsTrackAppearanceDialogService? appearance = null)
     {
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [bpm]), ControlPoints = [new()] };
         var saves = new DelayedProjectFileService(); saves.Release();
+        var errors = new WorkstationErrorRecorder();
         var vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map", "song", project)) },
             new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), projectFiles: saves,
-            saveDelay: (_, _) => Task.CompletedTask, midiReader: reader, midiDialogs: dialogs, trackAppearanceDialog: appearance);
-        return (vm, saves, project);
+            saveDelay: (_, _) => Task.CompletedTask, midiReader: reader, midiDialogs: dialogs, trackAppearanceDialog: appearance,
+            messenger: errors.Messenger);
+        return (vm, saves, project, errors);
     }
 
     private static async Task Ready(WorkstationPageVM vm)

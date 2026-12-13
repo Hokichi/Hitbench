@@ -15,7 +15,6 @@ public sealed class StubOHsMidiImportDialogService : IOHsMidiImportDialogService
     public bool SawExclusions { get; private set; }
     public Action<OHsMidiImportPopupVM>? EditDraft { get; set; }
     public Func<CancellationToken, Task<OHsMidiImportMode?>>? Choose { get; set; }
-    public List<(string Title, string Message)> Errors { get; } = [];
 
     public Task<string?> PickFileAsync(CancellationToken token) => Task.FromResult(Path);
 
@@ -36,8 +35,4 @@ public sealed class StubOHsMidiImportDialogService : IOHsMidiImportDialogService
         return wizard.GetSelection();
     }
 
-    public Task ShowErrorAsync(string title, string message, CancellationToken token)
-    {
-        Errors.Add((title, message)); return Task.CompletedTask;
-    }
 }

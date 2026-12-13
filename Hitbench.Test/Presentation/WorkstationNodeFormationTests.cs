@@ -12,7 +12,8 @@ public class WorkstationNodeFormationTests
     private Sample a = null!, b = null!;
     private StubWorkstationAudioService audio = null!;
     private DelayedProjectFileService saves = null!;
-    private StubNodePasteDialogService dialogs = null!;
+    private WorkstationErrorRecorder errors = null!;
+    private ImmediateUiScheduler scheduler = null!;
 
     [SetUp]
     public async Task Setup()
@@ -24,11 +25,12 @@ public class WorkstationNodeFormationTests
         var data = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [.. tracks] };
         audio = new StubWorkstationAudioService();
         saves = new DelayedProjectFileService(); saves.Release();
-        dialogs = new StubNodePasteDialogService();
+        errors = new WorkstationErrorRecorder();
+        scheduler = new ImmediateUiScheduler();
         vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "audio.wav", data)) },
-            new MarkerPlaybackCoordinator(audio, Task.Delay), new ImmediateUiScheduler(),
+            new MarkerPlaybackCoordinator(audio, Task.Delay), scheduler,
             new StubSampleFileService(tracks.Select(t => t.SelectedSampleFileName!).ToArray()),
-            projectFiles: saves, nodePasteDialog: dialogs);
+            projectFiles: saves, messenger: errors.Messenger);
         await vm.LoadAsync("project.json", CancellationToken.None);
         vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true;
         vm.SetNodeSelection([a, b]);
@@ -56,7 +58,7 @@ public class WorkstationNodeFormationTests
         vm.SetNodeDragCopy(true);
         var selection = vm.SelectedSamples.ToArray(); var error = vm.ErrorMessage;
         Assert.That(await vm.CommitNodeDragAsync(), Is.False);
-        Assert.That(dialogs.Collisions, Is.Zero);
+        Assert.That(errors.Messages, Is.Empty);
         Assert.That(vm.ErrorMessage, Is.EqualTo(error));
         AssertOriginalFormation();
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(selection));
@@ -76,7 +78,7 @@ public class WorkstationNodeFormationTests
         Assert.That(tracks[1].Samples.Single(), Is.Not.SameAs(a));
         Assert.That(tracks[1].Samples.Single().Timestamp, Is.EqualTo(1000));
         Assert.That(tracks[0].Samples.Single(), Is.SameAs(a));
-        Assert.That(dialogs.Collisions, Is.Zero);
+        Assert.That(errors.Messages, Is.Empty);
     }
 
     [Test]
@@ -85,7 +87,7 @@ public class WorkstationNodeFormationTests
         vm.SelectedSubdivisionIndex = 3; a.Timestamp = 1001;
         vm.BeginNodeDrag(tracks[3], b); vm.PreviewNodeDrag(0, tracks[3]); vm.SetNodeDragCopy(true);
         Assert.That(await vm.CommitNodeDragAsync(), Is.False);
-        Assert.That(dialogs.Collisions, Is.EqualTo(1));
+        Assert.That(errors.Messages, Has.Count.EqualTo(1));
         Assert.That(a.Timestamp, Is.EqualTo(1001)); Assert.That(b.Timestamp, Is.EqualTo(1500));
         Assert.That(tracks.Sum(t => t.Samples.Count), Is.EqualTo(2));
     }
@@ -140,7 +142,7 @@ public class WorkstationNodeFormationTests
         if (reason == "invalid") vm.PreviewNodeDrag(250, tracks[0]);
         var before = tracks.Select(t => t.Samples.ToArray()).ToArray();
         Assert.That(await vm.CommitNodeDragAsync(), Is.False);
-        Assert.That(dialogs.Collisions, Is.EqualTo(reason is "original" or "occupied" ? 1 : 0));
+        Assert.That(errors.Messages.Count, Is.EqualTo(reason is "original" or "occupied" ? 1 : 0));
         for (var i = 0; i < tracks.Length; i++) Assert.That(tracks[i].Samples, Is.EqualTo(before[i]));
         Assert.That(vm.CanUndo, Is.False); Assert.That(vm.IsNodeDragActive, Is.False);
         Assert.That(vm.IsNodeDragCopy, Is.False);
@@ -163,15 +165,23 @@ public class WorkstationNodeFormationTests
     [TestCase(true)]
     public async Task CopyCollisionCannotMutateAfterLifecycleChange(bool deactivate)
     {
-        var pending = new TaskCompletionSource(); dialogs.Collision = token => pending.Task.WaitAsync(token);
+        var pending = new TaskCompletionSource();
         vm.SetNodeSelection([a]); vm.BeginNodeDrag(tracks[0], a); vm.PreviewNodeDrag(500, tracks[3]); vm.SetNodeDragCopy(true);
+        scheduler.Invocation = async (action, token) =>
+        {
+            scheduler.Invocation = null;
+            await pending.Task.WaitAsync(token);
+            token.ThrowIfCancellationRequested();
+            action();
+        };
         var operation = vm.CommitNodeDragAsync();
         Assert.That(vm.IsNodeEditBusy, Is.True);
-        Assert.That(dialogs.Collisions, Is.EqualTo(1));
+        Assert.That(errors.Messages, Is.Empty);
         if (deactivate) await vm.DeactivateAsync();
         else { await vm.LoadAsync("other.json", default); vm.AcknowledgePresentationReady(vm.LoadGeneration); vm.IsAdditionMode = true; }
         pending.TrySetResult(); Assert.That(await operation, Is.False);
         AssertOriginalFormation(); Assert.That(vm.CanUndo, Is.False);
+        Assert.That(errors.Messages, Is.Empty);
     }
 
     [Test]
@@ -297,7 +307,7 @@ public class WorkstationNodeFormationTests
         Assert.That(await vm.CommitNodeDragAsync(), Is.True);
         Assert.That(tracks[2].Samples.Single(), Is.SameAs(a));
         Assert.That(tracks[5].Samples.Single(), Is.SameAs(b));
-        Assert.That(dialogs.Collisions, Is.Zero);
+        Assert.That(errors.Messages, Is.Empty);
     }
 
     [TestCase(false)]
@@ -346,7 +356,7 @@ public class WorkstationNodeFormationTests
         for (var i = 0; i < tracks.Length; i++) Assert.That(tracks[i].Samples, Is.EqualTo(before[i]));
         Assert.That(a.Timestamp, Is.EqualTo(1000)); Assert.That(b.Timestamp, Is.EqualTo(reason == "timestamp" ? 999 : 1500));
         Assert.That(vm.SamplesRevision, Is.EqualTo(revision)); Assert.That(vm.CanUndo, Is.False);
-        Assert.That(dialogs.Collisions, Is.EqualTo(reason == "collision" ? 1 : 0));
+        Assert.That(errors.Messages.Count, Is.EqualTo(reason == "collision" ? 1 : 0));
     }
 
     [Test]
@@ -389,7 +399,7 @@ public class WorkstationNodeFormationTests
             Assert.That(vm.SamplesRevision, Is.EqualTo(revision));
             Assert.That(saves.Writes, Is.EqualTo(writes));
             Assert.That(audio.SampleUpdates, Has.Count.EqualTo(updates));
-            Assert.That(dialogs.Collisions, Is.Zero);
+            Assert.That(errors.Messages, Is.Empty);
             Assert.That(publications, Is.Zero);
         }
         finally
@@ -412,7 +422,7 @@ public class WorkstationNodeFormationTests
         AssertOriginalFormation();
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { a, b }));
         Assert.That(vm.CanUndo, Is.False); Assert.That(vm.CanRedo, Is.False);
-        Assert.That(vm.ErrorMessage, Is.EqualTo(error)); Assert.That(dialogs.Collisions, Is.Zero);
+        Assert.That(vm.ErrorMessage, Is.EqualTo(error)); Assert.That(errors.Messages, Is.Empty);
         Assert.That(vm.SamplesRevision, Is.EqualTo(revision)); Assert.That(saves.Writes, Is.EqualTo(writes));
         Assert.That(audio.SampleUpdates, Has.Count.EqualTo(updates));
     }
@@ -443,7 +453,7 @@ public class WorkstationNodeFormationTests
         await vm.FlushSavesAsync(); await vm.FlushPlaybackUpdatesAsync();
         for (var i = 0; i < tracks.Length; i++) Assert.That(tracks[i].Samples, Is.EqualTo(contents[i]));
         Assert.That(a.Timestamp, Is.EqualTo(reason == "timestamp" ? 999 : 1000));
-        Assert.That(vm.ErrorMessage, Is.EqualTo(error)); Assert.That(dialogs.Collisions, Is.Zero);
+        Assert.That(vm.ErrorMessage, Is.EqualTo(error)); Assert.That(errors.Messages, Is.Empty);
         Assert.That(vm.NodePreviewTimestamps, Is.Empty); Assert.That(vm.NodePreviewByTrack, Is.Empty);
         Assert.That(vm.IsNodeDragActive, Is.False); Assert.That(vm.IsNodeDragCopy, Is.False);
         Assert.That(vm.SamplesRevision, Is.EqualTo(revision)); Assert.That(saves.Writes, Is.EqualTo(writes));

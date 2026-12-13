@@ -1,4 +1,5 @@
 using Hitbench.Core.Entities;
+using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 
@@ -9,7 +10,8 @@ public class WorkstationNodePasteTests
     private WorkstationPageVM vm = null!;
     private Track source = null!, destination = null!;
     private Sample node = null!;
-    private StubNodePasteDialogService dialogs = null!;
+    private WorkstationErrorRecorder errors = null!;
+    private ImmediateUiScheduler scheduler = null!;
 
     [SetUp]
     public async Task Setup()
@@ -18,9 +20,10 @@ public class WorkstationNodePasteTests
         source = new Track { SelectedSampleFileName = "a.wav", Samples = [node] };
         destination = new Track { SelectedSampleFileName = "b.wav" };
         var data = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), Tracks = [source, destination] };
-        dialogs = new StubNodePasteDialogService();
+        errors = new WorkstationErrorRecorder();
+        scheduler = new ImmediateUiScheduler();
         vm = new WorkstationPageVM(new StubWorkstationSourceService { Load = (_, _) => Task.FromResult(new WorkstationSource("map.osu", "audio.wav", data)) },
-            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler(), new StubSampleFileService(["a.wav", "b.wav"]), nodePasteDialog: dialogs, trackRemovalDialog: new StubTrackRemovalDialogService { Confirm = _ => Task.FromResult(true) });
+            new MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), scheduler, new StubSampleFileService(["a.wav", "b.wav"]), messenger: errors.Messenger, trackRemovalDialog: new StubTrackRemovalDialogService { Confirm = _ => Task.FromResult(true) });
         await vm.LoadAsync("project.json", CancellationToken.None); vm.AcknowledgePresentationReady(vm.LoadGeneration);
         vm.SelectedTrack = source;
     }
@@ -188,7 +191,7 @@ public class WorkstationNodePasteTests
         Assert.That(source.Samples.Select(n => n.Timestamp), Is.EqualTo(new[] { 1000, 3000 }));
         Assert.That(destination.Samples.Select(n => n.Timestamp), Is.EqualTo(new[] { 1000, 3000 }));
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(new[] { source.Samples.Last(), destination.Samples.Last() }));
-        Assert.That(dialogs.Collisions, Is.Zero);
+        Assert.That(errors.Messages, Is.Empty);
         Assert.That(vm.CanUndo, Is.True);
     }
 
@@ -220,7 +223,10 @@ public class WorkstationNodePasteTests
         Assert.That(vm.Tracks.Select(t => t.Samples.ToArray()), Is.EqualTo(before));
         Assert.That(vm.SelectedSamples, Is.EquivalentTo(selection));
         Assert.That((vm.SamplesRevision, vm.CanUndo, vm.CanRedo), Is.EqualTo(state));
-        Assert.That(dialogs.Collisions, Is.EqualTo(reason == "collision" ? 1 : 0));
+        var expected = reason == "collision"
+            ? new[] { new OHsWorkstationErrorMessage("Cannot place sample nodes", "Existing sample nodes found.") }
+            : Array.Empty<OHsWorkstationErrorMessage>();
+        Assert.That(errors.Messages, Is.EqualTo(expected));
     }
 
     [TestCase("collision")]
@@ -319,9 +325,15 @@ public class WorkstationNodePasteTests
     public async Task PendingCollisionRejectsSecondPasteAndCannotMutateAfterLifecycleChange(bool deactivate)
     {
         var collision = new TaskCompletionSource();
-        dialogs.Collision = token => collision.Task.WaitAsync(token);
         vm.SelectNode(source, node, false); vm.CopySelectedNodes();
         await vm.SeekCommand.ExecuteAsync(TimeSpan.FromMilliseconds(1000));
+        scheduler.Invocation = async (action, token) =>
+        {
+            scheduler.Invocation = null;
+            await collision.Task.WaitAsync(token);
+            token.ThrowIfCancellationRequested();
+            action();
+        };
         var paste = vm.PasteCopiedNodesAsync();
         Assert.That(vm.IsNodeEditBusy, Is.True); Assert.That(await vm.PasteCopiedNodesAsync(), Is.False);
         if (deactivate) await vm.DeactivateAsync();
@@ -330,6 +342,7 @@ public class WorkstationNodePasteTests
         Assert.That(source.Samples.Single(), Is.SameAs(node));
         Assert.That(vm.SelectedSamples, Is.Empty); Assert.That(vm.CanUndo, Is.False);
         Assert.That(vm.IsNodeEditBusy, Is.False);
+        Assert.That(errors.Messages, Is.Empty);
     }
 
     [TestCase(0, true)]
@@ -345,6 +358,6 @@ public class WorkstationNodePasteTests
             Assert.That(node.FileName, Is.EqualTo("b.wav")); vm.UndoCommand.Execute(null);
             Assert.That(source.Samples.Single(), Is.SameAs(node)); Assert.That(node.FileName, Is.EqualTo("a.wav"));
         }
-        else { Assert.That(source.Samples.Single(), Is.SameAs(node)); Assert.That(dialogs.Collisions, Is.EqualTo(1)); Assert.That(vm.CanUndo, Is.False); }
+        else { Assert.That(source.Samples.Single(), Is.SameAs(node)); Assert.That(errors.Messages, Has.Count.EqualTo(1)); Assert.That(vm.CanUndo, Is.False); }
     }
 }

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.Messages;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
+using Hitbench.Views.Shell;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -113,7 +114,12 @@ public sealed class MainWindowPopupHostTests
         var window = Create(() => throw new InvalidOperationException("Cannot create page"));
         try
         {
-            Assert.Throws<AssertionException>(() => window.Receive(new ProjectOpenRequestedMessage("project.json")));
+            window.Receive(new ProjectOpenRequestedMessage("project.json"));
+            var toasts = (OHsErrorToastHost)window.FindName("WorkstationErrorToasts");
+            Assert.That(toasts.VisibleMessages, Is.EqualTo(new[]
+            {
+                new OHsWorkstationErrorMessage("Unable to open workstation", "Cannot create page")
+            }));
             Assert.That(((ContentControl)window.FindName("PageHost")).Content, Is.TypeOf<HomePage>());
             var dimmer = (Border)window.FindName("HeaderWorkstationOverlay");
             Assert.That(dimmer.Visibility, Is.EqualTo(Visibility.Collapsed));

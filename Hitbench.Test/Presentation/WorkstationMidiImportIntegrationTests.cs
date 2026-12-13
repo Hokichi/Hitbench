@@ -40,13 +40,14 @@ public class WorkstationMidiImportIntegrationTests
                 wizard.Tracks[2].IsSelected = false;
             }
         };
-        var vm = Create(project, saves, dialogs);
+        var errors = new WorkstationErrorRecorder();
+        var vm = Create(project, saves, dialogs, errors.Messenger);
         try
         {
             await Ready(vm);
             await vm.ImportMidiCommand.ExecuteAsync(null);
             await vm.FlushSavesAsync();
-            Assert.That(dialogs.Errors, Is.Empty);
+            Assert.That(errors.Messages, Is.Empty);
             var tracks = ProjectDataSerializer.Deserialize(saves.LatestJson!).Tracks.Cast<InstrumentalTrack>().ToArray();
             Assert.That(tracks.Select(track => track.Name), Is.EqualTo(new[] { "Keys", "Keys (1)" }));
             Assert.That(tracks.Select(track => track.Color), Is.All.EqualTo("#C164A0"));
@@ -68,11 +69,12 @@ public class WorkstationMidiImportIntegrationTests
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [180]), ControlPoints = [new()] };
         var saves = new DelayedProjectFileService(); saves.Release();
         var dialogs = new StubOHsMidiImportDialogService { Path = path, Mode = mode };
-        var vm = Create(project, saves, dialogs);
+        var errors = new WorkstationErrorRecorder();
+        var vm = Create(project, saves, dialogs, errors.Messenger);
         try
         {
             await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null); await vm.FlushSavesAsync();
-            Assert.That(dialogs.Errors, Is.Empty); Assert.That(dialogs.WizardCalls, Is.EqualTo(1));
+            Assert.That(errors.Messages, Is.Empty); Assert.That(dialogs.WizardCalls, Is.EqualTo(1));
             Assert.That(project.Tracks, Has.Count.EqualTo(2));
             Assert.That(project.Tracks.Select(t => t.Name), Is.EqualTo(new[] { "Piano", "Piano (1)" }));
             Assert.That(project.Tracks.Cast<InstrumentalTrack>().SelectMany(t => t.Notes).Select(n => n.Timestamp), Is.All.EqualTo(expected));
@@ -91,11 +93,12 @@ public class WorkstationMidiImportIntegrationTests
         var saves = new DelayedProjectFileService(); saves.Release();
         var dialogs = new StubOHsMidiImportDialogService { Path = path };
         var messenger = new WeakReferenceMessenger(); var instrumentDialogs = new StubInstrumentalTrackDialogService();
+        var errors = new WorkstationErrorRecorder(messenger);
         var vm = Create(project, saves, dialogs, messenger, instrumentDialogs);
         try
         {
             await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null); await vm.FlushSavesAsync();
-            Assert.That(dialogs.Errors, Is.Empty);
+            Assert.That(errors.Messages, Is.Empty);
             var reopened = ProjectDataSerializer.Deserialize(saves.LatestJson!);
             var track = (InstrumentalTrack)reopened.Tracks.Single();
             Assert.That(track.Notes.Select(n => (n.Timestamp, n.IsReadOnly)), Is.EqualTo(new[] { (-100, true), (100, false), (1000, true) }));
@@ -153,11 +156,12 @@ public class WorkstationMidiImportIntegrationTests
         var project = new ProjectData { UninheritedPoints = TimingTestData.Points([0], [120]), ControlPoints = [new()] };
         var saves = new DelayedProjectFileService(); saves.Release();
         var dialogs = new StubOHsMidiImportDialogService { Path = path, CancelWizard = true };
-        var vm = Create(project, saves, dialogs);
+        var errors = new WorkstationErrorRecorder();
+        var vm = Create(project, saves, dialogs, errors.Messenger);
         try
         {
             await Ready(vm); await vm.ImportMidiCommand.ExecuteAsync(null); await vm.FlushSavesAsync();
-            Assert.That(dialogs.SawExclusions, Is.True); Assert.That(dialogs.Errors, Is.Empty);
+            Assert.That(dialogs.SawExclusions, Is.True); Assert.That(errors.Messages, Is.Empty);
             Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero);
         }
         finally { await vm.DeactivateAsync(); File.Delete(path); }
@@ -172,13 +176,14 @@ public class WorkstationMidiImportIntegrationTests
         var saves = new DelayedProjectFileService(); saves.Release();
         var entered = new TaskCompletionSource(); var release = new TaskCompletionSource<OHsMidiImportMode?>();
         var dialogs = new StubOHsMidiImportDialogService { Path = path, Choose = _ => { entered.SetResult(); return release.Task; } };
-        var vm = Create(project, saves, dialogs);
+        var errors = new WorkstationErrorRecorder();
+        var vm = Create(project, saves, dialogs, errors.Messenger);
         try
         {
             await Ready(vm); var import = vm.ImportMidiCommand.ExecuteAsync(null); await entered.Task;
             project.UninheritedPoints.Add(new() { Offset = 500, BPM = 240 });
             release.SetResult(OHsMidiImportMode.ProjectBpm); await import; await vm.FlushSavesAsync();
-            Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); Assert.That(dialogs.Errors, Is.Empty);
+            Assert.That(project.Tracks, Is.Empty); Assert.That(saves.Writes, Is.Zero); Assert.That(errors.Messages, Is.Empty);
         }
         finally { release.TrySetResult(null); await vm.DeactivateAsync(); File.Delete(path); }
     }

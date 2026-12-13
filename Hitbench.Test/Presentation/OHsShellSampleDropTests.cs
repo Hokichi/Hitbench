@@ -1,9 +1,11 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Hitbench.Resources.DataModels;
+using Hitbench.Resources.Messages;
 using Hitbench.Services;
 using Hitbench.ViewModels.Shell;
 using Hitbench.ViewModels.Shell.HomePage;
 using Hitbench.Views.Pages;
+using Hitbench.Views.Shell;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -31,7 +33,13 @@ public sealed class OHsShellSampleDropTests
             UiTestPump.Run(window.HandleSampleFileDropAsync(new DataObject(typeof(OHsSampleTrackDragData), new OHsSampleTrackDragData(vm.SampleManagementContext!, "a.wav")))); Assert.That(picker.Calls, Is.Zero);
             foreach (var failFormat in new[] { false, true })
                 UiTestPump.Run(window.HandleSampleFileDropAsync(new FaultingFileDropDataObject(new DataObject(DataFormats.FileDrop, new[] { path }), failFormat)));
-            Assert.That(errors, Is.EqualTo(new[] { "drop data failed", "drop format failed" }));
+            Assert.That(errors, Is.Empty);
+            var toasts = (OHsErrorToastHost)window.FindName("WorkstationErrorToasts");
+            Assert.That(toasts.VisibleMessages, Is.EqualTo(new[]
+            {
+                new OHsWorkstationErrorMessage("Unable to handle dropped samples", "drop data failed"),
+                new OHsWorkstationErrorMessage("Unable to handle dropped samples", "drop format failed")
+            }));
             for (var cycle = 0; cycle < 3; cycle++) UiTestPump.Run(window.HandleSampleFileDropAsync(new DataObject(DataFormats.FileDrop, new[] { path })));
             Assert.That(picker.Calls, Is.EqualTo(3));
             window.ShowPopupOverlay(); UiTestPump.Run(window.HandleSampleFileDropAsync(new DataObject(DataFormats.FileDrop, new[] { path }))); Assert.That(picker.Calls, Is.EqualTo(3)); window.HidePopupOverlay();
