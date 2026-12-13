@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using Hitbench.Resources.CustomControls;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -24,6 +25,49 @@ public sealed class SegmentedToggleGroupTests
 
     private static ISelectionItemProvider Selection(SegmentedToggleOption option) =>
         (ISelectionItemProvider)UIElementAutomationPeer.CreatePeerForElement(option)!.GetPattern(PatternInterface.SelectionItem);
+
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    public void MouseDownPreservesFocusabilityAndSelection(bool initial, bool logicalFocus)
+    {
+        var (group, _, draw) = Create();
+        group.SelectedValue = "Select";
+        var host = new Border { Tag = initial };
+        draw.SetBinding(UIElement.FocusableProperty, new Binding(nameof(FrameworkElement.Tag)) { Source = host });
+        if (logicalFocus)
+        {
+            FocusManager.SetFocusedElement(group, draw);
+            Assert.That(draw.IsFocused, Is.True);
+            Assert.That(draw.IsKeyboardFocused, Is.False);
+        }
+        var changes = new List<bool>();
+        var descriptor = DependencyPropertyDescriptor.FromProperty(UIElement.FocusableProperty, draw.GetType());
+        EventHandler record = (_, _) => changes.Add(draw.Focusable);
+        descriptor.AddValueChanged(draw, record);
+        try
+        {
+            draw.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+            {
+                RoutedEvent = UIElement.MouseLeftButtonDownEvent
+            });
+        }
+        finally
+        {
+            descriptor.RemoveValueChanged(draw, record);
+        }
+
+        Assert.That(changes, Is.EqualTo(initial ? new[] { false, true } : Array.Empty<bool>()));
+        Assert.That(draw.Focusable, Is.EqualTo(initial));
+        Assert.That(BindingOperations.IsDataBound(draw, UIElement.FocusableProperty), Is.True);
+        if (logicalFocus) Assert.That(FocusManager.GetFocusedElement(group), Is.SameAs(draw));
+        Assert.That(group.SelectedValue, Is.EqualTo("Select"));
+        draw.Activate();
+        Assert.That(group.SelectedValue, Is.EqualTo("Draw"));
+        group.SelectedValue = "Select";
+        draw.PressKey(Key.Enter);
+        Assert.That(group.SelectedValue, Is.EqualTo("Draw"));
+    }
 
     [TestCase("Pointer")]
     [TestCase("Enter")]

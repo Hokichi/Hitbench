@@ -7,6 +7,8 @@ namespace Hitbench.Resources.CustomControls;
 
 public class SegmentedToggleOption : RadioButton
 {
+    private bool suppressMouseFocus;
+
     public static readonly DependencyProperty IconProperty = DependencyProperty.Register(
         nameof(Icon), typeof(Geometry), typeof(SegmentedToggleOption), new PropertyMetadata(null));
 
@@ -21,6 +23,10 @@ public class SegmentedToggleOption : RadioButton
         DefaultStyleKeyProperty.OverrideMetadata(
             typeof(SegmentedToggleOption),
             new FrameworkPropertyMetadata(typeof(SegmentedToggleOption)));
+        FocusableProperty.OverrideMetadata(
+            typeof(SegmentedToggleOption),
+            new FrameworkPropertyMetadata(true, null,
+                (option, value) => !((SegmentedToggleOption)option).suppressMouseFocus && (bool)value));
     }
 
     public static readonly DependencyProperty IsSelectedProperty =
@@ -56,6 +62,28 @@ public class SegmentedToggleOption : RadioButton
     {
         if (!IsEnabled) return;
         base.OnClick();
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        if (!Focusable || IsKeyboardFocused)
+        {
+            base.OnMouseLeftButtonDown(e);
+            return;
+        }
+
+        // ButtonBase requests focus before capturing the mouse. Keep its press and click handling.
+        suppressMouseFocus = true;
+        try
+        {
+            CoerceValue(FocusableProperty);
+            base.OnMouseLeftButtonDown(e);
+        }
+        finally
+        {
+            suppressMouseFocus = false;
+            CoerceValue(FocusableProperty);
+        }
     }
 
     protected override void OnToggle()

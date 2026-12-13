@@ -3,6 +3,7 @@ using System.Windows.Input;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using Hitbench.Resources.CustomControls;
 
 namespace Hitbench.Resources.Helpers;
 
@@ -145,9 +146,9 @@ internal sealed class WorkstationFocusPolicy : IDisposable
         FrameworkElement? candidate = null;
         for (var item = source; item is not null && !ReferenceEquals(item, root); item = Parent(item))
         {
-            if (item is not FrameworkElement { Focusable: true, IsEnabled: true } element) continue;
-            candidate = element;
-            break;
+            if (e.ChangedButton == MouseButton.Left && item is SegmentedToggleOption) return;
+            if (candidate is null && item is FrameworkElement { Focusable: true, IsEnabled: true } element)
+                candidate = element;
         }
         SetTarget(candidate);
         RequestFocus();
