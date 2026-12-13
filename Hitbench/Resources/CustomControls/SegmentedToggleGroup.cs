@@ -106,20 +106,25 @@ public class SegmentedToggleGroup : ItemsControl
     {
         base.OnPreviewKeyDown(e);
         if (e.Handled || e.OriginalSource is not SegmentedToggleOption current || !Items.Contains(current)) return;
-        if (e.Key is not (Key.Left or Key.Right or Key.Home or Key.End)) return;
+        e.Handled = HandleNavigationKey(current, e.Key);
+    }
+
+    internal bool HandleNavigationKey(SegmentedToggleOption current, Key key)
+    {
+        if (key is not (Key.Left or Key.Right or Key.Home or Key.End) || !Items.Contains(current)) return false;
         var options = Items.OfType<SegmentedToggleOption>()
             .Where(option => option.IsEnabled && option.Visibility == Visibility.Visible && (option.Value ?? option.CommandParameter) is not null).ToArray();
-        if (!IsEnabled || options.Length == 0) return;
+        if (!IsEnabled || options.Length == 0) return false;
         var index = Array.IndexOf(options, current);
-        var forward = (e.Key == Key.Right) != (FlowDirection == FlowDirection.RightToLeft);
-        var next = e.Key switch
+        var forward = (key == Key.Right) != (FlowDirection == FlowDirection.RightToLeft);
+        var next = key switch
         {
             Key.Home => 0,
             Key.End => options.Length - 1,
             _ => index < 0 ? (forward ? 0 : options.Length - 1) : (index + (forward ? 1 : -1) + options.Length) % options.Length
         };
         TrySelectOption(options[next]);
-        options[next].Focus();
-        e.Handled = true;
+        Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(options[next]);
+        return true;
     }
 }

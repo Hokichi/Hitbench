@@ -691,6 +691,7 @@ public partial class MainWindow : Window, IRecipient<ProjectCreatedMessage>,
     {
         if (!isActive || IsPopupOverlayVisible || IsAudioBusy || IsBlockingDrawerVisible || PageHost.Content is not WorkstationPage workstationPage) return false;
         if (workstationPage.IsMarkerModeTransitionActive) return true;
+        origin = workstationPage.ResolveInputOrigin(origin);
         if (key == Key.F8 && modifiers == ModifierKeys.None)
             return workstationPage.HandlePlaybackKey(key, modifiers, isRepeat, origin);
         if (key == Key.V && modifiers == ModifierKeys.Alt && InstrumentalDrawerHost.Content is OHsInstrumentalArrangementDrawer activePiano)

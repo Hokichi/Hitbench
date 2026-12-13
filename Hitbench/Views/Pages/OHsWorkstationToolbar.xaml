@@ -466,6 +466,13 @@
                         Style="{StaticResource BaseBalloonMenuOptionStyle}"
                         ToolTip="Import MIDI" />
                     <customControls:BalloonMenuOption
+                        AutomationProperties.Name="Import Beatmap"
+                        ButtonIcon="{StaticResource Download}"
+                        ButtonText="Import Beatmap"
+                        Command="{Binding ImportBeatmapCommand, Mode=OneWay}"
+                        Style="{StaticResource BaseBalloonMenuOptionStyle}"
+                        ToolTip="Import Beatmap" />
+                    <customControls:BalloonMenuOption
                         ButtonIcon="{StaticResource ArrowsRotateSolid}"
                         ButtonText="Refresh samples"
                         Command="{Binding ReloadSamplesCommand, Mode=OneWay}"

@@ -51,7 +51,8 @@ public partial class OHsControlPointLane
         else
         {
             EditorPopup.IsOpen = false; EditorPopup.PlacementTarget = null;
-            if (restoreFocus && invoker?.EditorPill?.Focus() != true) RestoreTimelineFocus();
+            if (restoreFocus && (invoker?.EditorPill is not { } pill ||
+                !Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(pill))) RestoreTimelineFocus();
         }
     }
 

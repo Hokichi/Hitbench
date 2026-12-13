@@ -6,6 +6,7 @@ using Hitbench.Resources.CustomControls;
 using Hitbench.Views.Pages;
 using Hitbench.Views.Popups;
 using Hitbench.Resources.DataModels;
+using Hitbench.Resources.Helpers;
 using Hitbench.Views.Shell;
 
 namespace Hitbench;
@@ -142,6 +143,9 @@ public partial class MainWindow
         Action<TimeSpan>? seekPiano = null;
         EventHandler? alignPiano = null;
         EventHandler? expandPiano = null;
+        WorkstationFocusPolicy? drawerFocus = null;
+        var wasFocusable = drawer.Focusable;
+        var priorFocusVisual = drawer.FocusVisualStyle;
         using var cancellation = presentation.Token.Register(() => completion.TrySetResult());
         try
         {
@@ -158,6 +162,9 @@ public partial class MainWindow
             state.Host.Content = drawer;
             if (workstation is not null)
             {
+                drawerFocus = new WorkstationFocusPolicy(drawer);
+                drawer.SetCurrentValue(FocusableProperty, true);
+                drawer.SetCurrentValue(FocusVisualStyleProperty, FindResource("OHsSampleManagerKeyboardFocusStyle"));
                 state.DockedPage = workstation;
                 motionParent = (Panel)state.MotionHost.Parent;
                 motionParent.Children.Remove(state.MotionHost);
@@ -235,6 +242,12 @@ public partial class MainWindow
                 SystemParameters.StaticPropertyChanged -= OnSampleManagerAnimationSettingChanged;
                 drawer.CloseRequested -= OnCloseRequested;
                 drawer.Loaded -= OnLoaded;
+                if (drawerFocus is not null)
+                {
+                    drawerFocus.Dispose();
+                    drawer.SetCurrentValue(FocusableProperty, wasFocusable);
+                    drawer.SetCurrentValue(FocusVisualStyleProperty, priorFocusVisual);
+                }
                 if (workstation is not null || instrumentDrawer) BindingOperations.ClearBinding(drawer, FlowDirectionProperty);
                 if (piano is not null)
                 {
@@ -279,7 +292,10 @@ public partial class MainWindow
                     state.IsBottom = false;
                 }
                 drawer.IsEnabled = true;
-                if (!closed && !closeRequested && state.Host.Content is null && restoreFocus && invoker is not null)
+                if (!closed && !closeRequested && state.Host.Content is null && restoreFocus &&
+                    workstation is not null && ReferenceEquals(PageHost.Content, workstation))
+                    workstation.RestoreWorkstationFocus();
+                else if (!closed && !closeRequested && state.Host.Content is null && restoreFocus && invoker is not null)
                     RestoreSampleManagerFocus(state, invoker, workstation is not null || bottomNonModal, drawer);
             });
         }

@@ -1,9 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using Hitbench.Resources.CustomControls;
 using Hitbench.Resources.DataModels;
+using Hitbench.Resources.Helpers;
 using Hitbench.ViewModels.Popups;
 namespace Hitbench.Views.Popups;
 
@@ -86,7 +88,7 @@ public partial class OHsKeysMappingDrawer : UserControl, IOHsShellDrawer
     {
         KeySelector.UpdateLayout();
         TryCenterKeyboard();
-        LoadAction.Focus();
+        WorkstationFocusPolicy.SelectTarget(LoadAction);
     }
     private void OnInitialKeyboardLayout(object? sender, EventArgs e) => TryCenterKeyboard();
     private void TryCenterKeyboard()
@@ -135,6 +137,7 @@ public partial class OHsKeysMappingDrawer : UserControl, IOHsShellDrawer
     private void OnCloseClick(object sender, RoutedEventArgs e) { if (CanDismiss) CloseRequested?.Invoke(this, EventArgs.Empty); }
     private async void OnMappingLostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
+        if (WorkstationFocusPolicy.FindPolicy(this) is not null) return;
         for (var target = e.NewFocus as DependencyObject; target is not null; target = target is FrameworkContentElement content ? content.Parent : target is Visual ? VisualTreeHelper.GetParent(target) : null)
             if (ReferenceEquals(target,ClearAllMappingsAction) || ReferenceEquals(target,DeleteSelectedMappingAction) || ReferenceEquals(target,LoadSelectedSampleAction)) return;
         if (sender is TextBox { DataContext: KeyMappingEntry row } input) await CommitInputAsync(row.Key,input.Text);
@@ -143,8 +146,70 @@ public partial class OHsKeysMappingDrawer : UserControl, IOHsShellDrawer
     { if (e.Key == Key.Enter && sender is TextBox { DataContext: KeyMappingEntry row } input) { e.Handled = true; await CommitInputAsync(row.Key, input.Text); } }
     private async Task CommitInputAsync(string key, string text)
     { try { await viewModel.CommitMappingAsync(key, text); } catch (OperationCanceledException) { } catch (Exception error) { viewModel.ErrorMessage = error.Message; } }
+
+    private bool mappingEditorOpen;
+    internal Func<OHsDrawerTextEditorPopup, bool?>? PresentTextEditor { get; set; }
+
+    private void OnEditMappingClick(object sender, RoutedEventArgs e) => OpenMappingEditor();
+
+    private void OnMappingInputPointerDown(object sender, MouseButtonEventArgs e)
+    {
+        if (WorkstationFocusPolicy.FindPolicy(this) is null) return;
+        e.Handled = true;
+        OpenMappingEditor();
+    }
+
+    private void OpenMappingEditor()
+    {
+        var policy = WorkstationFocusPolicy.FindPolicy(this);
+        if (mappingEditorOpen || policy is null || !viewModel.CanEditSelectedMapping ||
+            viewModel.SelectedEntry is not { } entry) return;
+        var owner = Window.GetWindow(this);
+        if (PresentTextEditor is null && (!IsLoaded || owner?.IsActive != true)) return;
+        mappingEditorOpen = true;
+        var priorError = entry.Error;
+        try
+        {
+            var popup = new OHsDrawerTextEditorPopup("Selected key sample path", entry.DraftFileName ?? string.Empty,
+                draft => viewModel.CommitMappingAsync(entry.Key, draft), MappingInput.Style,
+                feedbackBinding: new Binding(nameof(KeyMappingEntry.Error)) { Source = entry, Mode = BindingMode.OneWay })
+                { Owner = owner, FlowDirection = FlowDirection, DataContext = entry };
+            var accepted = PresentTextEditor is { } present ? present(popup) : popup.ShowDialog();
+            if (accepted != true) entry.Error = priorError;
+        }
+        catch (Exception error)
+        {
+            entry.Error = priorError;
+            viewModel.ErrorMessage = error.Message;
+        }
+        finally
+        {
+            mappingEditorOpen = false;
+            policy.RestoreAfterPopup(owner);
+        }
+    }
+
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        var policy = WorkstationFocusPolicy.FindPolicy(this);
+        if (e.Key == Key.F6 && Keyboard.Modifiers == ModifierKeys.None && policy is not null)
+        {
+            var targets = Descendants(this).OfType<Control>()
+                .Where(control => control.IsEnabled && control.IsVisible &&
+                    (control is BalloonButton || ReferenceEquals(control, MappingInput)))
+                .ToArray();
+            var index = Array.IndexOf(targets, policy.InteractionTarget as Control);
+            if (targets.Length > 0) policy.SetTarget(targets[(index + 1) % targets.Length]);
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && policy is not null &&
+            ReferenceEquals(policy.InteractionTarget, MappingInput))
+        {
+            e.Handled = true;
+            if (!e.IsRepeat) OpenMappingEditor();
+            return;
+        }
         if (e.Key == Key.Escape) { e.Handled = true; if (CanDismiss) CloseRequested?.Invoke(this, EventArgs.Empty); return; }
         if (HandleNavigationKey(e.Key, e.SystemKey, Keyboard.Modifiers)) { e.Handled = true; return; }
         base.OnPreviewKeyDown(e);

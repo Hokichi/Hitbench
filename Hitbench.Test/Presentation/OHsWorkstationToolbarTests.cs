@@ -10,6 +10,30 @@ namespace Hitbench.Test.Presentation;
 public sealed class OHsWorkstationToolbarTests
 {
     [Test]
+    public void ImportBeatmapAction()
+    {
+        new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();
+        var vm = new Hitbench.ViewModels.Shell.WorkstationPageVM(new StubWorkstationSourceService(),
+            new Hitbench.Services.MarkerPlaybackCoordinator(new StubWorkstationAudioService(), Task.Delay), new ImmediateUiScheduler());
+        var toolbar = new OHsWorkstationToolbar { DataContext = vm };
+        Hitbench.Resources.Helpers.KeyboardNavigationPolicy.SetSuppressTabNavigation(toolbar, true);
+        using var view = new InMemoryView(new Window { Content = toolbar }, scheduleLayout: false);
+        try
+        {
+            var menu = (BalloonMenu)toolbar.FindName("ProjectActionsButton");
+            WorkstationActionMenus.Prepare(menu);
+            var option = menu.Options.Single(action => action.ButtonText == "Import Beatmap");
+            UiControlContract.AssertStyle<BalloonMenuOption>(option, "BaseBalloonMenuOptionStyle");
+            Assert.That(option.ButtonIcon, Is.SameAs(option.FindResource("Download")));
+            Assert.That(option.Command, Is.SameAs(vm.ImportBeatmapCommand));
+            Assert.That(AutomationProperties.GetName(option), Is.EqualTo("Import Beatmap"));
+            Assert.That(option.IsTabStop, Is.False);
+            Assert.That(option.IsEnabled, Is.False);
+        }
+        finally { UiTestPump.Run(vm.DeactivateAsync()); }
+    }
+
+    [Test]
     public void MidiOptionUsesSharedMenuContract()
     {
         new SharedUiResourceIntegrationTests().SharedResources_LoadTogetherAndProvideReusableControlContracts();

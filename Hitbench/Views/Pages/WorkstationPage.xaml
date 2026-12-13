@@ -13,6 +13,9 @@
     helpers:KeyboardNavigationPolicy.SuppressTabNavigation="True"
     d:DesignHeight="600"
     d:DesignWidth="1100"
+    Focusable="True"
+    FocusVisualStyle="{StaticResource OHsSampleManagerKeyboardFocusStyle}"
+    IsTabStop="False"
     Grid.IsSharedSizeScope="True"
     mc:Ignorable="d">
     <UserControl.Resources>

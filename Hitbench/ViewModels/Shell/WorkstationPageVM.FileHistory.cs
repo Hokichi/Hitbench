@@ -18,7 +18,7 @@ public partial class WorkstationPageVM
     {
         messenger?.Register<ProjectSampleEditRequestedMessage>(this, (_, request) =>
         {
-            if (deactivated || request.Context.ProjectPath != projectPath || request.Context.SessionId != sampleSession ||
+            if (deactivated || IsBeatmapImportBusy || request.Context.ProjectPath != projectPath || request.Context.SessionId != sampleSession ||
                 CreateSampleTransaction() is not { } transaction) return;
             request.Reply(ApplyProjectSampleEditAsync(request, transaction));
         });

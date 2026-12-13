@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:c="clr-namespace:Hitbench.Resources.CustomControls"
     xmlns:h="clr-namespace:Hitbench.Resources.Helpers"
+    xmlns:user="clr-namespace:Hitbench.Views.Popups"
     Style="{StaticResource BaseControlStyle}">
     <UserControl.Resources>
         <Style
@@ -145,6 +146,9 @@
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsEditing, Mode=OneWay}" Value="True">
                     <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Path=(FocusManager.IsFocusScope), RelativeSource={RelativeSource AncestorType={x:Type user:ManageSamplesDrawer}}, Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>

@@ -123,6 +123,43 @@ internal sealed class ProjectSampleTransaction : IDisposable
         }
     }
 
+    internal async Task<string> StageBeatmapSampleAsync(string source, string expectedDigest, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var name = Path.GetFileName(source);
+        if (SampleFileNames.GetFileNameError(name) is { } error) throw new InvalidDataException(error);
+        SamplePaths.RejectLinkedPath(source);
+        if (!File.Exists(source) || await ProjectSampleRecovery.DigestAsync(source, token) != expectedDigest)
+            throw new InvalidDataException($"The selected beatmap sample changed: {name}");
+
+        const string folder = OHsMapsetSamples.FolderName;
+        for (long suffix = 1; ; suffix = checked(suffix + 1))
+        {
+            token.ThrowIfCancellationRequested();
+            var relative = folder + "/" + SampleFileNames.GetUniqueCopyName(name, suffix);
+            if (paths.TryGetValue(relative, out var pending) && pending.After is { } staged)
+            {
+                if (!staged.IsDirectory && staged.Digest == expectedDigest) return staged.Name;
+                continue;
+            }
+
+            var existing = ProjectSampleRecovery.Find(projectPath, relative);
+            if (existing is not null)
+            {
+                if (!Directory.Exists(existing) && await ProjectSampleRecovery.DigestAsync(existing, token) == expectedDigest)
+                    return SamplePaths.Relative(projectPath, existing);
+                continue;
+            }
+
+            var after = await ProjectSampleRecovery.CaptureAsync(relative, source, storage, token);
+            if (after is null || after.IsDirectory || after.Digest != expectedDigest)
+                throw new InvalidDataException($"The selected beatmap sample changed: {name}");
+            paths.Add(relative, new(relative, null, after));
+            await StageFolderIfMissingAsync(folder, token);
+            return after.Name;
+        }
+    }
+
     private async Task StageAsync(string name, string? replacement, bool directory, CancellationToken token)
     {
         name = name.Replace('\\', '/');

@@ -6,6 +6,22 @@ namespace Hitbench.Test.Services;
 public class ProjectDataSerializerTests
 {
     [Test]
+    public void OsuWarningDefaultsAndRoundTrips()
+    {
+        Assert.That(ProjectDataSerializer.Deserialize("{}").ShowOsuImportWarning, Is.True);
+        var json = ProjectDataSerializer.Serialize(new ProjectData { ShowOsuImportWarning = false });
+        Assert.That(ProjectDataSerializer.Deserialize(json).ShowOsuImportWarning, Is.False);
+        Assert.That(ProjectDataSerializer.Deserialize("""{"showOsuImportWarning":false}""").ShowOsuImportWarning, Is.False);
+    }
+
+    [TestCase("""{"ShowOsuImportWarning":null}""")]
+    [TestCase("""{"ShowOsuImportWarning":1}""")]
+    [TestCase("""{"ShowOsuImportWarning":"false"}""")]
+    [TestCase("""{"ShowOsuImportWarning":true,"showOsuImportWarning":false}""")]
+    public void InvalidOsuWarningIsRejected(string json) =>
+        Assert.Throws<InvalidDataException>(() => ProjectDataSerializer.Deserialize(json));
+
+    [Test]
     public void InstrumentAutoPlayDefaultsAndRoundTrips()
     {
         var value = ProjectDataSerializer.Deserialize("{}");

@@ -7,6 +7,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Controls;
 using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Helpers;
 
 namespace Hitbench.Views.Pages;
 
@@ -44,6 +45,7 @@ public partial class WorkstationPage
         if (ReferenceEquals(volumeOverlayHost, host)) return;
         DetachVolumeOverlayHost();
         WorkstationRoot.Children.Remove(VolumeOverlay);
+        focusPolicy.AttachHostedContent(VolumeOverlay);
         volumeOverlayHost = host;
         VolumeOverlay.LostKeyboardFocus -= OnVolumeFocusLeft;
         VolumeOverlay.LostKeyboardFocus += OnVolumeFocusLeft;
@@ -60,6 +62,7 @@ public partial class WorkstationPage
         VolumeOverlay.LostKeyboardFocus -= OnVolumeFocusLeft;
         volumeOverlayHost.SizeChanged -= OnVolumeOverlayHostSizeChanged;
         volumeOverlayHost.Children.Remove(VolumeOverlay);
+        focusPolicy.DetachHostedContent(VolumeOverlay);
         volumeOverlayHost = null;
         WorkstationRoot.Children.Add(VolumeOverlay);
         RefreshBlurPresentation();
@@ -80,7 +83,7 @@ public partial class WorkstationPage
         volumeAnimate = animate;
         volumeBlurRadius = highContrast ? 0 : 6;
         volumeWheelRemainder = 0;
-        if (!wasOpen) volumePriorFocus = Keyboard.FocusedElement;
+        if (!wasOpen) volumePriorFocus = focusPolicy.InteractionTarget ?? Keyboard.FocusedElement;
         VolumeOverlay.Visibility = Visibility.Visible;
         SetValue(IsVolumeOverlayOpenPropertyKey, true);
         TrackListComponent.IsVolumeOverlayOpen = true;
@@ -99,7 +102,8 @@ public partial class WorkstationPage
         }
         ActivateVolumeWheel(ApplicationVolumeWheel);
         PositionVolumeOverlay();
-        ApplicationVolumeWheel.Focus();
+        focusPolicy.SetTarget(ApplicationVolumeWheel);
+        RestoreWorkstationFocus();
         RecordVolumeActivity();
     }
 
@@ -125,7 +129,9 @@ public partial class WorkstationPage
         if (!deactivationStarted && restore is { IsVisible: true, IsEnabled: true })
             Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
             {
-                if (!deactivationStarted && !IsVolumeOverlayOpen && restore is { IsVisible: true, IsEnabled: true }) restore.Focus();
+                if (!deactivationStarted && !IsVolumeOverlayOpen && restore is FrameworkElement { IsVisible: true, IsEnabled: true } target &&
+                    Window.GetWindow(this) is MainWindow { IsActive: true, IsPopupOverlayVisible: false })
+                    WorkstationFocusPolicy.SelectTarget(target);
             });
     }
 

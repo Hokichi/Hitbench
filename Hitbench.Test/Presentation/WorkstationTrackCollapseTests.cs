@@ -486,15 +486,18 @@ public class WorkstationTrackCollapseTests
             var toggle = (BalloonButton)page.Toolbar.FindName("ProjectActionsButton");
             var scope = FocusManager.GetFocusScope(toggle);
             page.RestoreTrackFocusBeforeCollapse(hidden);
-            Assert.That(FocusManager.GetFocusedElement(scope), Is.SameAs(toggle));
+            Assert.That(FocusManager.GetFocusedElement(scope), Is.SameAs(page));
+            Assert.That(page.ResolveInputOrigin(page), Is.SameAs(toggle));
             FocusManager.SetFocusedElement(scope, hidden);
             vm.ToggleTracksCollapsedCommand.Execute(null);
             view.UpdateLayout();
-            Assert.That(FocusManager.GetFocusedElement(scope), Is.SameAs(toggle));
+            Assert.That(FocusManager.GetFocusedElement(scope), Is.SameAs(page));
+            Assert.That(page.ResolveInputOrigin(page), Is.SameAs(toggle));
             var name = Descendants<TextBlock>(page).Single(control => control.Name == "SampleTrackName");
             FocusManager.SetFocusedElement(scope, name);
             page.RestoreTrackFocusBeforeCollapse(name);
-            Assert.That(FocusManager.GetFocusedElement(scope), Is.SameAs(name));
+            Assert.That(FocusManager.GetFocusedElement(scope), Is.SameAs(page));
+            Assert.That(page.ResolveInputOrigin(page), Is.SameAs(name));
             UiTestPump.Run(page.DeactivateAsync());
         }
     }

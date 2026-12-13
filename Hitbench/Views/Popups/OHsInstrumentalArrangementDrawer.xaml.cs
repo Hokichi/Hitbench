@@ -38,12 +38,11 @@ public partial class OHsInstrumentalArrangementDrawer : UserControl, IOHsShellDr
     public event Action<TimeSpan>? ClickSeekRequested;
     internal void FocusExpansionAction()
     {
-        FocusManager.SetFocusedElement(FocusManager.GetFocusScope(ExpansionButton), ExpansionButton);
-        ExpansionButton.Focus();
+        Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(ExpansionButton);
     }
     public bool CanDismiss => true;
     public bool TryPrepareClose() { PianoRoll.CancelInteraction(); return true; }
-    public void FocusInitialAction() => PianoRoll.Focus();
+    public void FocusInitialAction() => Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(PianoRoll);
     public static readonly DependencyProperty TimelineContentWidthProperty = DependencyProperty.Register(nameof(TimelineContentWidth), typeof(double), typeof(OHsInstrumentalArrangementDrawer));
     public static readonly DependencyProperty TimelineViewportWidthProperty = DependencyProperty.Register(nameof(TimelineViewportWidth), typeof(double), typeof(OHsInstrumentalArrangementDrawer));
     public static readonly DependencyProperty TimelineHorizontalOffsetProperty = DependencyProperty.Register(nameof(TimelineHorizontalOffset), typeof(double), typeof(OHsInstrumentalArrangementDrawer));

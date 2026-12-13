@@ -70,6 +70,7 @@ public partial class WorkstationPageVM
         AddSampleTrackCommand.NotifyCanExecuteChanged();
         AddPianoTrackCommand.NotifyCanExecuteChanged();
         ImportMidiCommand.NotifyCanExecuteChanged();
+        NotifyBeatmapImportCommand();
         BeginTrackRenameCommand.NotifyCanExecuteChanged();
         ChangeTrackColorCommand.NotifyCanExecuteChanged();
         NotifyHistoryState();

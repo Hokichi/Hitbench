@@ -150,10 +150,11 @@ public partial class OHsControlPointLane : UserControl
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.Tab && FindZone(Keyboard.FocusedElement as DependencyObject) is { Point: { } point } &&
+        var origin = e.OriginalSource as DependencyObject;
+        if (e.Key == Key.Tab && FindZone(origin) is { Point: { } point } &&
             MovePointFocus(point.Id, (Keyboard.Modifiers & ModifierKeys.Shift) == 0)?.EditorPill is { } next)
-        { next.Focus(); e.Handled = true; }
-        if (HandlePointKey(e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers, Keyboard.FocusedElement as DependencyObject)) e.Handled = true;
+        { Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(next); e.Handled = true; }
+        if (HandlePointKey(e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers, origin)) e.Handled = true;
         base.OnPreviewKeyDown(e);
     }
 

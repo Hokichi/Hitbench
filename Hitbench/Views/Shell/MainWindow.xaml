@@ -13,6 +13,7 @@
     Deactivated="OnWindowDeactivated"
     ResizeMode="CanResize"
     WindowStartupLocation="CenterScreen"
+    KeyboardNavigation.TabNavigation="None"
     WindowStyle="None">
     <Window.Resources>
         <Style x:Key="OHsMainWindowVolumeBackdropStyle" TargetType="Border" BasedOn="{StaticResource BaseBorderStyle}">
@@ -272,26 +273,26 @@
         <StaticResource ResourceKey="MainWindowStyle" />
     </Window.Style>
     <AdornerDecorator>
-    <Border
+        <Border
         x:Name="ShellRoot"
         MouseLeftButtonDown="OnBackgroundMouseLeftButtonDown"
         Style="{StaticResource MainWindowRootStyle}">
-        <Grid>
-            <Border Style="{StaticResource OHsWindowBackgroundOverlayStyle}" />
-            <Border x:Name="ModalShellContent" Style="{StaticResource MainWindowModalContentStyle}">
-                <Grid Style="{StaticResource BaseGridStyle}">
-                <Border x:Name="VolumeBackdropHost" Style="{StaticResource OHsMainWindowVolumeBackdropStyle}">
-                <Grid Style="{StaticResource BaseGridStyle}">
-                    <Border x:Name="SampleManagerAppContent" Style="{StaticResource OHsMainWindowSampleManagerContentStyle}">
-                        <Grid x:Name="ShellLayout">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" MinHeight="40" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
+            <Grid>
+                <Border Style="{StaticResource OHsWindowBackgroundOverlayStyle}" />
+                <Border x:Name="ModalShellContent" Style="{StaticResource MainWindowModalContentStyle}">
+                    <Grid Style="{StaticResource BaseGridStyle}">
+                        <Border x:Name="VolumeBackdropHost" Style="{StaticResource OHsMainWindowVolumeBackdropStyle}">
                             <Grid Style="{StaticResource BaseGridStyle}">
-                                <Border x:Name="HeaderScanBlurHost" Style="{StaticResource OHsMainWindowHeaderScanBlurStyle}">
-                                    <Border x:Name="HeaderVolumeBlurHost" Style="{StaticResource BaseBorderStyle}">
-                                        <shell:OHsShellHeader
+                                <Border x:Name="SampleManagerAppContent" Style="{StaticResource OHsMainWindowSampleManagerContentStyle}">
+                                    <Grid x:Name="ShellLayout">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" MinHeight="40" />
+                                            <RowDefinition Height="*" />
+                                        </Grid.RowDefinitions>
+                                        <Grid Style="{StaticResource BaseGridStyle}">
+                                            <Border x:Name="HeaderScanBlurHost" Style="{StaticResource OHsMainWindowHeaderScanBlurStyle}">
+                                                <Border x:Name="HeaderVolumeBlurHost" Style="{StaticResource BaseBorderStyle}">
+                                                    <shell:OHsShellHeader
                                             x:Name="ShellHeader"
                                             DownloadUpdateRequested="OnDownloadUpdateRequested"
                                             CloseRequested="OnCloseClick"
@@ -300,77 +301,77 @@
                                             MaximizeRestoreRequested="OnMaximizeRestoreClick"
                                             MinimizeRequested="OnMinimizeClick"
                                             ThemeToggleRequested="OnThemeToggle" />
-                                    </Border>
-                                </Border>
-                                <Border
+                                                </Border>
+                                            </Border>
+                                            <Border
                                     x:Name="HeaderProcessingOverlay"
                                     IsHitTestVisible="False"
                                     Style="{StaticResource MainWindowProcessingOverlayStyle}" />
-                                <Border x:Name="HeaderWorkstationOverlay" Style="{StaticResource OHsMainWindowHeaderStatusOverlayStyle}" />
-                            </Grid>
-                            <Grid Grid.Row="1" FlowDirection="LeftToRight">
-                                <Border FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" Style="{StaticResource MainWindowScanContentStyle}">
-                                    <ContentControl x:Name="PageHost" />
+                                            <Border x:Name="HeaderWorkstationOverlay" Style="{StaticResource OHsMainWindowHeaderStatusOverlayStyle}" />
+                                        </Grid>
+                                        <Grid Grid.Row="1" FlowDirection="LeftToRight">
+                                            <Border FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" Style="{StaticResource MainWindowScanContentStyle}">
+                                                <ContentControl x:Name="PageHost" />
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
                                 </Border>
-                            </Grid>
-                        </Grid>
-                    </Border>
-                    <Grid x:Name="SampleManagerLayer" Style="{StaticResource OHsMainWindowSampleManagerLayerStyle}">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="{Binding ActualHeight, ElementName=ShellHeader, Mode=OneWay}" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <Border
+                                <Grid x:Name="SampleManagerLayer" Style="{StaticResource OHsMainWindowSampleManagerLayerStyle}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="{Binding ActualHeight, ElementName=ShellHeader, Mode=OneWay}" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Border
                             x:Name="SampleManagerBackdrop"
                             Grid.RowSpan="2"
                             MouseLeftButtonDown="OnSampleManagerBackdropClick"
                             Style="{StaticResource OHsMainWindowSampleManagerBackdropStyle}" />
-                        <Grid
+                                    <Grid
                             x:Name="InstrumentalDrawerMotionHost"
                             Grid.Row="1"
                             FlowDirection="LeftToRight"
                             Style="{StaticResource BaseGridStyle}">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <ContentControl
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="*" />
+                                        </Grid.RowDefinitions>
+                                        <ContentControl
                                 x:Name="InstrumentalDrawerHost"
                                 FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
                                 Style="{StaticResource OHsMainWindowShellDrawerHostStyle}" />
-                        </Grid>
-                        <Grid
+                                    </Grid>
+                                    <Grid
                             x:Name="SampleManagerMotionHost"
                             Grid.Row="1"
                             FlowDirection="LeftToRight"
                             Style="{StaticResource BaseGridStyle}">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <ContentControl
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="*" />
+                                        </Grid.RowDefinitions>
+                                        <ContentControl
                                 x:Name="SampleManagerHost"
                                 FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
                                 Style="{StaticResource OHsMainWindowShellDrawerHostStyle}" />
-                        </Grid>
+                                    </Grid>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Grid x:Name="ShellVolumeOverlayHost" Style="{StaticResource BaseGridStyle}" />
                     </Grid>
-                </Grid>
                 </Border>
-                <Grid x:Name="ShellVolumeOverlayHost" Style="{StaticResource BaseGridStyle}" />
-                </Grid>
-            </Border>
-            <Border x:Name="ModalShellOverlay" Style="{StaticResource MainWindowModalOverlayStyle}" />
-            <Border
+                <Border x:Name="ModalShellOverlay" Style="{StaticResource MainWindowModalOverlayStyle}" />
+                <Border
                 x:Name="AudioBusyToast"
                 AutomationProperties.LiveSetting="Polite"
                 AutomationProperties.Name="{Binding AudioBusyText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
                 Style="{StaticResource OHsMainWindowAudioBusyToastStyle}">
-                <TextBlock
+                    <TextBlock
                     AutomationProperties.LiveSetting="Polite"
                     Style="{StaticResource OHsMainWindowAudioBusyTextStyle}"
                     Text="{Binding AudioBusyText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" />
-            </Border>
-        </Grid>
-    </Border>
+                </Border>
+            </Grid>
+        </Border>
     </AdornerDecorator>
 </Window>

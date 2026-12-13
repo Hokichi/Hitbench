@@ -99,27 +99,27 @@ public sealed class OHsWorkstationSpeedTests
             Assert.That(shell.HandleWindowKeyDown(false, Key.F7, ModifierKeys.None, false, page), Is.False);
             Assert.That(shell.HandleWindowKeyDown(true, Key.F7, ModifierKeys.None, false, new TextBox()), Is.False);
             Assert.That(shell.HandleWindowKeyDown(true, Key.F7, ModifierKeys.None, false, page), Is.True);
-            Assert.That(FocusManager.GetFocusedElement(FocusManager.GetFocusScope(normal)), Is.SameAs(normal));
+            Assert.That(FocusManager.GetFocusedElement(page), Is.SameAs(page));
+            Assert.That(page.ResolveInputOrigin(page), Is.SameAs(normal));
 
             var seeks = audio.SeekCalls;
-            Press(normal, forward);
+            Press(forward);
             Assert.That(vm.PlaybackSpeed, Is.EqualTo(0.25));
-            var quarter = group.Items.OfType<SegmentedToggleOption>().Single(option => Equals(option.Value, 0.25));
-            Press(quarter, Key.End);
+            Press(Key.End);
             Assert.That(vm.PlaybackSpeed, Is.EqualTo(1.0));
-            Press(normal, Key.Home);
+            Press(Key.Home);
             Assert.That(vm.PlaybackSpeed, Is.EqualTo(0.25));
             Assert.That(audio.SeekCalls, Is.EqualTo(seeks));
-            Assert.That(shell.HandleWindowKeyDown(true, Key.Right, ModifierKeys.None, false, page), Is.True);
+            Assert.That(shell.HandleWindowKeyDown(true, Key.Right, ModifierKeys.None, false, page.Timeline), Is.True);
             UiTestPump.Run(page.PlaybackInputCompletion);
             Assert.That(audio.SeekCalls, Is.EqualTo(seeks + 1));
 
             page.ShowVolumeOverlay(false, default, false, false);
             Assert.That(group.IsEnabled, Is.False);
             var focusScope = FocusManager.GetFocusScope(normal);
-            FocusManager.SetFocusedElement(focusScope, page.ApplicationVolumeWheel);
             Assert.That(shell.HandleWindowKeyDown(true, Key.F7, ModifierKeys.None, false, page), Is.True);
-            Assert.That(FocusManager.GetFocusedElement(focusScope), Is.SameAs(page.ApplicationVolumeWheel));
+            Assert.That(FocusManager.GetFocusedElement(focusScope), Is.SameAs(page));
+            Assert.That(page.ResolveInputOrigin(page), Is.Not.InstanceOf<SegmentedToggleOption>());
             page.DismissVolumeOverlay();
         }
         finally
@@ -128,11 +128,9 @@ public sealed class OHsWorkstationSpeedTests
             shell.Close();
         }
 
-        void Press(SegmentedToggleOption option, Key key)
+        void Press(Key key)
         {
-            Assert.That(shell.HandleWindowKeyDown(true, key, ModifierKeys.None, false, option), Is.False);
-            var source = PresentationSource.FromVisual(option)!;
-            option.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            Assert.That(shell.HandleWindowKeyDown(true, key, ModifierKeys.None, false, page), Is.True);
             UiTestPump.Run(vm.SetPlaybackSpeedCommand.ExecutionTask ?? Task.CompletedTask);
         }
     }

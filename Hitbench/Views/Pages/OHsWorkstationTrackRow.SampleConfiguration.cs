@@ -171,7 +171,8 @@ public partial class OHsWorkstationTrackRow
         if (restoreFocus)
         {
             CompleteSampleConfigurationDismissal();
-            GetRemovalFocusTarget()?.Focus();
+            if (GetRemovalFocusTarget() is FrameworkElement target)
+                Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(target);
         }
         else if (configurationToken is not null && PresentSampleConfiguration is null && !awaitingConfigurationInput)
         {

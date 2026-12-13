@@ -41,12 +41,24 @@
             <Setter Property="h:KeyboardNavigationPolicy.AllowTabNavigation" Value="True" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource OHsSampleManagerKeyboardFocusStyle}" />
             <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(FocusManager.IsFocusScope), RelativeSource={RelativeSource AncestorType={x:Type popups:OHsKeysMappingDrawer}}, Mode=OneWay}" Value="True">
+                    <Setter Property="IsReadOnly" Value="True" />
+                    <Setter Property="Cursor" Value="Hand" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding HasError, Mode=OneWay}" Value="True">
                     <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast), Mode=OneWay}" Value="True">
                     <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
                     <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OHsKeysEditSelectedActionStyle" TargetType="c:BalloonButton" BasedOn="{StaticResource OHsBalloonNeutralActionStyle}">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(FocusManager.IsFocusScope), RelativeSource={RelativeSource AncestorType={x:Type popups:OHsKeysMappingDrawer}}, Mode=OneWay}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -285,15 +297,27 @@
                         Style="{StaticResource OHsKeysSelectedKeyTextStyle}"
                         Text="{Binding SelectedEntry.Key, Mode=OneWay}" />
                     <Grid Grid.Column="1" Style="{StaticResource BaseGridStyle}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <TextBox
+                        x:Name="MappingInput"
                         AutomationProperties.Name="Selected key sample path"
                         DataContext="{Binding SelectedEntry, Mode=OneWay}"
                         IsEnabled="{Binding DataContext.CanEditSelectedMapping, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}"
                         LostKeyboardFocus="OnMappingLostFocus"
                         PreviewKeyDown="OnMappingKeyDown"
+                        PreviewMouseLeftButtonDown="OnMappingInputPointerDown"
                         Style="{StaticResource OHsKeysInputStyle}"
                         Text="{Binding DraftFileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Margin="8,0" VerticalAlignment="Center" Text="Unmapped" Style="{StaticResource OHsKeysUnmappedTextStyle}" Visibility="{Binding SelectedEntry.ShowUnmappedPlaceholder, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
+                        <c:BalloonButton Grid.Column="1" Margin="8,0,0,0"
+                            ButtonIcon="{StaticResource Pen}" ShouldShowText="False"
+                            AutomationProperties.Name="Edit selected key sample path" ToolTip="Edit selected key sample path"
+                            Style="{StaticResource OHsKeysEditSelectedActionStyle}"
+                            IsEnabled="{Binding CanEditSelectedMapping, Mode=OneWay}"
+                            Click="OnEditMappingClick" />
                     </Grid>
                     <c:BalloonButton
                         x:Name="LoadSelectedSampleAction"

@@ -36,7 +36,8 @@ public partial class WorkstationPageVM(
     IOHsExportDirectoryLauncher? directoryLauncher = null,
     IOHsTrackAppearanceDialogService? trackAppearanceDialog = null, Func<TimeSpan, CancellationToken, Task>? saveDelay = null, IOHsSampleDropImportDialogService? sampleDropDialog = null, OHsAudioOperationProgress? audioOperationProgress = null, IOHsSkinDefaultsService? skinDefaults = null, OHsMapsetSampleImportService? mapsetImports = null, IOHsHitNormalDialogService? hitNormalDialog = null,
     IOHsMidiFileReader? midiReader = null, IOHsMidiImportDialogService? midiDialogs = null,
-    IOHsOffsetResnapDialogService? offsetResnapDialog = null) : ObservableObject
+    IOHsOffsetResnapDialogService? offsetResnapDialog = null,
+    IOHsBeatmapImportReader? beatmapReader = null, IOHsBeatmapImportDialogService? beatmapDialogs = null) : ObservableObject
 {
     private readonly IWorkstationAudioService audioService = playback.Audio;
     private bool subscribedToPlayback;
@@ -85,7 +86,7 @@ public partial class WorkstationPageVM(
     [ObservableProperty] private ProjectLoadPhase loadPhase = ProjectLoadPhase.PreparingData;
     public int LoadGeneration => loadGeneration;
     public bool IsLoading => LoadPhase is ProjectLoadPhase.PreparingData or ProjectLoadPhase.AwaitingPresentation;
-    public bool IsInteractionReady => LoadPhase == ProjectLoadPhase.Ready && !deactivated && !IsReturning && !reloadingSamples && !IsExporting && !IsRefreshingSkinDefaults && !hitNormalBusy && !IsMidiImportBusy && !fileHistoryBusy && !unresolvedFileHistory && !stagingNoteHistory && !replayingHistory;
+    public bool IsInteractionReady => LoadPhase == ProjectLoadPhase.Ready && !deactivated && !IsReturning && !reloadingSamples && !IsExporting && !IsRefreshingSkinDefaults && !hitNormalBusy && !IsModalImportBusy && !fileHistoryBusy && !unresolvedFileHistory && !stagingNoteHistory && !replayingHistory;
     public bool CanGoBack => !deactivated && !IsReturning;
     public bool ShowStatusOverlay => IsLoading || IsSavingForReturn;
     public string StatusText => IsSavingForReturn ? "Saving..." : "Loading Project...";
@@ -115,6 +116,7 @@ public partial class WorkstationPageVM(
     public async Task LoadAsync(string projectPath, CancellationToken token)
     {
         await CancelMidiImportAsync();
+        await CancelBeatmapImportAsync();
         await SettleSkinDefaultsAsync();
         await CancelDroppedImportAsync();
         await CancelMapsetImportAsync();
@@ -160,6 +162,7 @@ public partial class WorkstationPageVM(
     {
         if (deactivated) return;
         await CancelMidiImportAsync();
+        await CancelBeatmapImportAsync();
         await SettleSkinDefaultsAsync();
         await CancelDroppedImportAsync();
         await CancelMapsetImportAsync();
@@ -364,6 +367,7 @@ public partial class WorkstationPageVM(
     {
         if (deactivated || IsReturning || token.IsCancellationRequested) return false;
         await CancelMidiImportAsync();
+        await CancelBeatmapImportAsync();
         await SettleControlPointsAsync();
         reloadSamplesCancellation?.Cancel();
         if (activeSampleReload is not null) await activeSampleReload;
@@ -717,6 +721,7 @@ public partial class WorkstationPageVM(
     private void NotifyEditingState()
     {
         OnPropertyChanged(nameof(CanImportMidi)); ImportMidiCommand.NotifyCanExecuteChanged();
+        NotifyBeatmapImportCommand();
         NotifyHitNormalCommand();
         NotifyFolderCommands();
         NotifyExportState();

@@ -121,7 +121,8 @@ public partial class OHsWorkstationTrackList : UserControl
             return;
         if (!e.OldItems.OfType<Track>().Any(viewModel.IsConfigurationRemoval))
         {
-            var focus = Keyboard.FocusedElement as DependencyObject;
+            var focus = Hitbench.Resources.Helpers.WorkstationFocusPolicy.FindPolicy(this)?.InteractionTarget ??
+                Keyboard.FocusedElement as DependencyObject;
             while (focus is not null && (focus is not FrameworkElement element || !e.OldItems.Contains(element.DataContext)))
                 focus = GetInputParent(focus);
             if (focus is null) return;
@@ -133,7 +134,8 @@ public partial class OHsWorkstationTrackList : UserControl
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
             if (deactivationStarted || !ReferenceEquals(viewModel, owner) || owner.LoadGeneration != removalGeneration) return;
-            if (FindRemovalFocusTarget(index) is not UIElement target || !target.Focus())
+            if (FindRemovalFocusTarget(index) is not FrameworkElement target ||
+                !Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(target))
                 Timeline?.FocusTimeline();
         });
     }

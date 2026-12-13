@@ -124,7 +124,11 @@ public partial class OHsWorkstationTrackRow : UserControl
             SetValue(CanOperateTrackPropertyKey, viewModel.CanPlaceSamples && viewModel.CanInteractWithTrack(current));
             SetCurrentValue(TrackColorIndexProperty, viewModel.Tracks.IndexOf(current));
             RefreshTrackPalette();
-            if (!IsTrackCollapsed && current.IsCollapsed && HasExpandedControlFocus(Keyboard.FocusedElement as DependencyObject ?? FocusManager.GetFocusedElement(FocusManager.GetFocusScope(this)) as DependencyObject)) FindVisualChild<OHsTrackIdentityButton>(this)?.Focus();
+            if (!IsTrackCollapsed && current.IsCollapsed &&
+                HasExpandedControlFocus(Hitbench.Resources.Helpers.WorkstationFocusPolicy.FindPolicy(this)?.InteractionTarget ??
+                    Keyboard.FocusedElement as DependencyObject ?? FocusManager.GetFocusedElement(FocusManager.GetFocusScope(this)) as DependencyObject) &&
+                FindVisualChild<OHsTrackIdentityButton>(this) is { } identity)
+                Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(identity);
             IsTrackCollapsed = current.IsCollapsed; CurrentTrackExtent = viewModel.GetTrackExtent(current);
             IsTrackMuted = current.IsTrackMuted; IsTrackSoloed = current.IsTrackSoloed;
             IsRenaming = ReferenceEquals(viewModel.RenamingTrack, current);

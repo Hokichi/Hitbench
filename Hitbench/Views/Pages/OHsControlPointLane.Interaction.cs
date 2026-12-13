@@ -251,7 +251,7 @@ public partial class OHsControlPointLane
         if (FindZone(e.OriginalSource as DependencyObject) is { Point: { } point } zone &&
             !IsPillInput(e.OriginalSource as DependencyObject, zone))
         {
-            zone.EditorPill?.Focus();
+            if (zone.EditorPill is { } pill) Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(pill);
             BeginZoneGesture(point.Id, e.GetPosition(PointItems), zone.ActualHeight);
             e.Handled = true;
         }
@@ -350,7 +350,9 @@ public partial class OHsControlPointLane
         if (!dismissingMenus && State is { CanEdit: true } state && state.Context == context)
         {
             var target = id is { } current && state.Points.Any(p => p.Id == current) ? current : state.Points.FirstOrDefault()?.Id;
-            if (target is { } restore) BringPointIntoView(restore)?.EditorPill?.Focus(); else RestoreTimelineFocus();
+            if (target is { } restore && BringPointIntoView(restore)?.EditorPill is { } pill)
+                Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(pill);
+            else RestoreTimelineFocus();
         }
     }
     private static bool IsPillInput(DependencyObject? origin, OHsControlPointZone zone) =>

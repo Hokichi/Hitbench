@@ -33,6 +33,9 @@ public static class ProjectDataSerializer
         var allowDefaults = Member(root, nameof(ProjectData.AllowDefaults));
         if (allowDefaults is not null && allowDefaults.Type != JTokenType.Boolean)
             throw new InvalidDataException("Project AllowDefaults must be a boolean.");
+        var showOsuImportWarning = Member(root, nameof(ProjectData.ShowOsuImportWarning));
+        if (showOsuImportWarning is not null && showOsuImportWarning.Type != JTokenType.Boolean)
+            throw new InvalidDataException("Project ShowOsuImportWarning must be a boolean.");
         var currentSkin = Member(root, nameof(ProjectData.CurrentSkin));
         if (currentSkin is not null && currentSkin.Type != JTokenType.String)
             throw new InvalidDataException("Project CurrentSkin must be a string.");

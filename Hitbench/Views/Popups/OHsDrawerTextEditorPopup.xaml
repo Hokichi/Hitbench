@@ -1,0 +1,24 @@
+<c:BasePopup x:Class="Hitbench.Views.Popups.OHsDrawerTextEditorPopup"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:c="clr-namespace:Hitbench.Resources.CustomControls"
+    xmlns:h="clr-namespace:Hitbench.Resources.Helpers"
+    Width="420" ShowCloseButton="False">
+    <StackPanel Margin="24,8,24,24" Style="{StaticResource BaseStackPanelStyle}">
+        <TextBox x:Name="DraftInput" Style="{StaticResource RoundedTextInputStyle}"
+                 h:KeyboardNavigationPolicy.AllowTabNavigation="True" IsTabStop="True" />
+        <TextBlock x:Name="Feedback" TextWrapping="Wrap" Style="{StaticResource BodyTextStyle}" />
+        <WrapPanel HorizontalAlignment="Right" Margin="0,12,0,0">
+            <c:BalloonButton x:Name="CancelAction" ButtonIcon="{StaticResource Close}"
+                ToolTip="Cancel" AutomationProperties.Name="Cancel"
+                Style="{StaticResource OHsBalloonDestructiveActionStyle}"
+                h:KeyboardNavigationPolicy.AllowTabNavigation="True" IsTabStop="True"
+                Click="OnCancelClick" />
+            <c:BalloonButton ButtonText="Confirm" ButtonIcon="{StaticResource Check}"
+                AutomationProperties.Name="Confirm" ShouldShowText="True"
+                Style="{StaticResource OHsBalloonConfirmActionStyle}"
+                h:KeyboardNavigationPolicy.AllowTabNavigation="True" IsTabStop="True"
+                Click="OnConfirmClick" />
+        </WrapPanel>
+    </StackPanel>
+</c:BasePopup>

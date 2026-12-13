@@ -22,14 +22,14 @@ public partial class WorkstationPageVM
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(loadCancellation?.Token ?? default);
         midiImportCancellation = cancellation;
         importBusy = true;
-        NotifyMidiImportState();
+        NotifyModalImportState();
         midiImportOperation = RunMidiImportAsync(cancellation, Project!, projectPath!, loadGeneration, sampleSession,
             Project!.UninheritedPoints.Select(p => new UninheritedPoint { Offset = p.Offset, BPM = p.BPM }).ToArray(),
             Subdivision, Waveform!.Duration.TotalMilliseconds);
         return midiImportOperation;
     }
 
-    private void NotifyMidiImportState()
+    private void NotifyModalImportState()
     {
         OnPropertyChanged(nameof(IsInteractionReady));
         NotifyEditingState(); NotifyCommandState(); PublishInstrumentTimeline();
@@ -105,7 +105,7 @@ public partial class WorkstationPageVM
         {
             if (ReferenceEquals(midiImportCancellation, cancellation))
             {
-                midiImportCancellation = null; importBusy = false; NotifyMidiImportState();
+                midiImportCancellation = null; importBusy = false; NotifyModalImportState();
             }
             cancellation.Dispose();
         }

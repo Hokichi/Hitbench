@@ -52,7 +52,7 @@ public partial class WorkstationPageVM
             await previous;
             await uiScheduler.InvokeAsync(() =>
             {
-                if (deactivated || IsMidiImportBusy || ActiveInstrument(message.Context) is null || message is { ZoomFactor: null, SelectedSubdivisionIndex: null, ScrollWithMarker: null, IsAdditionMode: null, ShouldInstTracksAutoPlay: null }) return;
+                if (deactivated || IsModalImportBusy || ActiveInstrument(message.Context) is null || message is { ZoomFactor: null, SelectedSubdivisionIndex: null, ScrollWithMarker: null, IsAdditionMode: null, ShouldInstTracksAutoPlay: null }) return;
                 if (instrumentTimelineEditor != message.Context.EditorSessionId)
                 { instrumentTimelineEditor = message.Context.EditorSessionId; instrumentTimelineRequestSequence = 0; }
                 if (message.Sequence <= instrumentTimelineRequestSequence ||

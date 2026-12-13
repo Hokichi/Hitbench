@@ -56,7 +56,7 @@ public partial class OHsWorkstationTimeline : UserControl
     public static readonly DependencyProperty ScrollableWidthProperty = ScrollableWidthPropertyKey.DependencyProperty;
     public double ScrollableWidth => (double)GetValue(ScrollableWidthProperty);
     public IInputElement FocusTarget => WaveformScrollViewer;
-    public bool FocusTimeline() => WaveformScrollViewer.Focus();
+    public bool FocusTimeline() => Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(WaveformScrollViewer);
     public void ScrollToHorizontalOffset(double offset)
     {
         if (viewModel?.IsStaticMarker == true) { PublishPresentationOffset(offset); return; }
@@ -188,7 +188,7 @@ public partial class OHsWorkstationTimeline : UserControl
 
     private void OnWaveformMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        WaveformScrollViewer.Focus();
+        FocusTimeline();
         if (!BeginScrub(ScrubPointer(e))) return;
         e.Handled = true;
     }

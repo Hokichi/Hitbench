@@ -56,7 +56,10 @@ public partial class WorkstationPageVM
         finally
         {
             replayingHistory = false;
-            NotifyHistoryState();
+            // The file edit's final notification can run while replay still owns the interaction lock.
+            OnPropertyChanged(nameof(IsInteractionReady));
+            NotifyEditingState();
+            NotifyCommandState();
         }
 
         PublishProjectHistoryEdit(entry);

@@ -6,6 +6,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Hitbench.Resources.CustomControls;
+using Hitbench.Resources.Helpers;
 using Hitbench.ViewModels.Shell;
 
 namespace Hitbench.Views.Pages;
@@ -58,14 +59,18 @@ public partial class OHsWorkstationToolbar : UserControl
 
     internal bool IsPlaybackSpeedInputOrigin(DependencyObject? origin) => IsWithin(origin, PlaybackSpeedGroup);
 
+    internal bool HandlePlaybackSpeedKey(Key key, DependencyObject? origin)
+    {
+        if (!IsPlaybackSpeedInputOrigin(origin) || origin is not SegmentedToggleOption option) return false;
+        return key is Key.Space or Key.Enter || PlaybackSpeedGroup.HandleNavigationKey(option, key);
+    }
+
     internal bool FocusSelectedPlaybackSpeed()
     {
         if (!PlaybackSpeedGroup.IsEnabled || !PlaybackSpeedGroup.IsVisible) return false;
         var selected = PlaybackSpeedGroup.Items.OfType<SegmentedToggleOption>().FirstOrDefault(option => option.IsSelected);
         if (selected is null) return false;
-        FocusManager.SetFocusedElement(FocusManager.GetFocusScope(selected), selected);
-        selected.Focus();
-        return true;
+        return WorkstationFocusPolicy.SelectTarget(selected);
     }
     private BalloonMenu? activeMenu;
     private static readonly DependencyPropertyKey IsCompactLayoutPropertyKey = DependencyProperty.RegisterReadOnly(nameof(IsCompactLayout), typeof(bool), typeof(OHsWorkstationToolbar), new PropertyMetadata(false));
@@ -193,9 +198,7 @@ public partial class OHsWorkstationToolbar : UserControl
     }
     public bool FocusCollapseAction()
     {
-        var target = (UIElement)ProjectActionsButton;
-        FocusManager.SetFocusedElement(FocusManager.GetFocusScope(target), target);
-        return target.Focus();
+        return WorkstationFocusPolicy.SelectTarget(ProjectActionsButton);
     }
 
 }

@@ -69,7 +69,7 @@ public partial class OHsWorkstationTrackList
         if (!deactivationStarted && !IsWithin(origin, this)) viewModel.SelectedTrack = null;
         var grid = FindAncestor<BeatGridView>(origin);
         if (!BeginNodePointer(grid, grid is null ? default : e.GetPosition(grid), e.GetPosition(this), Keyboard.Modifiers)) return;
-        grid!.Focus();
+        Hitbench.Resources.Helpers.WorkstationFocusPolicy.SelectTarget(grid!);
         if (nodeSourceGrid is not null && !CaptureMouse()) CancelNodePointer();
         e.Handled = true;
     }

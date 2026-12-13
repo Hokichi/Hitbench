@@ -69,6 +69,7 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
         this.viewModel = viewModel;
         playbackMessenger = messenger;
         InitializeComponent();
+        focusPolicy = new(this);
         VolumeOverlay.SetBinding(DataContextProperty, new Binding(nameof(DataContext)) { Source = this, Mode = BindingMode.OneWay });
         VolumeOverlay.SetBinding(FlowDirectionProperty, new Binding(nameof(FlowDirection)) { Source = this, Mode = BindingMode.OneWay });
         SizeChanged += (_, args) => UpdateResponsiveLayout(args.NewSize);
@@ -140,6 +141,8 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        if (Keyboard.FocusedElement is null || ReferenceEquals(Keyboard.FocusedElement, Window.GetWindow(this)))
+            RestoreWorkstationFocus();
         if (loadStarted || projectPath is null) return;
         loadStarted = true;
         ownerWindow = Window.GetWindow(this);
@@ -192,6 +195,7 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
             PreviewMouseLeftButtonDown -= OnPagePointerDown;
             Timeline.ViewportChanged -= OnTimelineViewportChanged;
             Timeline.HorizontalOffsetChanged -= OnTimelineHorizontalOffsetChanged;
+            focusPolicy.Dispose();
         }
     }
 
@@ -267,7 +271,7 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
     private void OnViewModelPropertyChanging(object? sender, PropertyChangingEventArgs e)
     {
         if (e.PropertyName == nameof(WorkstationPageVM.AreTracksCollapsed) && !viewModel.AreTracksCollapsed)
-            RestoreTrackFocusBeforeCollapse(Keyboard.FocusedElement as DependencyObject ??
+            RestoreTrackFocusBeforeCollapse(focusPolicy.InteractionTarget ?? Keyboard.FocusedElement as DependencyObject ??
                 FocusManager.GetFocusedElement(FocusManager.GetFocusScope(AudioCard)) as DependencyObject);
         if (e.PropertyName == nameof(WorkstationPageVM.ZoomFactor)) Timeline.CaptureZoomAnchor();
     }
@@ -339,8 +343,7 @@ public partial class WorkstationPage : UserControl, IRecipient<OHsWorkstationPla
         {
             if (key == Key.F7)
                 return viewModel.CanPlay && !IsTextInputOrigin(origin) && (isRepeat || Toolbar.FocusSelectedPlaybackSpeed());
-            if ((key is Key.Left or Key.Right or Key.Home or Key.End or Key.Space or Key.Enter) && Toolbar.IsPlaybackSpeedInputOrigin(origin))
-                return false;
+            if (Toolbar.HandlePlaybackSpeedKey(key, origin)) return true;
         }
         if (HandleWorkstationShortcut(key, modifiers, isRepeat, origin)) return true;
         if (HandleNodeKey(key, modifiers, isRepeat, origin)) return true;
