@@ -1,8 +1,8 @@
-﻿[![Banner](docs/images/banner.png)](https://hokichi.github.io/Hitbench/)
+[![Banner](docs/images/banner.png)](https://hokichi.github.io/Hitbench/)
 
 A hitsounding workstation for osu! mappers.
 
-Arrange samples on a beat-snapped timeline, write instrumental parts in a piano roll, and preview everything alongside the song. Export your arrangement as a hitsound difficulty with its generated samples.
+Build a hitsound arrangement from scratch or import an existing osu! difficulty. Layer samples on the timeline, bring MIDI into the piano roll, and slow down tricky passages without changing pitch. Export a hitsound difficulty and its generated samples.
 
 ![Hitbench workstation with waveform, sample tracks, and control points](docs/images/workstation.png)
 
@@ -14,7 +14,10 @@ Arrange samples on a beat-snapped timeline, write instrumental parts in a piano 
 2. Extract it into a writable folder and launch `Hitbench.exe`. Release packages include the .NET runtime.
 3. Locate your osu! installation or mapsets folder.
 4. Select a mapset, choose **Create a new project**, and enter a project name.
-5. Add a **Sample Track** or **Instrumental Track** and start arranging.
+5. Import the mapset samples you want. Press **F2**, open a sample’s menu and choose **Create track**.
+6. Press **2** for Draw and click the track grid to place hits. Press **Space** to listen.
+
+Already have an arrangement? Start with [beatmap import](#beatmap-import) or [MIDI import](#instrumental-arrangement). For a walkthrough, follow [Your first project](https://hokichi.github.io/Hitbench/documentation.html#first-project).
 
 Projects save automatically as you work. Project files live in the `projects` folder beside the application.
 
@@ -22,6 +25,7 @@ Projects save automatically as you work. Project files live in the `projects` fo
 
 ## Features
 
+- [Beatmap import](#beatmap-import)
 - [Timeline editing](#timeline-editing)
 - [Tracks and organization](#tracks-and-organization)
 - [Instrumental arrangement](#instrumental-arrangement)
@@ -32,29 +36,44 @@ Projects save automatically as you work. Project files live in the `projects` fo
 - [Beatmap export](#beatmap-export)
 - [Projects and appearance](#projects-and-appearance)
 
+### Beatmap import
+
+Choose **Actions → Import Beatmap** and open a difficulty’s `.osu` file. Each row shows a sample and its placement count. Keep the sounds you want checked, then choose **Import** to add their tracks at the original timestamps.
+
+![Import Beatmap showing selected sample files and placement counts](docs/images/beatmap-import.png)
+
+Mixed sounds stay together as one recording. To copy audio files without importing placements, use **Actions → Import mapset samples**.
+
 ### Timeline editing
 
 - Switch between **Select** mode to select and move nodes and **Draw** mode to place them.
 - Adjust beat subdivision to control snapping.
 - Zoom in for precise placement or out to view longer sections.
 - Use **Actions → Resnap** to align existing samples, control points, and instrumental notes to the current subdivision.
-- Undo and redo edits using the toolbar or keyboard shortcuts.
+- In **Select**, right-drag across the waveform to select sample nodes across tracks. Check the count as you drag. Release to keep the selection or choose **Deselect All** to clear it.
+- Copy a pattern with **Ctrl+C**, choose a destination track, move the marker and press **Ctrl+V**. The first hit snaps to the nearest grid position. The others retain their spacing, including off-grid timing and gaps between tracks.
+- Undo and redo across the timeline and piano roll. Project history includes imports, track edits, control points, sample changes, key mappings and skin changes.
 
-![Beat-snapped timeline with sample placements and waveform](docs/images/timeline.png)
+![Waveform selection spanning multiple tracks with 15 nodes selected](docs/images/waveform-selection.png)
 
 ### Tracks and organization
 
 - Add sample tracks for individual sounds or instrumental tracks for pitched parts.
-- Rename, recolor, reorder, and collapse tracks to keep larger arrangements readable.
+- Right-click a track header to open **Config Track**. Change the sound under **Sample** or rename and recolor the track under **Appearance**.
+- Reorder and collapse tracks to keep larger arrangements readable.
 - Organize sample files into folders.
 - Adjust track volume and use mute or solo controls to audition parts against the song.
 
-![Expanded tracks with volume, sample settings, mute, and solo controls](docs/images/tracks.png)
+![Expanded tracks with volume, mute, and solo controls](docs/images/tracks.png)
 
 ### Instrumental arrangement
 
+Choose **Actions → Import MIDI** to load a `.mid` or `.midi` file. Select and name source tracks, review timing and exclusions, then confirm the import. Keep the original timing, snap to the grid or fit the notes to the project BPM. Map the imported pitches to recordings to hear them.
+
+![MIDI import timing choices for a 100 BPM source and 130 BPM project](docs/images/midi-import.png)
+
 - Map audio samples to musical keys from **C1 through B9** using **Keys Mapping**.
-- Import a folder of note-named samples to populate key mappings.
+- Choose **Load Samples Folder** for note-named files such as `C4.wav`. If files compete for a key, [review the current and incoming mappings](https://hokichi.github.io/Hitbench/documentation.html#key-mapping) before applying them.
 - Place and move notes against the beat grid.
 - Preview instrumental notes alongside sample tracks and the song.
 - Use keyboard navigation to select keys, place notes, and adjust their positions.
@@ -67,10 +86,11 @@ Projects save automatically as you work. Project files live in the `projects` fo
 
 - Import **WAV**, **OGG**, and **MP3** files.
 - Drag audio files into the workstation.
-- Browse and preview sounds through the sample manager.
+- Preview sounds in Manage Samples, the sample folder picker and Config Hitnormal.
+- Save frequently used sounds to **Saved Samples** and import them into other projects.
 - Import samples from the source mapset, with duplicate handling when files already exist.
 - Refresh project samples after editing or replacing audio files externally.
-- Keep the sample manager and instrumental arrangement open together while working.
+- Drag a managed sample into the track list to create a track with that sound assigned.
 
 When you create a project, Hitbench offers available mapset samples for you to select and import.
 
@@ -97,7 +117,8 @@ When you create a project, Hitbench offers available mapset samples for you to s
 
 ### Playback and navigation
 
-- Play, pause, stop, and seek through the song.
+- Seek from the waveform overview in the header or the detailed timeline.
+- Choose **0.25×**, **0.5×**, **0.75×** or **1.0×** playback. Pitch and exported timing stay unchanged.
 - Follow the playback marker automatically.
 - Switch between a moving marker and a centered marker with scrolling tracks.
 - Navigate static-marker playback using wheel and drag gestures.
@@ -107,7 +128,7 @@ When you create a project, Hitbench offers available mapset samples for you to s
 
 ### Beatmap export
 
-Open the toolbar’s **Export** button to configure:
+Choose **Export** in the toolbar to configure the following options.
 
 - The exported difficulty name.
 - The starting sample index.
@@ -116,6 +137,8 @@ Open the toolbar’s **Export** button to configure:
 - Whether to open the output folder after export.
 
 Choose **Project** to write output into the project's `Export` folder, or **Beatmap** to write into the source mapset folder.
+
+**Overwrite everything** replaces the entire Project export folder. Leave it unchecked unless you intend to replace all its contents. This choice and **Show files after export** carry across projects until you exit Hitbench.
 
 The exporter combines overlapping sounds where needed and reuses samples to reduce generated assets. Export progress is shown while processing, and the operation can be canceled.
 
@@ -146,7 +169,27 @@ The exporter combines overlapping sounds where needed and reuses samples to redu
 | `F5` | Refresh samples |
 | `F6` | Add control point |
 | `F` | Toggle following the playback marker |
+| `Ctrl+PageUp` / `Ctrl+PageDown` | Go to the previous / next control point |
+| `F7` then `Left` / `Right` | Focus playback speed and change it |
 | `F8` | Switch playback marker mode |
+| Right-drag on waveform | Select a passage across sample tracks in Select mode |
+| `Ctrl+C` / `Ctrl+V` | Copy / paste a pattern |
+| `Ctrl` + mouse wheel | Zoom the timeline |
+| `Ctrl+Shift+Enter` | Expand or collapse the piano roll |
+
+See the [keyboard and mouse reference](https://hokichi.github.io/Hitbench/documentation.html#shortcuts) for more controls.
+
+## Building from source
+
+On Windows, install the .NET 10 SDK and run these commands from the repository root.
+
+```powershell
+Set-Location Hitbench
+dotnet build -c Release
+dotnet run -c Release --no-build
+```
+
+The Release build is in `Hitbench/bin/Release/net10.0-windows/`.
 
 ## Changelog
 
